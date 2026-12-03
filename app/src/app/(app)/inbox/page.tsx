@@ -164,6 +164,11 @@ export default async function InboxPage({
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className={`text-sm text-ink ${waiting ? "font-semibold" : "font-medium"}`}>{name}</span>
                       <ConversationStatusBadge status={c.status} />
+                      {c.status !== "RESOLVED" && c.messages[0]?.deliveryStatus === "FAILED" && (
+                        <span className="rounded-md bg-status-attention-bg px-1.5 py-0.5 text-[11px] font-semibold text-status-attention-fg">
+                          Not delivered
+                        </span>
+                      )}
                       {c.orders.map((o) => (
                         <span key={o.reference} className="rounded-md bg-paper px-1.5 py-0.5 font-mono text-[11px] text-text-muted">
                           {o.reference}

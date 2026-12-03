@@ -37,6 +37,10 @@ const AUDIT_ACTION_LABEL: Record<string, string> = {
   RETURN_REJECTED: "Return rejected",
   RETURN_RECEIVED: "Returned goods received into stock",
   REFUND_PAID: "Refund paid to customer",
+  REFUND_REQUESTED_PROVIDER: "Refund requested from the payment provider",
+  SHIP_NOTICE_SENT: "Shipping message sent to the customer",
+  SHIP_NOTICE_SKIPPED: "No shipping message sent (no chat with this customer)",
+  SHIP_NOTICE_FAILED: "Shipping message could not be sent — send the status link by hand",
 };
 
 export const metadata = { title: "Order" };

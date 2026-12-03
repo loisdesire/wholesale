@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { ChatText } from "@/components/chat-text";
 import { runAIAssistAction, type AIAssistState } from "../actions";
 
 const initialState: AIAssistState = { error: null };
@@ -37,13 +38,12 @@ export function AIAssistButton({ conversationId }: { conversationId: string }) {
       {state.replyText && (
         <div className="rounded-xl border border-line bg-surface p-3.5 text-sm">
           <p className="mb-1 text-xs font-medium text-text-muted">
-            {state.sent ? "Sent to customer" : "Proposed reply — not sent"}
+            {state.sent ? "Sent to customer" : "Not delivered — saved in the chat"}
           </p>
-          <p className="whitespace-pre-wrap text-ink">{state.replyText}</p>
+          <ChatText text={state.replyText} className="text-ink" />
           {!state.sent && (
-            <p className="mt-2 text-xs text-status-attention-fg">
-              WhatsApp isn&apos;t configured, so this wasn&apos;t sent — copy it manually if you
-              want to use it.
+            <p role="alert" className="mt-2 text-xs text-status-attention-fg">
+              {state.failureReason} Copy the reply if you want to send it another way.
             </p>
           )}
           {state.draftOrderReference && (

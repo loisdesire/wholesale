@@ -12,6 +12,7 @@ import { isAIConfigured } from "@/lib/ai/engine";
 import { listOrganizationMembers } from "@/lib/membership";
 import { AssigneeControl } from "@/components/assignee-control";
 import { ZoomableImage } from "@/components/zoomable-image";
+import { ChatText } from "@/components/chat-text";
 import { markResolvedAction } from "../actions";
 import { ReplyForm } from "./reply-form";
 import { AIAssistButton } from "./ai-assist-button";
@@ -162,7 +163,7 @@ export default async function ConversationDetailPage({ params }: { params: Promi
                         </div>
                       )}
                       {!(m.attachments.length > 0 && m.body === "[image]") && (
-                        <p className="whitespace-pre-wrap">{m.body}</p>
+                        <ChatText text={m.body} />
                       )}
                       {failed && m.deliveryError && <p className="mt-1 text-xs text-white/85">{m.deliveryError}</p>}
                     </div>

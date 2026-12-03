@@ -1,5 +1,6 @@
 import { MessageDeliveryStatus } from "@prisma/client";
 import { transaction } from "@/lib/db";
+import { flagConversationForStaff } from "@/lib/reply-failures";
 import type { InboundWhatsAppStatusUpdate } from "@/lib/whatsapp";
 
 const STATUS_MAP: Record<InboundWhatsAppStatusUpdate["status"], MessageDeliveryStatus> = {
@@ -28,7 +29,7 @@ const RANK: Record<MessageDeliveryStatus, number> = {
 export async function applyMessageStatus(organizationId: string, update: InboundWhatsAppStatusUpdate) {
   const status = STATUS_MAP[update.status];
 
-  return transaction(organizationId, async (tx) => {
+  const updated = await transaction(organizationId, async (tx) => {
     const message = await tx.message.findFirst({
       where: { externalId: update.externalId, conversation: { organizationId } },
     });
@@ -44,4 +45,15 @@ export async function applyMessageStatus(organizationId: string, update: Inbound
       },
     });
   });
+
+  if (updated?.direction === "OUTBOUND" && status === MessageDeliveryStatus.FAILED) {
+    await flagConversationForStaff({
+      organizationId,
+      conversationId: updated.conversationId,
+      title: (customer) => `A reply to ${customer} wasn't delivered`,
+      body: "WhatsApp reported that the message did not arrive. Please follow up.",
+      dedupeKey: `reply-failed:${updated.id}`,
+    });
+  }
+  return updated;
 }

@@ -164,6 +164,30 @@ export async function getAttentionItems(organizationId: string, now = new Date()
   });
   const tiered = (hours: number, critical: number): Severity => (hours >= critical ? "critical" : "warning");
 
+  // A reply the customer never received is urgent straight away, with no waiting period.
+  const undelivered = await db.conversation.findMany({
+    where: { organizationId, status: "AWAITING_STAFF", messages: { some: { deliveryStatus: "FAILED" } } },
+    include: { customer: true, assignedTo: assigneeSelect, messages: { orderBy: { createdAt: "desc" }, take: 1 } },
+    orderBy: { lastMessageAt: "desc" },
+    take: PER_RULE_CAP,
+  });
+  for (const c of undelivered) {
+    if (c.messages[0]?.deliveryStatus !== "FAILED") continue; // someone has replied since
+    add({
+      key: `conversation:${c.id}`,
+      kind: "conversation",
+      id: c.id,
+      reference: who(c.customer),
+      customer: null,
+      ageHours: hoursSince(c.lastMessageAt),
+      href: `/inbox/${c.id}`,
+      amountCents: null,
+      assignee: c.assignedTo,
+      severity: "critical",
+      reason: "A reply didn't reach the customer",
+    });
+  }
+
   for (const c of conversations) {
     const h = hoursSince(c.lastMessageAt);
     add({

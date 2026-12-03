@@ -1,10 +1,11 @@
-import { ConversationStatus, ConversationChannel, Prisma } from "@prisma/client";
+import { ConversationStatus, ConversationChannel, MessageDeliveryStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { tenantDb, transaction } from "@/lib/db";
 import { findOrCreateCustomerByPhoneTx } from "@/lib/customers";
 import { sendWhatsAppTextMessage, sendWhatsAppMediaMessage, WhatsAppSendError } from "@/lib/whatsapp";
 import { sendTelegramTextMessage, sendTelegramPhoto, TelegramSendError } from "@/lib/telegram";
 import { runAIAssist, isAIConfigured } from "@/lib/ai/engine";
+import { describeSendFailure, flagConversationForStaff } from "@/lib/reply-failures";
 
 export type InboundChannelMessage = {
   externalId: string;
@@ -166,7 +167,7 @@ export async function dispatchAIAssistReply(params: {
   conversationId: string;
   /** True when triggered by an incoming message (not by staff pressing the button): honours the owner's auto-reply switch. */
   auto?: boolean;
-}): Promise<{ replyText: string; sent: boolean; draftOrderReference?: string } | null> {
+}): Promise<{ replyText: string; sent: boolean; failureReason?: string; draftOrderReference?: string } | null> {
   if (!isAIConfigured()) return null;
   if (params.auto) {
     const setting = await prisma.organization.findUnique({ where: { id: params.organizationId }, select: { aiAutoReply: true } });
@@ -186,90 +187,126 @@ export async function dispatchAIAssistReply(params: {
   });
   if (!member) return null;
 
-  const result = await runAIAssist({
-    organizationId: params.organizationId,
-    conversationId: params.conversationId,
-    customerId: conversation.customerId,
-    createdById: member.userId,
-  });
-
-  const organization = await prisma.organization.findUnique({
-    where: { id: params.organizationId },
-  });
-
-  let messageId: string;
-  let sent = false;
-
+  let result;
   try {
-    if (conversation.channel === ConversationChannel.TELEGRAM) {
-      // Each matched product's photo goes out as its own message (with its own name/price/stock
-      // caption), in order, oldest-shown-first — then the model's actual reply text always
-      // follows as its own final message, rather than being crammed into one photo's caption.
-      for (const photo of result.matchedProductImages ?? []) {
-        await sendTelegramPhoto(
-          conversation.customer.phone,
-          { data: Buffer.from(photo.base64, "base64"), mimeType: photo.mimeType },
-          photo.caption,
-          organization?.telegramBotToken
-        );
-      }
-      const res = await sendTelegramTextMessage(
-        conversation.customer.phone,
-        result.replyText,
-        organization?.telegramBotToken
-      );
-      messageId = res.messageId;
-    } else {
-      // Same pattern as Telegram above: each matched photo as its own message first, then the
-      // reply text as a final message. WhatsApp's send call is heavier per photo (an extra media
-      // upload round trip each time — see sendWhatsAppMediaMessage), not just a different payload
-      // shape, but the customer-facing behavior is the same either channel.
-      for (const photo of result.matchedProductImages ?? []) {
-        await sendWhatsAppMediaMessage(
-          conversation.customer.phone,
-          { data: Buffer.from(photo.base64, "base64"), mimeType: photo.mimeType },
-          photo.caption,
-          organization?.whatsappPhoneNumberId
-        );
-      }
-      const res = await sendWhatsAppTextMessage(
-        conversation.customer.phone,
-        result.replyText,
-        organization?.whatsappPhoneNumberId
-      );
-      messageId = res.messageId;
-    }
-    sent = true;
+    result = await runAIAssist({
+      organizationId: params.organizationId,
+      conversationId: params.conversationId,
+      customerId: conversation.customerId,
+      createdById: member.userId,
+    });
   } catch (err) {
-    console.warn("[AI Dispatch] Failed to send outbound AI reply:", err);
+    if (!params.auto) throw err;
+    console.error("[AI Dispatch] The AI could not write a reply:", err);
+    const latest = await db.message.findFirst({
+      where: { conversationId: params.conversationId, direction: "INBOUND" },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+    await flagConversationForStaff({
+      organizationId: params.organizationId,
+      conversationId: params.conversationId,
+      title: (customer) => `The AI couldn't answer ${customer}`,
+      body: "No reply was sent. Please answer this customer yourself.",
+      dedupeKey: `ai-failed:${latest?.id ?? params.conversationId}`,
+    });
     return null;
   }
 
-  await transaction(params.organizationId, async (tx) => {
-    await tx.message.create({
-      data: {
-        conversationId: params.conversationId,
-        direction: "OUTBOUND",
-        sender: "AI",
-        body: result.replyText,
-        externalId: messageId,
-      },
-    });
-
-    await tx.conversation.update({
-      where: { id: params.conversationId },
-      data: {
-        lastMessageAt: new Date(),
-        status: ConversationStatus.AI_HANDLING,
-      },
-    });
+  const delivery = await deliverAIReply({
+    organizationId: params.organizationId,
+    conversationId: params.conversationId,
+    replyText: result.replyText,
+    photos: result.matchedProductImages,
+    sendNotification: Boolean(params.auto), // a person pressing the button sees the result
   });
 
   return {
     replyText: result.replyText,
-    sent,
+    sent: delivery.sent,
+    failureReason: delivery.failureReason,
     draftOrderReference: result.draftOrder?.reference,
   };
+}
+
+/**
+ * Sends an AI reply and ALWAYS records it: as a normal message when it went out, or as a
+ * "Not delivered" message (with the reason) when it didn't, so it is never lost and staff can
+ * follow up. An undelivered reply puts the conversation back in front of staff.
+ */
+export async function deliverAIReply(params: {
+  organizationId: string;
+  conversationId: string;
+  replyText: string;
+  photos?: { base64: string; mimeType: string; caption: string }[];
+  /** False when a staff member pressed the button and is already looking at the result. */
+  sendNotification: boolean;
+}): Promise<{ sent: boolean; failureReason?: string }> {
+  const conversation = await tenantDb(params.organizationId).conversation.findFirst({
+    where: { id: params.conversationId, organizationId: params.organizationId },
+    include: { customer: true },
+  });
+  if (!conversation) return { sent: false, failureReason: "Conversation not found." };
+  const organization = await prisma.organization.findUnique({ where: { id: params.organizationId } });
+  const telegram = conversation.channel === ConversationChannel.TELEGRAM;
+  const to = conversation.customer.phone;
+
+  // Each matched product's photo goes out as its own message (with its own name/price/stock
+  // caption), oldest-shown-first, then the reply text follows. A photo that fails never stops the
+  // text, which is the part the customer needs.
+  for (const photo of params.photos ?? []) {
+    try {
+      const image = { data: Buffer.from(photo.base64, "base64"), mimeType: photo.mimeType };
+      if (telegram) await sendTelegramPhoto(to, image, photo.caption, organization?.telegramBotToken);
+      else await sendWhatsAppMediaMessage(to, image, photo.caption, organization?.whatsappPhoneNumberId);
+    } catch (err) {
+      console.warn("[AI Dispatch] Failed to send a product photo:", err);
+    }
+  }
+
+  let messageId: string | undefined;
+  let failureReason: string | undefined;
+  try {
+    const res = telegram
+      ? await sendTelegramTextMessage(to, params.replyText, organization?.telegramBotToken)
+      : await sendWhatsAppTextMessage(to, params.replyText, organization?.whatsappPhoneNumberId);
+    messageId = res.messageId;
+  } catch (err) {
+    console.warn("[AI Dispatch] Failed to send outbound AI reply:", err);
+    failureReason = describeSendFailure(err, telegram ? "TELEGRAM" : "WHATSAPP");
+  }
+
+  const saved = await transaction(params.organizationId, async (tx) => {
+    const message = await tx.message.create({
+      data: {
+        conversationId: params.conversationId,
+        direction: "OUTBOUND",
+        sender: "AI",
+        body: params.replyText,
+        externalId: messageId,
+        ...(failureReason
+          ? { deliveryStatus: MessageDeliveryStatus.FAILED, deliveryStatusAt: new Date(), deliveryError: failureReason }
+          : {}),
+      },
+    });
+    await tx.conversation.update({
+      where: { id: params.conversationId },
+      data: { lastMessageAt: new Date(), status: ConversationStatus.AI_HANDLING },
+    });
+    return message;
+  });
+
+  if (failureReason) {
+    await flagConversationForStaff({
+      organizationId: params.organizationId,
+      conversationId: params.conversationId,
+      title: (customer) => `A reply to ${customer} wasn't delivered`,
+      body: `${failureReason} The reply is saved in the chat.`,
+      dedupeKey: `reply-failed:${saved.id}`,
+      sendNotification: params.sendNotification,
+    });
+  }
+  return { sent: !failureReason, failureReason };
 }
 
 export { WhatsAppSendError, TelegramSendError };

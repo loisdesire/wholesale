@@ -6,6 +6,7 @@ import { createDraftOrder, updateOrderItemQuantity, OrderStateError } from "@/li
 import { searchCatalogue, getCandidateImages, getCatalogueEntriesByIds } from "./catalogue-search";
 import { findVisuallySimilarProducts } from "./visual-search";
 import { formatMoney } from "@/lib/format";
+import { formatAIReply } from "@/lib/ai/format-reply";
 import {
   catalogueEntryForModel,
   describeDrafts,
@@ -135,7 +136,8 @@ Rules:
 - When the customer has clearly said what they want (the product, the variant such as size or colour, and a quantity) and it is in stock and meets the minimum order, create the draft straight away — do not ask permission to draft. Say what you drafted and that a staff member will confirm. Ask a question only when something is missing, ambiguous, or not available.
 - If the customer mentions a discount or promotion that is not in the price list, do not agree to it or say you will check it; say you can only offer the listed prices, and still draft the order at the listed prices if they want it.
 - If requested stock is short, say exactly how many are available (from search_catalogue) and offer to draft the order for the available quantity, or suggest a close alternative you found via search_catalogue — never an invented one.
-- Keep replies short, natural, and specific — like a knowledgeable staff member texting back, not a formal chatbot. No markdown formatting.
+- Keep replies short, natural, and specific — like a knowledgeable staff member texting back, not a formal chatbot. No markdown formatting (no asterisks, no # headings, no tables) because chat apps show it as raw symbols.
+- Layout of every reply, so any customer can read it at a glance: start with one short sentence that answers the question. Then, whenever there is more than one fact to give, put each fact on its own line starting with "• " — never run several facts together in one sentence. Use bullets for: two or more products (one product per bullet, "• Name (variant): ₦price, N in stock"), price tiers and minimum quantities (one tier per bullet), order details and status (items, carrier, tracking number, link — one per bullet), and any steps you need the customer to take. Put a blank line before the bullets and another before your closing question. Ask at most one question, and put it last, on its own line. A reply with a single fact stays a single short sentence with no bullets. Keep each bullet short, under about 12 words. Always write prices with the ₦ sign exactly as given. Never use asterisks, dashes, numbers or markdown for lists — only "• ".
 - Never claim an order is confirmed, paid, or shipped — those states only ever change when a human marks them so. You may report what get_my_orders says an order's status is, in its own words.
 - If the customer asks where their order is, whether it shipped, or about an order reference, call get_my_orders and answer only from its result (status, items, carrier, tracking number, and the status link if present). Never discuss an order that is not in that result.
 - Open draft orders already created in this chat are listed in the conversation context. Never create a draft that already exists. If the customer simply agrees ("yes", "go ahead", "okay"), tell them it is drafted and a staff member will confirm — do not call create_draft_order again.
@@ -165,7 +167,13 @@ export async function runAIAssist(params: {
   const conversation = await tenantDb(params.organizationId).conversation.findFirstOrThrow({
     where: { id: params.conversationId, organizationId: params.organizationId },
     include: {
-      messages: { orderBy: { createdAt: "desc" }, take: 30, include: { attachments: true } },
+      // A reply that never reached the customer is left out: the AI must not think it said it.
+      messages: {
+        where: { OR: [{ deliveryStatus: null }, { deliveryStatus: { not: "FAILED" } }] },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+        include: { attachments: true },
+      },
       customer: true,
     },
   });
@@ -289,7 +297,7 @@ export async function runAIAssist(params: {
 
     if (toolCalls.length === 0) {
       return {
-        replyText: choice.message.content?.trim() || "Let me check and get back to you.",
+        replyText: formatAIReply(choice.message.content ?? "") || "Let me check and get back to you.",
         draftOrder,
         toolCalls: toolCallLog,
         matchedProductImages: topVisualMatch ?? requestedProductImages,

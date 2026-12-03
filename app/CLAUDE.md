@@ -568,3 +568,5 @@ npm run dev
 - **SKUs are case-insensitive** everywhere they are created, edited or imported.
 - Tests that call the AI engine mock `openai`; `npm run ai:eval` uses the real model and cleans up after itself.
 
+- **Money** is whole kobo in `Float` (double precision) columns with a `*_whole_kobo` CHECK; never add an `Int` money column. Input limits live in `src/lib/limits.ts` and every new money or quantity input must use them.
+- **Replies are never lost:** send AI replies only through `deliverAIReply` (saves failures as "Not delivered"); anything that leaves a customer unanswered must call `flagConversationForStaff`.

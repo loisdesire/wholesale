@@ -3,11 +3,8 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { tenantDb, transaction } from "@/lib/db";
-import { sendStaffReply, markConversationResolved, WhatsAppSendError, TelegramSendError } from "@/lib/inbox";
-import { sendTelegramTextMessage } from "@/lib/telegram";
-import { sendWhatsAppTextMessage } from "@/lib/whatsapp";
+import { tenantDb } from "@/lib/db";
+import { sendStaffReply, markConversationResolved, deliverAIReply, WhatsAppSendError, TelegramSendError } from "@/lib/inbox";
 import { runAIAssist, isAIConfigured } from "@/lib/ai/engine";
 
 export type FormState = { error: string | null };
@@ -16,6 +13,7 @@ export type AIAssistState = {
   error: string | null;
   replyText?: string;
   sent?: boolean;
+  failureReason?: string;
   draftOrderReference?: string;
 };
 
@@ -74,12 +72,9 @@ export async function markResolvedAction(conversationId: string): Promise<void> 
 }
 
 /**
- * Runs the AI product-matching assist for a conversation: searches the
- * catalogue, optionally drafts an order (never confirms it), and proposes a
- * reply. The reply is only ever recorded as sent if the WhatsApp API call
- * actually succeeds — if it can't be sent (not configured, or the call
- * fails), the proposed text is still returned to staff, clearly marked as
- * not sent, rather than silently claiming otherwise.
+ * Runs the AI product-matching assist for a conversation: searches the catalogue, optionally drafts
+ * an order (never confirms it), and replies. The reply is always saved in the chat; if it couldn't
+ * be sent it is marked "Not delivered", never claimed as sent (see deliverAIReply).
  */
 export async function runAIAssistAction(conversationId: string): Promise<AIAssistState> {
   const session = await requireSession();
@@ -106,46 +101,12 @@ export async function runAIAssistAction(conversationId: string): Promise<AIAssis
     return { error: err instanceof Error ? err.message : "AI assist failed." };
   }
 
-  let sent = false;
-  try {
-    const organization = await prisma.organization.findUnique({ where: { id: session.user.organizationId } });
-    let messageId: string;
-    if (conversation.channel === "TELEGRAM") {
-      const res = await sendTelegramTextMessage(
-        conversation.customer.phone,
-        result.replyText,
-        organization?.telegramBotToken
-      );
-      messageId = res.messageId;
-    } else {
-      const res = await sendWhatsAppTextMessage(
-        conversation.customer.phone,
-        result.replyText,
-        organization?.whatsappPhoneNumberId
-      );
-      messageId = res.messageId;
-    }
-    await transaction(session.user.organizationId, async (tx) => {
-      await tx.message.create({
-        data: {
-          conversationId,
-          direction: "OUTBOUND",
-          sender: "AI",
-          body: result.replyText,
-          externalId: messageId,
-        },
-      });
-      await tx.conversation.update({
-        where: { id: conversationId },
-        data: { lastMessageAt: new Date(), status: "AI_HANDLING" },
-      });
-    });
-    sent = true;
-  } catch {
-    // Not configured, or the send failed — surface the proposed reply
-    // without ever claiming it reached the customer.
-    sent = false;
-  }
+  const delivery = await deliverAIReply({
+    organizationId: session.user.organizationId,
+    conversationId,
+    replyText: result.replyText,
+    sendNotification: false, // the person who pressed the button sees the outcome right here
+  });
 
   revalidatePath(`/inbox/${conversationId}`);
   revalidatePath("/inbox");
@@ -155,7 +116,8 @@ export async function runAIAssistAction(conversationId: string): Promise<AIAssis
   return {
     error: null,
     replyText: result.replyText,
-    sent,
+    sent: delivery.sent,
+    failureReason: delivery.failureReason,
     draftOrderReference: result.draftOrder?.reference,
   };
 }
