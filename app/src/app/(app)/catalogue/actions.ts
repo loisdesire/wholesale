@@ -1,5 +1,6 @@
 "use server";
 
+import { MAX_PRICE_CENTS, MAX_PRICE_NAIRA, MAX_QUANTITY, PRICE_TOO_BIG, QUANTITY_TOO_BIG } from "@/lib/limits";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -54,9 +55,9 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const productSchema = z.object({
   sku: z.string().trim().min(1, "SKU is required").max(64),
   name: z.string().trim().min(1, "Name is required").max(200),
-  priceNaira: z.coerce.number().positive("Price must be greater than zero"),
-  costNaira: z.union([z.coerce.number().positive(), z.literal("")]).optional(),
-  moq: z.coerce.number().int().positive().default(1),
+  priceNaira: z.coerce.number().positive("Price must be greater than zero").max(MAX_PRICE_NAIRA, PRICE_TOO_BIG),
+  costNaira: z.union([z.coerce.number().positive().max(MAX_PRICE_NAIRA, PRICE_TOO_BIG), z.literal("")]).optional(),
+  moq: z.coerce.number().int().positive().max(MAX_QUANTITY, QUANTITY_TOO_BIG).default(1),
   unit: z.string().trim().min(1).max(40).default("piece"),
   active: z.coerce.boolean().default(true),
 });
@@ -81,6 +82,13 @@ const priceTierSchema = z.array(
     priceNaira: z.number().positive(),
   })
 );
+
+/** A plain message when a bulk price tier is out of range, otherwise null. */
+function priceTierLimitError(tiers: { minQuantity: number; priceCents: number }[]): string | null {
+  if (tiers.some((t) => t.priceCents > MAX_PRICE_CENTS)) return PRICE_TOO_BIG;
+  if (tiers.some((t) => t.minQuantity > MAX_QUANTITY)) return QUANTITY_TOO_BIG;
+  return null;
+}
 
 function parsePriceTiersJson(raw: FormDataEntryValue | null): { minQuantity: number; priceCents: number }[] {
   if (typeof raw !== "string" || raw.trim() === "") return [];
@@ -125,10 +133,13 @@ export async function createProductAction(
   if (!Number.isInteger(openingStock) || openingStock < 0) {
     return { error: "Opening stock must be a whole number of zero or more." };
   }
+  if (openingStock > MAX_QUANTITY) return { error: QUANTITY_TOO_BIG };
 
   const { sku, name, priceNaira, costNaira, moq, unit, active } = parsed.data;
   const variantAttributes = parseAttributesJson(formData.get("attributesJson"));
   const priceTiers = parsePriceTiersJson(formData.get("priceTiersJson"));
+  const tierError = priceTierLimitError(priceTiers);
+  if (tierError) return { error: tierError };
   const priceCents = Math.round(priceNaira * 100);
   const costCents = costNaira === "" || costNaira === undefined ? null : Math.round(costNaira * 100);
 
@@ -233,6 +244,8 @@ export async function updateProductAction(
   const { sku, name, priceNaira, costNaira, moq, unit, active } = parsed.data;
   const variantAttributes = parseAttributesJson(formData.get("attributesJson"));
   const priceTiers = parsePriceTiersJson(formData.get("priceTiersJson"));
+  const tierError = priceTierLimitError(priceTiers);
+  if (tierError) return { error: tierError };
   const priceCents = Math.round(priceNaira * 100);
   const costCents = costNaira === "" || costNaira === undefined ? null : Math.round(costNaira * 100);
 
@@ -303,7 +316,7 @@ const movementSchema = z.object({
     StockMovementReason.DAMAGE_WRITTEN_OFF,
     StockMovementReason.RETURN,
   ]),
-  quantity: z.coerce.number().int("Quantity must be a whole number"),
+  quantity: z.coerce.number().int("Quantity must be a whole number").max(MAX_QUANTITY, QUANTITY_TOO_BIG),
   note: z.string().trim().max(500).optional(),
 });
 

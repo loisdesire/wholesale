@@ -1,3 +1,4 @@
+import { MAX_PRICE_NAIRA, MAX_QUANTITY, PRICE_TOO_BIG, QUANTITY_TOO_BIG } from "@/lib/limits";
 import Papa from "papaparse";
 import { z } from "zod";
 import { StockMovementReason } from "@prisma/client";
@@ -24,12 +25,12 @@ const rowSchema = z.object({
   colour: z.string().trim().max(60).optional(),
   size: z.string().trim().max(60).optional(),
   other_attributes: z.string().trim().optional(),
-  price: z.coerce.number().positive("Price must be greater than zero"),
-  cost: z.union([z.coerce.number().positive(), z.literal("")]).optional(),
-  moq: z.coerce.number().int().positive().optional(),
+  price: z.coerce.number().positive("Price must be greater than zero").max(MAX_PRICE_NAIRA, PRICE_TOO_BIG),
+  cost: z.union([z.coerce.number().positive().max(MAX_PRICE_NAIRA, PRICE_TOO_BIG), z.literal("")]).optional(),
+  moq: z.coerce.number().int().positive().max(MAX_QUANTITY, QUANTITY_TOO_BIG).optional(),
   unit: z.string().trim().max(40).optional(),
   active: z.string().trim().optional(),
-  opening_stock: z.coerce.number().int().min(0).optional(),
+  opening_stock: z.coerce.number().int().min(0).max(MAX_QUANTITY, QUANTITY_TOO_BIG).optional(),
 });
 
 export type ImportRowResult = {

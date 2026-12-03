@@ -105,6 +105,9 @@ enum StockMovementReason {
   MANUAL_ADJUSTMENT
 }
 
+// Money is whole kobo. The columns are Float (double precision) so large wholesale totals fit;
+// a CHECK constraint refuses fractions. See src/lib/limits.ts.
+
 model Organization {
   id                    String   @id @default(cuid())
   name                  String
@@ -181,7 +184,7 @@ model SubscriptionPayment {
   organizationId    String
   organization      Organization @relation(fields: [organizationId], references: [id])
   plan              Plan
-  amountCents       Int
+  amountCents       Float
   currency          String       @default("NGN")
   periodStart       DateTime
   periodEnd         DateTime
@@ -275,11 +278,11 @@ model Product {
   // product category — business-specific attributes (material, model,
   // packaging, ...) are just extra keys, not new columns.
   variantAttributes Json?
-  priceCents        Int
+  priceCents        Float
   // Cost price, when known — nullable because many businesses won't have it
   // for every SKU from day one. Never used to compute profit until real cost
   // data exists everywhere it's needed (per VISION.md).
-  costCents         Int?
+  costCents         Float?
   currency          String       @default("NGN")
   // Minimum order quantity — enforced when an order item is added.
   moq               Int          @default(1)
@@ -340,7 +343,7 @@ model PriceTier {
   productId   String
   product     Product @relation(fields: [productId], references: [id])
   minQuantity Int
-  priceCents  Int
+  priceCents  Float
 
   @@unique([productId, minQuantity])
 }
@@ -448,7 +451,7 @@ model CustomerPrice {
   customer       Customer @relation(fields: [customerId], references: [id])
   productId      String
   product        Product  @relation(fields: [productId], references: [id])
-  priceCents     Int
+  priceCents     Float
   createdAt      DateTime @default(now())
 
   @@unique([customerId, productId])
@@ -530,7 +533,7 @@ model Order {
   conversationId  String?
   conversation    Conversation? @relation(fields: [conversationId], references: [id])
   status          OrderStatus   @default(DRAFT)
-  totalCents      Int           @default(0)
+  totalCents      Float           @default(0)
   currency        String        @default("NGN")
   notes           String?
   deliveryAddress String?
@@ -585,7 +588,7 @@ model Payment {
   orderId           String
   order             Order         @relation(fields: [orderId], references: [id])
   method            PaymentMethod
-  amountCents       Int
+  amountCents       Float
   currency          String        @default("NGN")
   // Paystack's transaction reference — globally unique (we generate it), the
   // idempotency key a redelivered webhook is detected and ignored by. Null for a
@@ -609,7 +612,7 @@ model OrderItem {
   product        Product  @relation(fields: [productId], references: [id])
   variantLabel   String?
   quantity       Int
-  unitPriceCents Int
+  unitPriceCents Float
   createdAt      DateTime @default(now())
 
   returnItems   ReturnItem[]
@@ -669,8 +672,8 @@ model OrderReturn {
   reason         String
   // Value of the goods at the order's locked prices; refundCents is what the owner
   // actually approved paying back (equal, unless they approved a partial refund).
-  valueCents     Int
-  refundCents    Int
+  valueCents     Float
+  refundCents    Float
   refundStatus   RefundStatus @default(NONE)
   refundNote     String?
   requestedById  String?

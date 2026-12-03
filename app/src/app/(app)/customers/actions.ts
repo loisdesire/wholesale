@@ -1,5 +1,6 @@
 "use server";
 
+import { MAX_PRICE_NAIRA, PRICE_TOO_BIG } from "@/lib/limits";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -113,7 +114,7 @@ export async function removeAddressAction(customerId: string, addressId: string)
 
 const priceSchema = z.object({
   productId: z.string().min(1, "Choose a product."),
-  priceNaira: z.coerce.number().positive("The agreed price must be greater than zero."),
+  priceNaira: z.coerce.number().positive("The agreed price must be greater than zero.").max(MAX_PRICE_NAIRA, PRICE_TOO_BIG),
 });
 
 export async function setPriceAction(customerId: string, _prev: FormState, formData: FormData): Promise<FormState> {

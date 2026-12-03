@@ -1,5 +1,6 @@
 "use server";
 
+import { MAX_QUANTITY, QUANTITY_TOO_BIG } from "@/lib/limits";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -48,7 +49,7 @@ function friendlyError(err: unknown): string {
 
 const itemSchema = z.object({
   productId: z.string().min(1),
-  quantity: z.coerce.number().int().positive(),
+  quantity: z.coerce.number().int().positive().max(MAX_QUANTITY, QUANTITY_TOO_BIG),
 });
 
 const newOrderSchema = z.object({
@@ -138,7 +139,7 @@ export async function createOrderAction(
 
 const addItemSchema = z.object({
   productId: z.string().min(1, "Choose a product."),
-  quantity: z.coerce.number().int("Quantity must be a whole number").positive("Quantity must be greater than zero"),
+  quantity: z.coerce.number().int("Quantity must be a whole number").positive("Quantity must be greater than zero").max(MAX_QUANTITY, QUANTITY_TOO_BIG),
 });
 
 export async function addOrderItemAction(

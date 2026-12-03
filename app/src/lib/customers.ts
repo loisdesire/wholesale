@@ -1,3 +1,4 @@
+import { MAX_PRICE_CENTS, PRICE_TOO_BIG } from "@/lib/limits";
 import { Prisma, UserRole } from "@prisma/client";
 import { tenantDb, transaction, type DbClient } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
@@ -282,6 +283,7 @@ export async function setCustomerPrice(params: {
   if (!Number.isInteger(params.priceCents) || params.priceCents <= 0) {
     throw new CustomerError("The agreed price must be greater than zero.");
   }
+  if (params.priceCents > MAX_PRICE_CENTS) throw new CustomerError(PRICE_TOO_BIG);
   return transaction(params.organizationId, async (tx) => {
     const customer = await loadCustomer(tx, params.organizationId, params.customerId);
     const product = await tx.product.findFirst({ where: { id: params.productId, organizationId: params.organizationId } });

@@ -1,3 +1,4 @@
+import { MAX_ORDER_TOTAL_CENTS, MAX_QUANTITY, QUANTITY_TOO_BIG, TOTAL_TOO_BIG } from "@/lib/limits";
 import { OrderStatus, PaymentMethod, StockMovementReason, UserRole, type Prisma } from "@prisma/client";
 import { transaction, type DbClient } from "@/lib/db";
 import { recordStockMovementTx, sortByProductId } from "@/lib/stock";
@@ -22,8 +23,16 @@ export class DuplicateOrderError extends OrderStateError {
   }
 }
 
+/** Refuses an impossible quantity before it reaches the database. */
+function assertQuantityInRange(quantity: number) {
+  if (quantity > MAX_QUANTITY) throw new OrderStateError(QUANTITY_TOO_BIG);
+}
+
 function computeTotal(items: { quantity: number; unitPriceCents: number }[]) {
-  return items.reduce((sum, item) => sum + item.quantity * item.unitPriceCents, 0);
+  for (const item of items) assertQuantityInRange(item.quantity);
+  const total = items.reduce((sum, item) => sum + item.quantity * item.unitPriceCents, 0);
+  if (total > MAX_ORDER_TOTAL_CENTS) throw new OrderStateError(TOTAL_TOO_BIG);
+  return total;
 }
 
 /**
@@ -68,6 +77,7 @@ export async function createDraftOrder(params: {
       const product = productMap.get(item.productId);
       if (!product) throw new OrderStateError("One of the selected products could not be found.");
       if (item.quantity <= 0) throw new OrderStateError("Item quantity must be greater than zero.");
+      assertQuantityInRange(item.quantity);
       if (item.quantity < product.moq) {
         throw new OrderStateError(
           `${product.name} has a minimum order quantity of ${product.moq}, but ${item.quantity} was requested.`
@@ -153,6 +163,7 @@ export async function addOrderItem(params: {
   quantity: number;
 }) {
   if (params.quantity <= 0) throw new OrderStateError("Quantity must be greater than zero.");
+  assertQuantityInRange(params.quantity);
 
   return transaction(params.organizationId, async (tx) => {
     const order = await loadOrderForUpdate(tx, params.orderId, params.organizationId);
@@ -228,6 +239,7 @@ export async function updateOrderItemQuantity(params: {
   if (!Number.isInteger(params.quantity) || params.quantity <= 0) {
     throw new OrderStateError("Quantity must be a whole number greater than zero.");
   }
+  assertQuantityInRange(params.quantity);
   return transaction(params.organizationId, async (tx) => {
     const order = await loadOrderForUpdate(tx, params.orderId, params.organizationId);
     if (order.status !== OrderStatus.DRAFT) throw new OrderStateError("Only draft orders can be changed.");
@@ -403,6 +415,7 @@ export async function amendConfirmedOrder(params: {
       if (!Number.isInteger(change.quantity) || change.quantity < 0) {
         throw new OrderStateError("Quantities must be whole numbers, or 0 to remove a line.");
       }
+      assertQuantityInRange(change.quantity);
       if (change.quantity !== target.get(change.orderItemId)) {
         target.set(change.orderItemId, change.quantity);
         touched.add(change.orderItemId);
@@ -414,6 +427,7 @@ export async function amendConfirmedOrder(params: {
       if (!Number.isInteger(add.quantity) || add.quantity <= 0) {
         throw new OrderStateError("Added quantities must be whole numbers greater than zero.");
       }
+      assertQuantityInRange(add.quantity);
       const existing = order.items.find((i) => i.productId === add.productId && (target.get(i.id) ?? 0) > 0);
       if (existing) {
         target.set(existing.id, (target.get(existing.id) ?? 0) + add.quantity);
