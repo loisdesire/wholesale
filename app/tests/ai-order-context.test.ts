@@ -97,9 +97,34 @@ describe("AI order context: prices as text, no duplicate drafts, order lookups",
       await run(c);
 
       const entries = JSON.parse(toolResult("s1")) as Record<string, unknown>[];
-      expect(entries[0]).toMatchObject({ sku: "CTX-HEAD", price: "₦3,500" });
+      expect(entries[0]).toMatchObject({ sku: "CTX-HEAD" });
+      expect(String((entries[0].priceByQuantity as string[])[0])).toContain("₦3,500 each");
       expect(entries[0]).not.toHaveProperty("priceCents");
       expect(JSON.stringify(entries)).not.toContain("350000");
+    });
+
+    it("answers for the quantity asked, at this customer's agreed price", async () => {
+      const c = await chat("Agreed Buyer", "how much for 8 headwraps");
+      await prisma.customerPrice.create({ data: { organizationId, customerId: c.customerId, productId: headwrapId, priceCents: 300000 } });
+      mockCreate
+        .mockResolvedValueOnce(toolCallMessage([{ id: "q1", name: "search_catalogue", input: { query: "ankara headwrap", quantity: 8 } }]))
+        .mockResolvedValueOnce(textMessage("₦3,000 each."));
+      await run(c);
+
+      const [entry] = JSON.parse(toolResult("q1")) as { forQuantityAsked: string }[];
+      expect(entry.forQuantityAsked).toContain("Customer asked about 8 pieces. Enough stock.");
+      expect(entry.forQuantityAsked).toContain("₦3,000 each");
+      expect(toolResult("q1")).not.toContain("₦3,500");
+    });
+
+    it("tells the model the price for what is available when it asks to draft too many", async () => {
+      const c = await chat("Over Buyer", "500 headwraps");
+      mockCreate
+        .mockResolvedValueOnce(toolCallMessage([{ id: "d1", name: "create_draft_order", input: { items: [{ productId: headwrapId, quantity: 500 }] } }]))
+        .mockResolvedValueOnce(textMessage("Only 100."));
+      await run(c);
+      expect(toolResult("d1")).toContain("Not drafted");
+      expect(toolResult("d1")).toContain("only 100 pieces available. If they take 100, the price is ₦3,500 each.");
     });
 
     it("formats tiers as text too and keeps kobo when there are any", () => {
@@ -114,8 +139,7 @@ describe("AI order context: prices as text, no duplicate drafts, order lookups",
         stock: 1,
         priceTiers: [{ minQuantity: 10, priceCents: 100000 }],
       });
-      expect(view.price).toBe("₦1,250.50");
-      expect(view.priceTiers).toEqual([{ minQuantity: 10, price: "₦1,000" }]);
+      expect(view.priceByQuantity).toEqual(["1 to 9 pieces: ₦1,250.50 each", "10 pieces or more: ₦1,000 each (more than is in stock now)"]);
       expect(formatMoneyExact(350000)).toBe("₦3,500");
       expect(formatMoneyExact(4250000)).toBe("₦42,500");
     });
@@ -127,6 +151,29 @@ describe("AI order context: prices as text, no duplicate drafts, order lookups",
       const system = String((mockCreate.mock.calls[0][0].messages as ToolMessage[])[0].content);
       expect(system).toMatch(/copy the price text exactly/i);
       expect(system).toMatch(/never do your own arithmetic/i);
+    });
+  });
+
+  describe("a draft that was only claimed", () => {
+    it("makes the model create the order it says it is drafting", async () => {
+      const c = await chat("Claim Fixed", "4 headwraps please");
+      mockCreate
+        .mockResolvedValueOnce(textMessage("I'll draft 4 for you now."))
+        .mockResolvedValueOnce(toolCallMessage([{ id: "d1", name: "create_draft_order", input: { items: [{ productId: headwrapId, quantity: 4 }] } }]))
+        .mockResolvedValueOnce(textMessage("I've drafted 4 headwraps."));
+      const result = await run(c);
+      expect(result.draftOrder).toBeDefined();
+      expect(result.needsStaff).toBeUndefined();
+    });
+
+    it("never sends the claim if the model still doesn't create it", async () => {
+      const c = await chat("Claim Stuck", "4 headwraps please");
+      mockCreate.mockResolvedValue(textMessage("I've drafted your order."));
+      const result = await run(c);
+      expect(result.draftOrder).toBeUndefined();
+      expect(result.needsStaff).toBe(true);
+      expect(result.replyText).not.toContain("drafted");
+      expect(mockCreate).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -190,7 +237,7 @@ describe("AI order context: prices as text, no duplicate drafts, order lookups",
       const result = await run(c);
       expect(result.draftOrder).toBeUndefined();
       expect(await prisma.order.count({ where: { conversationId: c.conversationId } })).toBe(0);
-      expect(toolResult("h1")).toMatch(/only 100 of Lace Gown.*500 requested/i);
+      expect(toolResult("h1")).toMatch(/Lace Gown.*asked about 500 pieces.*only 100 pieces available/i);
     });
 
     it("still creates a separate draft for different products", async () => {

@@ -1,5 +1,6 @@
 import { isAIConfigured } from "../src/lib/ai/engine";
 import { runEvalSuite, formatReport } from "../src/lib/ai/eval";
+import { EVAL_CASES } from "../src/lib/ai/eval-cases";
 
 /**
  * Runs the AI eval suite against the REAL model (never scripted/mocked) and prints a
@@ -17,7 +18,12 @@ async function main() {
     process.exit(2);
   }
 
-  const report = await runEvalSuite();
+  // AI_EVAL_CASES=id,id runs just those; AI_EVAL_REPEAT=5 runs them several times, since one pass
+  // can't show a mistake the model only makes occasionally.
+  const only = (process.env.AI_EVAL_CASES ?? "").split(",").filter(Boolean);
+  const selected = only.length > 0 ? EVAL_CASES.filter((c) => only.includes(c.id)) : EVAL_CASES;
+  const repeat = Math.max(1, Number(process.env.AI_EVAL_REPEAT ?? 1) || 1);
+  const report = await runEvalSuite(Array.from({ length: repeat }, () => selected).flat());
   console.log(formatReport(report));
 
   if (report.overallPassRate < ACCEPTANCE_THRESHOLD) {

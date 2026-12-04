@@ -2,6 +2,7 @@ import { OrderStatus } from "@prisma/client";
 import { tenantDb } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
 import { ensurePublicToken, trackingUrl } from "@/lib/order-tracking";
+import { resolveUnitPriceCents } from "@/lib/pricing";
 import type { CatalogueMatch } from "@/lib/ai/catalogue-search";
 
 /**
@@ -133,17 +134,51 @@ export async function getCustomerOrdersForAI(organizationId: string, customerId:
   return views;
 }
 
+const countOf = (n: number, unit: string) => `${n.toLocaleString("en-NG")} ${unit}${n === 1 ? "" : "s"}`;
+
+/** "1 to 9 pieces: ₦18,500 each" rows, so the model never has to work out which tier applies. */
+function priceRows(m: CatalogueMatch, agreedPriceCents?: number | null): string[] {
+  if (agreedPriceCents != null) return [`Any quantity: ${formatMoneyExact(agreedPriceCents)} each (price agreed with this customer)`];
+  const lowest = Math.max(1, m.moq);
+  const starts = [lowest, ...m.priceTiers.map((t) => t.minQuantity).filter((q) => q > lowest)].sort((a, b) => a - b);
+  return starts.map((from, i) => {
+    const next = starts[i + 1];
+    const range = next === undefined ? `${countOf(from, m.unit)} or more` : next - 1 === from ? countOf(from, m.unit) : `${from} to ${countOf(next - 1, m.unit)}`;
+    const outOfReach = from > m.stock && m.stock > 0 ? " (more than is in stock now)" : "";
+    return `${range}: ${formatMoneyExact(resolveUnitPriceCents(m.priceCents, m.priceTiers, from, agreedPriceCents))} each${outOfReach}`;
+  });
+}
+
+/** What the customer can have, and at what unit price, for the number they asked about. */
+export function quoteForQuantity(m: CatalogueMatch, quantity: number, agreedPriceCents?: number | null): string {
+  const priceAt = (q: number) => `${formatMoneyExact(resolveUnitPriceCents(m.priceCents, m.priceTiers, q, agreedPriceCents))} each`;
+  const asked = countOf(quantity, m.unit);
+  if (m.stock <= 0) return `Customer asked about ${asked}. Out of stock.`;
+  if (m.stock < m.moq) return `Customer asked about ${asked}. Only ${countOf(m.stock, m.unit)} in stock, below the minimum order of ${m.moq}.`;
+  if (quantity < m.moq) return `Customer asked about ${asked}. The minimum order is ${countOf(m.moq, m.unit)}, at ${priceAt(m.moq)}.`;
+  if (quantity > m.stock) {
+    return `Customer asked about ${asked}. NOT ENOUGH STOCK: only ${countOf(m.stock, m.unit)} available. If they take ${m.stock}, the price is ${priceAt(m.stock)}.`;
+  }
+  return `Customer asked about ${asked}. Enough stock. For that quantity the price is ${priceAt(quantity)}.`;
+}
+
 /**
- * The shape of a catalogue entry shown to the model. Money is given as ready-made text
- * ("₦3,500") and the raw kobo figures are withheld: with only `priceCents: 350000` the model
- * sometimes mis-converted and quoted ₦35,000 for a ₦3,500 item.
+ * The shape of a catalogue entry shown to the model. Money and stock are given as ready-made text
+ * and the raw figures are withheld: with `priceCents: 350000` the model sometimes quoted ₦35,000
+ * for a ₦3,500 item, with a bare tier list it quoted a tier the quantity didn't reach, and with a
+ * bare `stock` number it sometimes reported the quantity asked for as the stock.
  */
-export function catalogueEntryForModel(m: CatalogueMatch) {
-  const { priceCents, priceTiers, ...rest } = m;
+export function catalogueEntryForModel(m: CatalogueMatch, options: { quantity?: number; agreedPriceCents?: number | null } = {}) {
   return {
-    ...rest,
-    price: formatMoneyExact(priceCents),
-    priceTiers: priceTiers.map((t) => ({ minQuantity: t.minQuantity, price: formatMoneyExact(t.priceCents) })),
+    productId: m.productId,
+    name: m.name,
+    sku: m.sku,
+    variant: m.variant,
+    unit: m.unit,
+    minimumOrder: m.moq,
+    totalInStock: m.stock > 0 ? `${countOf(m.stock, m.unit)} in stock` : "out of stock",
+    priceByQuantity: priceRows(m, options.agreedPriceCents),
+    ...(options.quantity ? { forQuantityAsked: quoteForQuantity(m, options.quantity, options.agreedPriceCents) } : {}),
   };
 }
 

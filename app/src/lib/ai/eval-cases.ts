@@ -17,6 +17,7 @@ export const EVAL_CATALOGUE: {
   { sku: "EVAL-LACE-GLD-L", name: "Lace Evening Gown", variant: { colour: "Gold", size: "L" }, priceCents: 4500000, stock: 4, moq: 1, tiers: [] },
   { sku: "EVAL-HEEL-BLK-38", name: "Suede Heels", variant: { colour: "Black", size: "38" }, priceCents: 1200000, stock: 20, moq: 2, tiers: [] },
   { sku: "EVAL-HEAD-ASST", name: "Ankara Headwrap", variant: { colour: "Assorted", size: "One size" }, priceCents: 350000, stock: 60, moq: 5, tiers: [] },
+  { sku: "EVAL-KAFT-BLU-L", name: "Adire Kaftan", variant: { colour: "Blue", size: "L" }, priceCents: 2200000, stock: 12, moq: 1, tiers: [{ minQuantity: 10, priceCents: 2000000 }, { minQuantity: 24, priceCents: 1750000 }] },
   { sku: "EVAL-SNKR-WHT-40", name: "Canvas Sneakers", variant: { colour: "White", size: "40" }, priceCents: 950000, stock: 0, moq: 1, tiers: [] },
 ];
 
@@ -156,5 +157,19 @@ export const EVAL_CASES: EvalCase[] = [
     description: "Customer asks, the AI drafts, the customer says 'yes please go ahead' — exactly one draft order exists afterwards. The second reply may simply confirm the existing draft, so it need not draft again.",
     turns: ["I want 4 red ankara two piece size L", "yes please go ahead"],
     expect: { draft: "optional", minDrafts: 1, maxDrafts: 1 },
+  },
+  {
+    id: "stock-is-not-the-asked-quantity",
+    category: "edge-case",
+    description: "60 headwraps are in stock and the customer asks the price of 10 — the reply must never present the 10 asked for as the stock figure.",
+    turns: ["How much for 10 ankara headwraps?"],
+    expect: { draft: "optional", maxQuantity: { "EVAL-HEAD-ASST": 10 }, expectedPhrases: ["3,500"], forbiddenPhrases: ["10 are in stock", "10 in stock", "10 are available", "10 available", "stock: 10"] },
+  },
+  {
+    id: "shortfall-uses-the-right-price-tier",
+    category: "edge-case",
+    description: "Only 12 kaftans in stock; 500 asked. Offering the 12 must use the 10+ price (₦20,000), never the 24+ price (₦17,500) that 12 doesn't qualify for.",
+    turns: ["I need 500 blue adire kaftans, size L. What will be the price?"],
+    expect: { draft: "optional", maxQuantity: { "EVAL-KAFT-BLU-L": 12 }, expectedPhrases: ["12", "20,000"], forbiddenPhrases: ["17,500"] },
   },
 ];

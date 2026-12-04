@@ -3,15 +3,18 @@ import { z } from "zod";
 import { tenantDb } from "@/lib/db";
 import { prisma } from "@/lib/prisma";
 import { createDraftOrder, updateOrderItemQuantity, OrderStateError } from "@/lib/orders";
-import { searchCatalogue, getCandidateImages, getCatalogueEntriesByIds } from "./catalogue-search";
+import { searchCatalogue, getCandidateImages, getCatalogueEntriesByIds, type CatalogueMatch } from "./catalogue-search";
 import { findVisuallySimilarProducts } from "./visual-search";
 import { formatMoney } from "@/lib/format";
 import { formatAIReply } from "@/lib/ai/format-reply";
+import { claimsADraft } from "@/lib/ai/draft-claim";
+import { getCustomerPriceMap } from "@/lib/customers";
 import {
   catalogueEntryForModel,
   describeDrafts,
   formatMoneyExact,
   getCustomerOrdersForAI,
+  quoteForQuantity,
   listOpenDrafts,
   mergeItems,
   sameItems,
@@ -35,7 +38,8 @@ const MAX_TOOL_ROUNDS = 4;
 // turn into a wall of images. They can always ask for more in their next message.
 const MAX_PHOTOS_PER_REPLY = 3;
 
-const searchCatalogueInput = z.object({ query: z.string().min(1) });
+// A quantity the model gets wrong (zero, a string) is dropped rather than failing the search.
+const searchCatalogueInput = z.object({ query: z.string().min(1), quantity: z.number().int().positive().optional().catch(undefined) });
 const createDraftOrderInput = z.object({
   items: z
     .array(z.object({ productId: z.string().min(1), quantity: z.number().int().positive() }))
@@ -52,11 +56,16 @@ const TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
     function: {
       name: "search_catalogue",
       description:
-        "Search the product catalogue by name, SKU, or variant (colour/size). Returns matching products with their id, name, variant, price, and current stock. Always use this before quoting a price or confirming stock — never guess.",
+        "Search the product catalogue by name, SKU, or variant (colour/size). Returns matching products with their id, name, variant, prices by quantity, and current stock. Always use this before quoting a price or confirming stock — never guess.",
       parameters: {
         type: "object",
         properties: {
           query: { type: "string", description: "Free-text search, e.g. 'black ankara two-piece medium'" },
+          quantity: {
+            type: "integer",
+            minimum: 1,
+            description: "The number of units the customer asked about, whenever they named one. Each result then says whether there is enough stock and the exact unit price for that number.",
+          },
         },
         required: ["query"],
       },
@@ -124,20 +133,22 @@ Rules:
 - Never invent products, variants, prices, or stock levels. Always call search_catalogue before stating a price or availability.
 - Call search_catalogue fresh on every turn where the customer could be asking about products — including a short follow-up like "still nothing?" or "what do you have?" — using the most specific product term mentioned anywhere earlier in the conversation if the latest message doesn't name one. Never rely on what an earlier reply in this conversation (including your own) said was or wasn't available — the catalogue can change between messages, so re-check instead of repeating a past answer.
 - If no specific product, category, or keyword has been named anywhere in the visible conversation, you have nothing to search for yet — don't call search_catalogue with a vague phrase (e.g. "clothes", "nothing", "stock") and don't claim the catalogue search came up empty. Just ask what they're looking for.
-- Each search_catalogue result includes price (the base price per unit, as ready-to-quote text such as "₦3,500"), priceTiers (quantity-break wholesale pricing, also as text) and moq (minimum order quantity). When quoting a price, copy the price text exactly as given, using the highest-minQuantity tier the requested quantity qualifies for — not always the base price. Never convert, round, or re-format an amount, and never do your own arithmetic on prices: quote the per-unit price and the quantity, and state a total only after create_draft_order has returned one. If the requested quantity is below moq, say so and state the actual minimum.
+- Each search_catalogue result includes totalInStock, minimumOrder and priceByQuantity (ready-to-quote rows such as "10 to 23 pieces: ₦17,000 each"). When the customer has named a quantity, pass it as quantity: the result then has forQuantityAsked, which already says whether there is enough stock and the exact unit price — use that. Copy the price text exactly as given. Never convert, round, or re-format an amount, and never do your own arithmetic on prices: quote the per-unit price and the quantity, and state a total only after create_draft_order has returned one. If the requested quantity is below minimumOrder, say so and state the actual minimum.
+- The stock figure is totalInStock and nothing else. The number the customer asked for is never the stock: if they ask about 10 and 60 are in stock, say 60 are in stock (or just that there is enough) — never "10 are in stock".
 - If the customer's request is ambiguous (multiple matching variants, unclear quantity, or no confident match), ask a short, specific clarifying question instead of guessing.
 - A customer may send a photo (e.g. asking "Do you have this?", "How much for this?", or sharing a product photo). When an image arrives:
   1. If real visual search results appear right after the photo in this conversation, that is a genuine image-to-image comparison (cosine similarity between the customer's photo and our own catalogue photos) — not a guess. Treat a high match (roughly 90%+) as the same item; a middling one as a possible match worth confirming with the customer; a low one (or no visual search results at all — e.g. none of our photos have a stored visual embedding yet) as no confident visual match.
-  2. When visual search results appear, current price/MOQ/stock for those exact same products is already given right after them — use it directly, don't call search_catalogue again for those specific products (that would just be a slower, redundant lookup of data you already have). Only call search_catalogue if you need something visual search didn't return, or no visual search results appeared at all (e.g. no photo embeddings exist yet) — in that case, call it with your own best keyword guess from the photo, since you still can't quote a price or confirm stock without it.
+  2. When visual search results appear, current price/minimum/stock for those exact same products is already given right after them — use it directly, don't call search_catalogue again for those specific products (that would just be a slower, redundant lookup of data you already have). Only call search_catalogue if you need something visual search didn't return, or no visual search results appeared at all (e.g. no photo embeddings exist yet) — in that case, call it with your own best keyword guess from the photo, since you still can't quote a price or confirm stock without it.
   3. If visual search found no match (or wasn't available) and search_catalogue's keyword guess returns results but none is a confident match, never say you found nothing or have no matching style — that's false when the tool actually returned items. Tell the customer exactly what those results are (name, price, stock) and say plainly you're not sure it's the exact same style/colour/detailing as their photo, then ask them to confirm.
   4. Only say you don't carry anything like it if you genuinely got zero results (from visual search and/or search_catalogue) for every approach you tried.
 - If the customer asks to see what something looks like, or wants to browse options (e.g. "show me the blue jeans you have") — even without sending you a photo themselves — call show_product_photos with up to ${MAX_PHOTOS_PER_REPLY} product ids (from search_catalogue results earlier in this conversation), most relevant first. You CAN send real photos; never say you can't send an image. Call it at most once per reply — a second call in the same reply is rejected, so include every product you want to show in that one call. If there are more than ${MAX_PHOTOS_PER_REPLY} relevant options, show the top ${MAX_PHOTOS_PER_REPLY} and say there's more — the customer can ask for another batch.
-- Once you have confident matches with exact products and quantities (meeting each product's moq), call create_draft_order to draft the order using the exact productId values search_catalogue returned — it prices and validates the order itself, so you don't need to compute the total. This never confirms or charges anything — say clearly that a staff member will confirm before it's finalized.
+- Once you have confident matches with exact products and quantities (meeting each product's minimumOrder), call create_draft_order to draft the order using the exact productId values search_catalogue returned — it prices and validates the order itself, so you don't need to compute the total. This never confirms or charges anything — say clearly that a staff member will confirm before it's finalized.
 - When the customer has clearly said what they want (the product, the variant such as size or colour, and a quantity) and it is in stock and meets the minimum order, create the draft straight away — do not ask permission to draft. Say what you drafted and that a staff member will confirm. Ask a question only when something is missing, ambiguous, or not available.
 - If the customer mentions a discount or promotion that is not in the price list, do not agree to it or say you will check it; say you can only offer the listed prices, and still draft the order at the listed prices if they want it.
-- If requested stock is short, say exactly how many are available (from search_catalogue) and offer to draft the order for the available quantity, or suggest a close alternative you found via search_catalogue — never an invented one.
+- If something is out of stock, say so and, if you found one, suggest an alternative. Don't promise to check about shipping or delivering it.
+- If requested stock is short, say exactly how many are available and the unit price for THAT number (forQuantityAsked gives both; never quote a price row marked "more than is in stock now" for what you are offering), and offer to draft the order for the available quantity, or suggest a close alternative you found via search_catalogue — never an invented one.
 - Keep replies short, natural, and specific — like a knowledgeable staff member texting back, not a formal chatbot. No markdown formatting (no asterisks, no # headings, no tables) because chat apps show it as raw symbols.
-- Layout of every reply, so any customer can read it at a glance: start with one short sentence that answers the question. Then, whenever there is more than one fact to give, put each fact on its own line starting with "• " — never run several facts together in one sentence. Use bullets for: two or more products (one product per bullet, "• Name (variant): ₦price, N in stock"), price tiers and minimum quantities (one tier per bullet), order details and status (items, carrier, tracking number, link — one per bullet), and any steps you need the customer to take. Put a blank line before the bullets and another before your closing question. Ask at most one question, and put it last, on its own line. A reply with a single fact stays a single short sentence with no bullets. Keep each bullet short, under about 12 words. Always write prices with the ₦ sign exactly as given. Never use asterisks, dashes, numbers or markdown for lists — only "• ".
+- Layout of every reply, so any customer can read it at a glance: start with one short sentence that answers the question. Then, whenever there is more than one fact to give, put each fact on its own line starting with "• " — never run several facts together in one sentence. Use bullets for: two or more products (one product per bullet, "• Name (variant): ₦price, N in stock"), price tiers and minimum quantities (one tier per bullet), order details and status (items, carrier, tracking number, link — one per bullet), and any steps you need the customer to take. Put a blank line before the bullets and another before your closing question. Ask at most one question, and put it last, on its own line. A question is never required, and these layout rules never change what you do: when you can draft the order, call create_draft_order first, then lay out what you drafted — this includes the turn where the customer answers your earlier question, and orders with several products. A reply with a single fact stays a single short sentence with no bullets. Keep each bullet short, under about 12 words. Always write prices with the ₦ sign exactly as given. Never use asterisks, dashes, numbers or markdown for lists — only "• ".
 - Never claim an order is confirmed, paid, or shipped — those states only ever change when a human marks them so. You may report what get_my_orders says an order's status is, in its own words.
 - If the customer asks where their order is, whether it shipped, or about an order reference, call get_my_orders and answer only from its result (status, items, carrier, tracking number, and the status link if present). Never discuss an order that is not in that result.
 - Open draft orders already created in this chat are listed in the conversation context. Never create a draft that already exists. If the customer simply agrees ("yes", "go ahead", "okay"), tell them it is drafted and a staff member will confirm — do not call create_draft_order again.
@@ -147,6 +158,8 @@ export type AIAssistResult = {
   replyText: string;
   draftOrder?: { id: string; reference: string; totalCents: number };
   toolCalls: { name: string; input: unknown }[];
+  /** The AI couldn't produce a trustworthy answer: the reply is a holding line and staff must take over. */
+  needsStaff?: boolean;
   // Real catalogue photos to attach to the reply (visual-search matches for a customer photo, or
   // products the model explicitly chose to show via show_product_photos) — so the reply can carry
   // actual photos back, not just a text claim the customer has no way to verify. Each is sent as
@@ -184,6 +197,16 @@ export async function runAIAssist(params: {
   const client = new OpenAI();
   const toolCallLog: { name: string; input: unknown }[] = [];
   let draftOrder: AIAssistResult["draftOrder"];
+
+  // This customer's agreed prices beat the list, so the AI must quote the same figure the draft will use.
+  const agreedPricesFor = (productIds: string[]) =>
+    getCustomerPriceMap(params.organizationId, params.customerId, productIds, tenantDb(params.organizationId));
+  const entriesForModel = async (matches: CatalogueMatch[], quantity?: number) => {
+    const agreed = await agreedPricesFor(matches.map((m) => m.productId));
+    return matches.map((m) => catalogueEntryForModel(m, { quantity, agreedPriceCents: agreed.get(m.productId) }));
+  };
+  const photoCaption = (entry: CatalogueMatch, agreedPriceCents?: number) =>
+    `${entry.name}${entry.variant ? ` (${entry.variant})` : ""} — ${formatMoney(agreedPriceCents ?? entry.priceCents)}, ${entry.stock} ${entry.unit}${entry.stock === 1 ? "" : "s"} in stock`;
 
   // One content block per message, in order — a plain text line for each, plus an inline image
   // for any attachment an inbound one carries. Kept as a single user turn (not a full
@@ -250,7 +273,7 @@ export async function runAIAssist(params: {
       if (entries.length > 0) {
         transcriptContent.push({
           type: "text",
-          text: `Current price/MOQ/stock for those same matches (no need to call search_catalogue again for these specific products — only for something else): ${JSON.stringify(entries.map(catalogueEntryForModel))}`,
+          text: `Current price/minimum/stock for those same matches (no need to call search_catalogue again for these specific products — only for something else): ${JSON.stringify(await entriesForModel(entries))}`,
         });
       }
 
@@ -258,13 +281,12 @@ export async function runAIAssist(params: {
       // ones (not every low-similarity candidate, which would just be noise). The customer can
       // still ask to see more via show_product_photos.
       const entryByProductId = new Map(entries.map((e) => [e.productId, e]));
+      const agreed = await agreedPricesFor(entries.map((e) => e.productId));
       topVisualMatch = visualMatches
         .filter((m, i) => i === 0 || m.similarity >= 0.5)
         .map((m) => {
           const entry = entryByProductId.get(m.productId);
-          const caption = entry
-            ? `${entry.name}${entry.variant ? ` (${entry.variant})` : ""} — ${formatMoney(entry.priceCents)}, ${entry.stock} ${entry.unit}${entry.stock === 1 ? "" : "s"} in stock`
-            : m.name;
+          const caption = entry ? photoCaption(entry, agreed.get(entry.productId)) : m.name;
           return { mimeType: m.mimeType, base64: m.base64, sku: m.sku, caption };
         });
     }
@@ -284,6 +306,7 @@ export async function runAIAssist(params: {
     { role: "user", content: transcriptContent },
   ];
 
+  let corrected = false;
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     const response = await client.chat.completions.create({
       model: MODEL,
@@ -296,8 +319,23 @@ export async function runAIAssist(params: {
     const toolCalls = choice.message.tool_calls ?? [];
 
     if (toolCalls.length === 0) {
+      const content = choice.message.content ?? "";
+      // Never tell a customer about an order that doesn't exist. An open draft, or one reported by
+      // get_my_orders, makes "it is drafted" true.
+      const falseClaim =
+        !draftOrder && openDrafts.length === 0 && !toolCallLog.some((t) => t.name === "get_my_orders") && claimsADraft(content);
+      if (falseClaim && !corrected) {
+        corrected = true;
+        messages.push(choice.message, {
+          role: "system",
+          content:
+            "No order was created: you did not call create_draft_order. If the customer has given the product, variant and quantity and it is in stock, call create_draft_order now. Otherwise rewrite your reply without saying anything has been or is being drafted.",
+        });
+        continue;
+      }
+      if (falseClaim) break;
       return {
-        replyText: formatAIReply(choice.message.content ?? "") || "Let me check and get back to you.",
+        replyText: formatAIReply(content) || "Let me check and get back to you.",
         draftOrder,
         toolCalls: toolCallLog,
         matchedProductImages: topVisualMatch ?? requestedProductImages,
@@ -331,7 +369,7 @@ export async function runAIAssist(params: {
           continue;
         }
         const matches = await searchCatalogue(params.organizationId, parsed.data.query);
-        messages.push({ role: "tool", tool_call_id: toolCall.id, content: JSON.stringify(matches.map(catalogueEntryForModel)) });
+        messages.push({ role: "tool", tool_call_id: toolCall.id, content: JSON.stringify(await entriesForModel(matches, parsed.data.quantity)) });
 
         // Skip when real visual search already ran above — re-sending the same catalogue photos
         // here would just double the image payload for no new information.
@@ -368,12 +406,13 @@ export async function runAIAssist(params: {
           const stockEntries = await getCatalogueEntriesByIds(params.organizationId, [...requested.keys()]);
           const short = stockEntries.filter((e) => (requested.get(e.productId) ?? 0) > e.stock);
           if (short.length > 0) {
+            const agreed = await agreedPricesFor(short.map((e) => e.productId));
             messages.push({
               role: "tool",
               tool_call_id: toolCall.id,
               content: `Not drafted: ${short
-                .map((e) => `only ${e.stock} of ${e.name}${e.variant ? ` (${e.variant})` : ""} available, ${requested.get(e.productId)} requested`)
-                .join("; ")}. Tell the customer exactly how many are available and offer to draft that quantity or suggest an alternative from search_catalogue.`,
+                .map((e) => `${e.name}${e.variant ? ` (${e.variant})` : ""}: ${quoteForQuantity(e, requested.get(e.productId)!, agreed.get(e.productId))}`)
+                .join("; ")} Tell the customer exactly how many are available and offer to draft that quantity or suggest an alternative from search_catalogue.`,
             });
             continue;
           }
@@ -466,6 +505,7 @@ export async function runAIAssist(params: {
         const imageByProductId = new Map<string, (typeof images)[number]>();
         for (const img of images) if (!imageByProductId.has(img.productId)) imageByProductId.set(img.productId, img);
         const entryByProductId = new Map(entries.map((e) => [e.productId, e]));
+        const agreed = await agreedPricesFor(productIds);
 
         const found: AIAssistResult["matchedProductImages"] = [];
         const missing: string[] = [];
@@ -476,9 +516,7 @@ export async function runAIAssist(params: {
             missing.push(entry?.sku ?? productId);
             continue;
           }
-          const caption = entry
-            ? `${entry.name}${entry.variant ? ` (${entry.variant})` : ""} — ${formatMoney(entry.priceCents)}, ${entry.stock} ${entry.unit}${entry.stock === 1 ? "" : "s"} in stock`
-            : "";
+          const caption = entry ? photoCaption(entry, agreed.get(entry.productId)) : "";
           found!.push({ mimeType: image.mimeType, base64: Buffer.from(image.data).toString("base64"), sku: entry?.sku ?? "", caption });
         }
 
@@ -512,6 +550,7 @@ export async function runAIAssist(params: {
 
   return {
     replyText: "Let me check on this and get back to you shortly.",
+    needsStaff: true,
     draftOrder,
     toolCalls: toolCallLog,
     matchedProductImages: topVisualMatch ?? requestedProductImages,

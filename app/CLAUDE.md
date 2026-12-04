@@ -570,3 +570,4 @@ npm run dev
 
 - **Money** is whole kobo in `Float` (double precision) columns with a `*_whole_kobo` CHECK; never add an `Int` money column. Input limits live in `src/lib/limits.ts` and every new money or quantity input must use them.
 - **Replies are never lost:** send AI replies only through `deliverAIReply` (saves failures as "Not delivered"); anything that leaves a customer unanswered must call `flagConversationForStaff`.
+- **Stock and price facts for the AI** are ready-made sentences (`catalogueEntryForModel` / `quoteForQuantity`, including the customer's agreed price); don't hand the model raw `stock` numbers or tier lists to work out. A reply claiming a draft that doesn't exist is blocked in the engine (`draft-claim.ts`). Judge AI changes with repeated eval runs (`AI_EVAL_REPEAT=3`, `AI_EVAL_CASES=id,id`), not a single pass.

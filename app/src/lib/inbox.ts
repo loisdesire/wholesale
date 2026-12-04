@@ -221,6 +221,23 @@ export async function dispatchAIAssistReply(params: {
     sendNotification: Boolean(params.auto), // a person pressing the button sees the result
   });
 
+  // A holding line ("let me check…") isn't an answer, so someone has to follow it up.
+  if (result.needsStaff && delivery.sent) {
+    const latest = await db.message.findFirst({
+      where: { conversationId: params.conversationId, direction: "INBOUND" },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+    await flagConversationForStaff({
+      organizationId: params.organizationId,
+      conversationId: params.conversationId,
+      title: (customer) => `The AI needs help answering ${customer}`,
+      body: "The customer was only told you'll get back to them. Please reply.",
+      dedupeKey: `ai-needs-staff:${latest?.id ?? params.conversationId}`,
+      sendNotification: Boolean(params.auto),
+    });
+  }
+
   return {
     replyText: result.replyText,
     sent: delivery.sent,
