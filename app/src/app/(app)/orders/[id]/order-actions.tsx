@@ -8,6 +8,7 @@ import {
   cancelOrderAction,
   type FormState,
 } from "../actions";
+import { listInWords } from "@/lib/format";
 import { PaymentLinkButton } from "./payment-link-button";
 
 function ActionButton({
@@ -68,8 +69,9 @@ export function OrderActions({
       <div className="flex flex-col gap-4">
         {repeat && (
           <p role="status" className="rounded-xl border border-status-attention-fg/20 bg-status-attention-bg px-4 py-3 text-sm text-status-attention-fg">
-            Possible repeat order: {duplicateOf.join(", ")} has the same customer and the same items from the last
-            day. Check before confirming so the customer isn&apos;t charged twice.
+            Possible repeat order: {listInWords(duplicateOf)} {duplicateOf.length === 1 ? "has" : "have"} the same
+            customer and the same items from the last day. Check before confirming so the customer isn&apos;t charged
+            twice.
           </p>
         )}
         <div className="flex flex-wrap gap-2">
@@ -77,7 +79,7 @@ export function OrderActions({
           action={confirmOrderAction.bind(null, orderId, repeat)}
           label={repeat ? "Confirm anyway — it's intended" : "Confirm order"}
           pendingLabel="Confirming…"
-          confirmMessage={repeat ? `This looks like a repeat of ${duplicateOf.join(", ")}. Confirm it anyway?` : undefined}
+          confirmMessage={repeat ? `This looks like a repeat of ${listInWords(duplicateOf)}. Confirm it anyway?` : undefined}
         />
         <ActionButton
           action={cancelOrderAction.bind(null, orderId)}

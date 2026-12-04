@@ -17,6 +17,11 @@ export function formatRelativeTime(date: Date) {
   return `${days}d ago`;
 }
 
+/** "ORD-1", "ORD-1 and ORD-2", "ORD-1, ORD-2 and ORD-3". */
+export function listInWords(items: string[]): string {
+  return new Intl.ListFormat("en-GB", { type: "conjunction" }).format(items);
+}
+
 export function formatDateTime(date: Date) {
   return new Intl.DateTimeFormat("en-NG", {
     dateStyle: "medium",

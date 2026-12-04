@@ -5,6 +5,7 @@
  *   shows as a stray dash or asterisk on Telegram).
  * - Markdown the chat apps would show as raw symbols (bold, headings) is removed.
  * - A blank line separates the lead-in, the bullets and the closing question.
+ * - A bullet with no other bullet beside it is written as an ordinary sentence.
  * - Runs of blank lines and trailing spaces are collapsed.
  */
 const BULLET_LINE = /^\s*(?:[-*•–—]|\d+[.)])\s+(.*\S)\s*$/;
@@ -32,5 +33,8 @@ export function formatAIReply(raw: string): string {
     out.push(text);
     if (text.trim() !== "") inList = false;
   }
+  // A list of one isn't a list.
+  const bullets = out.filter((l) => l.startsWith("• "));
+  if (bullets.length === 1) out[out.indexOf(bullets[0])] = bullets[0].slice(2);
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }

@@ -16,6 +16,11 @@ describe("formatAIReply", () => {
     expect(formatAIReply("## Prices\n**Star Jean** is ₦2,000")).toBe("Prices\nStar Jean is ₦2,000");
   });
 
+  it("writes a lone bullet as an ordinary sentence", () => {
+    expect(formatAIReply("• It is ₦3,500 each.")).toBe("It is ₦3,500 each.");
+    expect(formatAIReply("We have one:\n- Star Jean: ₦2,000\nWant it?")).toBe("We have one:\n\nStar Jean: ₦2,000\n\nWant it?");
+  });
+
   it("leaves a single plain sentence alone", () => {
     expect(formatAIReply("  It is ₦3,500 each.  ")).toBe("It is ₦3,500 each.");
   });

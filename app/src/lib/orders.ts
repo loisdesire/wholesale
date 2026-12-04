@@ -4,6 +4,7 @@ import { transaction, type DbClient } from "@/lib/db";
 import { recordStockMovementTx, sortByProductId } from "@/lib/stock";
 import { recordAudit } from "@/lib/audit";
 import { resolveUnitPriceCents } from "@/lib/pricing";
+import { listInWords } from "@/lib/format";
 import { getCustomerPriceMap } from "@/lib/customers";
 import { lockRow } from "@/lib/locks";
 import { ReturnPermissionError, createOwnerRefundTx } from "@/lib/returns";
@@ -17,7 +18,7 @@ export class OrderStateError extends Error {}
 export class DuplicateOrderError extends OrderStateError {
   constructor(public readonly references: string[]) {
     super(
-      `This looks like a repeat of ${references.join(", ")} — same customer, same items, within a day. ` +
+      `This looks like a repeat of ${listInWords(references)} — same customer, same items, within a day. ` +
         `Confirm anyway only if the customer really wants it twice.`
     );
   }
