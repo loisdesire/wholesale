@@ -20,6 +20,7 @@ function ledgerRow(
 }
 
 async function main() {
+  await prisma.replyDraft.deleteMany();
   await prisma.customerMerge.deleteMany();
   await prisma.customerPrice.deleteMany();
   await prisma.customerAddress.deleteMany();

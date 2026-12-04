@@ -10,6 +10,7 @@ vi.mock("openai", () => ({
 import { prisma } from "@/lib/prisma";
 import { phoneKeyOf } from "@/lib/phone";
 import { dispatchAIAssistReply } from "@/lib/inbox";
+import { createReplyDraft } from "@/lib/reply-drafts";
 import { InsufficientStockError } from "@/lib/stock";
 import { isSessionRevoked, revokeSession } from "@/lib/session-revocation";
 import { parseProductsCsv } from "@/lib/csv";
@@ -48,20 +49,21 @@ describe("fixes from the QA review", () => {
   describe("automatic AI replies can be switched off", () => {
     it("an automatic reply is skipped, without calling the AI, when the owner turned it off", async () => {
       await prisma.organization.update({ where: { id: organizationId }, data: { aiAutoReply: false } });
-      const result = await dispatchAIAssistReply({ organizationId, conversationId, auto: true });
+      const result = await dispatchAIAssistReply({ organizationId, conversationId });
       expect(result).toBeNull();
       expect(mockCreate).not.toHaveBeenCalled();
     });
 
-    it("the same reply still runs when staff ask for it by pressing the button", async () => {
+    it("staff can still ask for a draft with the switch off", async () => {
       await prisma.organization.update({ where: { id: organizationId }, data: { aiAutoReply: false } });
-      await dispatchAIAssistReply({ organizationId, conversationId }); // no `auto`: a person asked
+      const user = await prisma.user.findUniqueOrThrow({ where: { email: "qa-fixes@example.com" } });
+      await createReplyDraft({ organizationId, conversationId, userId: user.id });
       expect(mockCreate).toHaveBeenCalled();
     });
 
     it("an automatic reply runs when the switch is on (the default)", async () => {
       await prisma.organization.update({ where: { id: organizationId }, data: { aiAutoReply: true } });
-      await dispatchAIAssistReply({ organizationId, conversationId, auto: true });
+      await dispatchAIAssistReply({ organizationId, conversationId });
       expect(mockCreate).toHaveBeenCalled();
     });
 

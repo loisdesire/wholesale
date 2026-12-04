@@ -16,6 +16,7 @@ vi.mock("@/lib/whatsapp", async (importOriginal) => ({
 import { prisma } from "@/lib/prisma";
 import { phoneKeyOf } from "@/lib/phone";
 import { dispatchAIAssistReply, ingestInboundMessage } from "@/lib/inbox";
+import { createReplyDraft, sendReplyDraft } from "@/lib/reply-drafts";
 import { applyMessageStatus } from "@/lib/message-status";
 import { getAttentionItems } from "@/lib/operations";
 import { describeSendFailure } from "@/lib/reply-failures";
@@ -65,7 +66,7 @@ describe("an AI reply is never lost", () => {
     mockCreate.mockResolvedValue(says("Yes, we have them."));
     sendText.mockRejectedValue(new WhatsAppSendError("WhatsApp send failed (401): OAuthException"));
 
-    const result = await dispatchAIAssistReply({ organizationId, conversationId, auto: true });
+    const result = await dispatchAIAssistReply({ organizationId, conversationId });
     expect(result).toMatchObject({ sent: false, replyText: "Yes, we have them." });
 
     const [saved] = await outbound(conversationId);
@@ -84,7 +85,7 @@ describe("an AI reply is never lost", () => {
     const conversationId = await incoming();
     mockCreate.mockResolvedValue(says("SECRET-UNDELIVERED"));
     sendText.mockRejectedValueOnce(new WhatsAppSendError("boom"));
-    await dispatchAIAssistReply({ organizationId, conversationId, auto: true });
+    await dispatchAIAssistReply({ organizationId, conversationId });
 
     mockCreate.mockReset();
     mockCreate.mockResolvedValue(says("Second go"));
@@ -96,12 +97,14 @@ describe("an AI reply is never lost", () => {
     expect(queue.items.find((i) => i.id === conversationId)).toBeUndefined();
   });
 
-  it("a staff member pressing the button gets the saved reply flagged, without a notification", async () => {
+  it("a draft a staff member sends that can't go out is saved and flagged, without a notification", async () => {
     const conversationId = await incoming();
     mockCreate.mockResolvedValue(says("Here you go"));
     sendText.mockRejectedValue(new WhatsAppSendError("WhatsApp isn't configured (missing WHATSAPP_ACCESS_TOKEN)."));
-    const result = await dispatchAIAssistReply({ organizationId, conversationId });
-    expect(result!.failureReason).toBe("WhatsApp isn't connected yet.");
+    const draft = await createReplyDraft({ organizationId, conversationId, userId: ownerId });
+    const seen = (await prisma.message.findFirstOrThrow({ where: { conversationId, direction: "INBOUND" } })).id;
+    const result = await sendReplyDraft({ organizationId, conversationId, draftId: draft.id, body: draft.body, includePhotos: true, seenMessageId: seen });
+    expect(result.failureReason).toBe("WhatsApp isn't connected yet.");
     expect(await outbound(conversationId)).toHaveLength(1);
     expect(await notices(conversationId)).toHaveLength(0);
   });
@@ -110,7 +113,7 @@ describe("an AI reply is never lost", () => {
     const conversationId = await incoming();
     await prisma.conversation.update({ where: { id: conversationId }, data: { status: "AI_HANDLING" } });
     mockCreate.mockRejectedValue(new Error("OpenAI is down"));
-    expect(await dispatchAIAssistReply({ organizationId, conversationId, auto: true })).toBeNull();
+    expect(await dispatchAIAssistReply({ organizationId, conversationId })).toBeNull();
     expect(await statusOf(conversationId)).toBe("AWAITING_STAFF");
     expect((await notices(conversationId))[0].title).toContain("couldn't answer");
   });
@@ -119,7 +122,7 @@ describe("an AI reply is never lost", () => {
     const conversationId = await incoming();
     mockCreate.mockResolvedValue(says("On its way"));
     sendText.mockResolvedValue({ messageId: "wamid.later-fail" });
-    await dispatchAIAssistReply({ organizationId, conversationId, auto: true });
+    await dispatchAIAssistReply({ organizationId, conversationId });
     expect(await statusOf(conversationId)).toBe("AI_HANDLING");
 
     await applyMessageStatus(organizationId, { externalId: "wamid.later-fail", status: "failed", timestamp: new Date(), errorReason: "Undeliverable", phoneNumberId: "x" });

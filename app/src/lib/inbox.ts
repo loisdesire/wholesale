@@ -141,6 +141,7 @@ export async function sendStaffReply(params: {
       where: { id: params.conversationId },
       data: { lastMessageAt: new Date() },
     });
+    await tx.replyDraft.deleteMany({ where: { conversationId: params.conversationId } });
     return message;
   });
 }
@@ -159,20 +160,17 @@ export async function markConversationResolved(params: { conversationId: string;
 }
 
 /**
- * Evaluates the conversation with Adaeze AI and dispatches the response
- * back to the customer on Telegram or WhatsApp.
+ * The automatic reply to an incoming message: asks the AI and sends the answer straight back on
+ * Telegram or WhatsApp. Does nothing when the owner has switched auto-reply off. A person asking
+ * for help with a chat gets a draft to check instead (src/lib/reply-drafts.ts).
  */
 export async function dispatchAIAssistReply(params: {
   organizationId: string;
   conversationId: string;
-  /** True when triggered by an incoming message (not by staff pressing the button): honours the owner's auto-reply switch. */
-  auto?: boolean;
 }): Promise<{ replyText: string; sent: boolean; failureReason?: string; draftOrderReference?: string } | null> {
   if (!isAIConfigured()) return null;
-  if (params.auto) {
-    const setting = await prisma.organization.findUnique({ where: { id: params.organizationId }, select: { aiAutoReply: true } });
-    if (!setting?.aiAutoReply) return null;
-  }
+  const setting = await prisma.organization.findUnique({ where: { id: params.organizationId }, select: { aiAutoReply: true } });
+  if (!setting?.aiAutoReply) return null;
 
   const db = tenantDb(params.organizationId);
   const conversation = await db.conversation.findFirst({
@@ -187,6 +185,15 @@ export async function dispatchAIAssistReply(params: {
   });
   if (!member) return null;
 
+  const latestInboundId = async () =>
+    (
+      await db.message.findFirst({
+        where: { conversationId: params.conversationId, direction: "INBOUND" },
+        orderBy: { createdAt: "desc" },
+        select: { id: true },
+      })
+    )?.id ?? params.conversationId;
+
   let result;
   try {
     result = await runAIAssist({
@@ -196,19 +203,13 @@ export async function dispatchAIAssistReply(params: {
       createdById: member.userId,
     });
   } catch (err) {
-    if (!params.auto) throw err;
     console.error("[AI Dispatch] The AI could not write a reply:", err);
-    const latest = await db.message.findFirst({
-      where: { conversationId: params.conversationId, direction: "INBOUND" },
-      orderBy: { createdAt: "desc" },
-      select: { id: true },
-    });
     await flagConversationForStaff({
       organizationId: params.organizationId,
       conversationId: params.conversationId,
       title: (customer) => `The AI couldn't answer ${customer}`,
       body: "No reply was sent. Please answer this customer yourself.",
-      dedupeKey: `ai-failed:${latest?.id ?? params.conversationId}`,
+      dedupeKey: `ai-failed:${await latestInboundId()}`,
     });
     return null;
   }
@@ -218,23 +219,17 @@ export async function dispatchAIAssistReply(params: {
     conversationId: params.conversationId,
     replyText: result.replyText,
     photos: result.matchedProductImages,
-    sendNotification: Boolean(params.auto), // a person pressing the button sees the result
+    sendNotification: true,
   });
 
   // A holding line ("let me check…") isn't an answer, so someone has to follow it up.
   if (result.needsStaff && delivery.sent) {
-    const latest = await db.message.findFirst({
-      where: { conversationId: params.conversationId, direction: "INBOUND" },
-      orderBy: { createdAt: "desc" },
-      select: { id: true },
-    });
     await flagConversationForStaff({
       organizationId: params.organizationId,
       conversationId: params.conversationId,
       title: (customer) => `The AI needs help answering ${customer}`,
       body: "The customer was only told you'll get back to them. Please reply.",
-      dedupeKey: `ai-needs-staff:${latest?.id ?? params.conversationId}`,
-      sendNotification: Boolean(params.auto),
+      dedupeKey: `ai-needs-staff:${await latestInboundId()}`,
     });
   }
 
@@ -256,6 +251,8 @@ export async function deliverAIReply(params: {
   conversationId: string;
   replyText: string;
   photos?: { base64: string; mimeType: string; caption: string }[];
+  /** STAFF when a person rewrote the AI's draft before sending it. */
+  sender?: "AI" | "STAFF";
   /** False when a staff member pressed the button and is already looking at the result. */
   sendNotification: boolean;
 }): Promise<{ sent: boolean; failureReason?: string }> {
@@ -298,7 +295,7 @@ export async function deliverAIReply(params: {
       data: {
         conversationId: params.conversationId,
         direction: "OUTBOUND",
-        sender: "AI",
+        sender: params.sender ?? "AI",
         body: params.replyText,
         externalId: messageId,
         ...(failureReason
@@ -310,6 +307,8 @@ export async function deliverAIReply(params: {
       where: { id: params.conversationId },
       data: { lastMessageAt: new Date(), status: ConversationStatus.AI_HANDLING },
     });
+    // Whatever was waiting to be checked has been overtaken by this reply.
+    await tx.replyDraft.deleteMany({ where: { conversationId: params.conversationId } });
     return message;
   });
 

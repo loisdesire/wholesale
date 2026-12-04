@@ -28,7 +28,7 @@ export function CustomerMessagesForm({ notifyOnShip, aiAutoReply }: { notifyOnSh
           Let the AI reply to new customer messages straight away
           <span className="block text-xs text-text-muted">
             Applies to WhatsApp and Telegram. It answers from your catalogue and can only draft orders, never confirm them.
-            Turn it off to review every chat yourself and press &quot;Let AI respond&quot; when you want a draft.
+            Turn it off to check every reply first: press &quot;Draft a reply&quot; on a chat, edit it if needed, then send.
           </span>
         </span>
       </label>

@@ -13,9 +13,10 @@ import { listOrganizationMembers } from "@/lib/membership";
 import { AssigneeControl } from "@/components/assignee-control";
 import { ZoomableImage } from "@/components/zoomable-image";
 import { ChatText } from "@/components/chat-text";
+import { draftPhotos } from "@/lib/reply-drafts";
 import { markResolvedAction } from "../actions";
 import { ReplyForm } from "./reply-form";
-import { AIAssistButton } from "./ai-assist-button";
+import { AIAssist } from "./ai-assist-button";
 
 const SENDER_LABEL: Record<string, string> = {
   CUSTOMER: "",
@@ -45,6 +46,7 @@ export default async function ConversationDetailPage({ params }: { params: Promi
       assignedTo: true,
       messages: { orderBy: { createdAt: "asc" }, include: { attachments: { select: { id: true, mimeType: true } } } },
       orders: true,
+      replyDraft: true,
     },
   });
   if (!conversation) notFound();
@@ -55,6 +57,17 @@ export default async function ConversationDetailPage({ params }: { params: Promi
   const aiReady = isAIConfigured();
   const members = await listOrganizationMembers(organizationId);
   const isOwner = session!.user.role === "OWNER";
+  const latestInboundId = conversation.messages.findLast((m) => m.direction === "INBOUND")?.id ?? null;
+  const saved = conversation.replyDraft;
+  const draft = saved && {
+    id: saved.id,
+    body: saved.body,
+    photos: draftPhotos(saved.photos),
+    needsStaff: saved.needsStaff,
+    orderId: saved.orderId,
+    orderReference: saved.orderReference,
+    outOfDate: saved.answersMessageId !== latestInboundId,
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -185,7 +198,7 @@ export default async function ConversationDetailPage({ params }: { params: Promi
 
         <div className="flex flex-col gap-4 border-t border-line p-4 sm:p-5">
           {aiReady ? (
-            <AIAssistButton conversationId={conversation.id} />
+            <AIAssist conversationId={conversation.id} channelName={channelName} latestInboundId={latestInboundId} draft={draft} />
           ) : (
             <p className="flex items-start gap-2.5 rounded-xl bg-paper px-3.5 py-3 text-sm text-text-muted">
               <Sparkles size={16} className="mt-0.5 shrink-0" />

@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
     // Same as Telegram: a new customer message gets an AI-drafted reply straight away (unless the
     // owner switched that off). Runs in the background so Meta gets its instant 200.
     if (created && isAIConfigured()) {
-      dispatchAIAssistReply({ organizationId, conversationId: created.conversationId, auto: true }).catch((err) =>
+      dispatchAIAssistReply({ organizationId, conversationId: created.conversationId }).catch((err) =>
         console.warn("WhatsApp webhook AI dispatch failed:", err)
       );
     }

@@ -4,18 +4,13 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { tenantDb } from "@/lib/db";
-import { sendStaffReply, markConversationResolved, deliverAIReply, WhatsAppSendError, TelegramSendError } from "@/lib/inbox";
-import { runAIAssist, isAIConfigured } from "@/lib/ai/engine";
+import { sendStaffReply, markConversationResolved, WhatsAppSendError, TelegramSendError } from "@/lib/inbox";
+import { isAIConfigured } from "@/lib/ai/engine";
+import { createReplyDraft, sendReplyDraft, discardReplyDraft, ReplyDraftError } from "@/lib/reply-drafts";
 
 export type FormState = { error: string | null };
 
-export type AIAssistState = {
-  error: string | null;
-  replyText?: string;
-  sent?: boolean;
-  failureReason?: string;
-  draftOrderReference?: string;
-};
+export type SendDraftState = { error: string | null; sent?: boolean; failureReason?: string };
 
 async function requireSession() {
   const session = await auth();
@@ -71,53 +66,55 @@ export async function markResolvedAction(conversationId: string): Promise<void> 
   revalidatePath("/inbox");
 }
 
-/**
- * Runs the AI product-matching assist for a conversation: searches the catalogue, optionally drafts
- * an order (never confirms it), and replies. The reply is always saved in the chat; if it couldn't
- * be sent it is marked "Not delivered", never claimed as sent (see deliverAIReply).
- */
-export async function runAIAssistAction(conversationId: string): Promise<AIAssistState> {
-  const session = await requireSession();
-
-  if (!isAIConfigured()) {
-    return { error: "AI assist isn't configured (missing OPENAI_API_KEY)." };
-  }
-
-  const conversation = await tenantDb(session.user.organizationId).conversation.findFirst({
-    where: { id: conversationId, organizationId: session.user.organizationId },
-    include: { customer: true },
-  });
-  if (!conversation) return { error: "Conversation not found." };
-
-  let result;
-  try {
-    result = await runAIAssist({
-      organizationId: session.user.organizationId,
-      conversationId,
-      customerId: conversation.customerId,
-      createdById: session.user.id,
-    });
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "AI assist failed." };
-  }
-
-  const delivery = await deliverAIReply({
-    organizationId: session.user.organizationId,
-    conversationId,
-    replyText: result.replyText,
-    sendNotification: false, // the person who pressed the button sees the outcome right here
-  });
-
+function refreshChat(conversationId: string) {
   revalidatePath(`/inbox/${conversationId}`);
   revalidatePath("/inbox");
+}
+
+/**
+ * Asks the AI to write a reply for a person to check: it searches the catalogue and may draft an
+ * order (never confirms it). Nothing is sent to the customer.
+ */
+export async function draftReplyAction(conversationId: string): Promise<FormState> {
+  const session = await requireSession();
+  if (!isAIConfigured()) return { error: "AI assist isn't configured (missing OPENAI_API_KEY)." };
+
+  try {
+    await createReplyDraft({ organizationId: session.user.organizationId, conversationId, userId: session.user.id });
+  } catch (err) {
+    if (err instanceof ReplyDraftError) return { error: err.message };
+    console.error("AI draft failed:", err);
+    return { error: "The AI couldn't write a reply just now. Try again, or type one below." };
+  }
+
+  refreshChat(conversationId);
   revalidatePath("/orders");
   revalidatePath("/catalogue");
+  return { error: null };
+}
 
-  return {
-    error: null,
-    replyText: result.replyText,
-    sent: delivery.sent,
-    failureReason: delivery.failureReason,
-    draftOrderReference: result.draftOrder?.reference,
-  };
+export async function sendDraftAction(conversationId: string, _prevState: SendDraftState, formData: FormData): Promise<SendDraftState> {
+  const session = await requireSession();
+  try {
+    const delivery = await sendReplyDraft({
+      organizationId: session.user.organizationId,
+      conversationId,
+      draftId: String(formData.get("draftId") ?? ""),
+      body: String(formData.get("body") ?? ""),
+      includePhotos: formData.get("includePhotos") === "on",
+      seenMessageId: String(formData.get("seenMessageId") ?? "") || null,
+    });
+    refreshChat(conversationId);
+    return { error: null, sent: delivery.sent, failureReason: delivery.failureReason };
+  } catch (err) {
+    if (!(err instanceof ReplyDraftError)) throw err;
+    refreshChat(conversationId); // show whatever changed underneath them
+    return { error: err.message };
+  }
+}
+
+export async function discardDraftAction(conversationId: string, draftId: string): Promise<void> {
+  const session = await requireSession();
+  await discardReplyDraft({ organizationId: session.user.organizationId, conversationId, draftId });
+  refreshChat(conversationId);
 }

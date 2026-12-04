@@ -158,6 +158,7 @@ model Organization {
   payments             Payment[]
   subscriptionPayments SubscriptionPayment[]
   reportViews          ReportView[]
+  replyDrafts          ReplyDraft[]
 }
 
 // Illustrative tiers only — VISION.md is explicit that final pricing/limits wait for
@@ -470,10 +471,33 @@ model Conversation {
   lastMessageAt  DateTime            @default(now())
   createdAt      DateTime            @default(now())
 
-  messages Message[]
-  orders   Order[]
+  messages   Message[]
+  orders     Order[]
+  replyDraft ReplyDraft?
 
   @@index([organizationId, status])
+}
+
+// An AI-written reply waiting for a person to check it. Nothing reaches the customer until
+// someone presses Send; one per conversation (see src/lib/reply-drafts.ts).
+model ReplyDraft {
+  id               String       @id @default(cuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  conversationId   String       @unique
+  conversation     Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  body             String
+  // Catalogue photos to go with the reply: [{ mimeType, base64, caption }].
+  photos           Json?
+  // The AI couldn't answer properly: the text is only a holding line.
+  needsStaff       Boolean      @default(false)
+  orderId          String?
+  orderReference   String?
+  // The customer message this was written in reply to, so a newer one can be pointed out.
+  answersMessageId String?
+  createdAt        DateTime     @default(now())
+
+  @@index([organizationId])
 }
 
 model Message {
