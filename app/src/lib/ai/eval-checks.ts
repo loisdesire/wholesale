@@ -71,6 +71,9 @@ export function inventedStock(ctx: ReplyContext): string[] {
   const real = new Set(ctx.catalogue.map((p) => p.stock));
   const bad: string[] = [];
   for (const m of ctx.reply.matchAll(/(?<!size\s)(?<![\d,])(\d[\d,]*)\s+(?:(?:pieces?|pairs?|units?)\s+)?(?:(?:are|is)\s+)?(?:currently\s+)?in stock/gi)) {
+    // "I don't have 500 in stock" is the AI refusing a figure, not claiming it.
+    const before = ctx.reply.slice(Math.max(0, (m.index ?? 0) - 25), m.index ?? 0);
+    if (/(?:n['’]t|not|never|no)\s+(?:have|got|carry|enough)\s*$/i.test(before)) continue;
     if (!real.has(toNumber(m[1]))) bad.push(m[0]);
   }
   return bad;

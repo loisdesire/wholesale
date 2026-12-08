@@ -1,0 +1,105 @@
+/**
+ * A hard stop on guessed orders: a draft needs the customer to have actually said which variant
+ * (when the product comes in several colours or sizes) and how many. The model is told to ask, but
+ * on a short message like "I want 5 ankara two piece" it sometimes picks a variant and drafts anyway,
+ * so the check is made here, in code, against what the customer wrote.
+ */
+
+const SIZE_WORDS: Record<string, string[]> = {
+  s: ["s", "small"],
+  m: ["m", "medium", "mid"],
+  l: ["l", "large"],
+  xl: ["xl", "extra large", "extralarge", "x large"],
+  xxl: ["xxl", "2xl", "double xl"],
+  xs: ["xs", "extra small", "extrasmall"],
+};
+
+const NUMBER_WORDS: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, fifty: 50, hundred: 100, dozen: 12,
+};
+
+/** Words that give a quantity without a number: "a dozen", "all of them", "same again". */
+const QUANTITY_WORDS = /\b(?:dozen|pair|pairs|carton|cartons|bundle|bundles|bale|bales|pack|packs|box|boxes|everything|rest|remaining|same|again|repeat|a piece|a set|a pair)\b/;
+
+function words(text: string): string[] {
+  return text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/** True when the customer named this attribute value (colour "Black", size "M" ≈ "medium"). */
+export function customerMentions(customerText: string, value: string): boolean {
+  const tokens = words(customerText);
+  const wanted = value.toLowerCase().trim();
+  const forms = SIZE_WORDS[wanted] ?? [wanted];
+  const text = ` ${tokens.join(" ")} `;
+  if (forms.some((form) => text.includes(` ${words(form).join(" ")} `))) return true;
+  // Shorthand and slips: "sz38" for 38, "blk" for black, "brwn" for brown, "medum" for medium.
+  return forms.some((form) => {
+    const single = words(form).join("");
+    if (/^[0-9]+$/.test(single)) return tokens.some((t) => t.replace(/^(?:sz|size)/, "") === single);
+    if (single.length < 4) return false;
+    return tokens.some((t) => t.length >= 3 && t[0] === single[0] && (isSubsequence(t, single) || (single.length >= 5 && withinOneEdit(t, single))));
+  });
+}
+
+function isSubsequence(small: string, big: string): boolean {
+  let i = 0;
+  for (const ch of big) if (ch === small[i]) i++;
+  return i === small.length;
+}
+
+function withinOneEdit(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const rest = (s: string) => s.slice(i);
+  return rest(a).slice(1) === rest(b).slice(1) || rest(a).slice(1) === rest(b) || rest(a) === rest(b).slice(1);
+}
+
+/** True when the customer gave this quantity (as a number, a number word or a unit like "dozen"). */
+export function customerGaveQuantity(customerText: string, quantity: number): boolean {
+  const lower = customerText.toLowerCase();
+  const tokens = words(lower);
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (/^\d+$/.test(token) && Number(token) === quantity) return true;
+    const num = NUMBER_WORDS[token];
+    if (num === quantity) return true;
+    // "two dozen" = 24
+    const next = tokens[i + 1];
+    if (num !== undefined && next === "dozen" && num * 12 === quantity) return true;
+    // "12pcs", "15pcs"
+    const attached = token.match(/^(\d+)[a-z]+$/);
+    if (attached && Number(attached[1]) === quantity) return true;
+  }
+  return QUANTITY_WORDS.test(lower);
+}
+
+export type DraftLine = { quantity: number; name: string; attributes: Record<string, string> | null };
+
+/**
+ * Returns what the customer has not said yet ("which colour", "how many"); empty when the draft may
+ * go ahead. `siblings` are every active product sharing a name with a requested one.
+ */
+export function draftGaps(params: {
+  customerText: string;
+  hasPhoto: boolean;
+  lines: DraftLine[];
+  siblings: DraftLine[];
+}): string[] {
+  const gaps: string[] = [];
+  for (const line of params.lines) {
+    const label = line.name;
+    if (!customerGaveQuantity(params.customerText, line.quantity)) {
+      gaps.push(`how many ${label} the customer wants (they have not given a quantity of ${line.quantity})`);
+    }
+    // A photo can carry the colour, so the model may judge from it.
+    if (params.hasPhoto || !line.attributes) continue;
+    const family = [line, ...params.siblings.filter((s) => s.name === line.name)];
+    for (const [key, value] of Object.entries(line.attributes)) {
+      const differs = new Set(family.map((f) => (f.attributes?.[key] ?? "").toLowerCase())).size > 1;
+      if (differs && !customerMentions(params.customerText, value)) gaps.push(`which ${key} of ${label} the customer wants`);
+    }
+  }
+  return [...new Set(gaps)];
+}

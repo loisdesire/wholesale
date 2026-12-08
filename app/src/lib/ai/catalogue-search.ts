@@ -23,6 +23,31 @@ const STOPWORDS = new Set([
   "piece", "set", "women", "womens", "ladies", "men", "mens", "please", "this", "that", "these", "those"
 ]);
 
+/** Edit distance, stopping early once it is clearly more than `max`. */
+function withinEdits(a: string, b: string, max: number): boolean {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    if (Math.min(...row) > max) return false;
+    previous = row;
+  }
+  return previous[b.length] <= max;
+}
+
+/**
+ * A misspelling of a word in the text ("hedwrap" for "headwrap", "snator" for "senator"). Only for
+ * words of five letters or more that start the same way, so short words and unrelated ones never match.
+ */
+export function looksLikeTypoOf(haystack: string, term: string): boolean {
+  if (term.length < 5 || /[0-9]/.test(term)) return false;
+  const max = term.length >= 9 ? 2 : 1;
+  return haystack.split(/[^a-z0-9]+/).some((word) => word.length >= 4 && word[0] === term[0] && !/[0-9]/.test(word) && withinEdits(word, term, max));
+}
+
 /**
  * Database-backed catalogue search — the only way the AI (or anything else)
  * is allowed to learn what's in the catalogue; it never answers from memory
@@ -88,6 +113,9 @@ export async function searchCatalogue(
     return false;
   }
 
+  // A term that matches nothing exactly may still be a typo for a word in a name, variant or description.
+  const typoOnly = (haystack: string, term: string) => !matchesTerm(haystack, term) && looksLikeTypoOf(haystack, term);
+
   const scored = [...candidates.values()].map((product) => {
     const variant = product.variantAttributes as Record<string, string> | null;
     const variantText = variant ? Object.values(variant).join(" ").toLowerCase() : "";
@@ -117,6 +145,16 @@ export async function searchCatalogue(
       if (matchesTerm(descriptionLower, term)) {
         score += 8;
         matched = true;
+      }
+      if (!matched) {
+        // Worth less than an exact hit, but enough to find the product a customer clearly meant.
+        if (typoOnly(nameLower, term)) {
+          score += 14;
+          matched = true;
+        } else if (typoOnly(variantText, term) || typoOnly(descriptionLower, term)) {
+          score += 6;
+          matched = true;
+        }
       }
       if (matched) matchedTermsCount++;
     }

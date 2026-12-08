@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { customerGaveQuantity, customerMentions, draftGaps } from "@/lib/ai/draft-guard";
+import { looksLikeTypoOf } from "@/lib/ai/catalogue-search";
+
+const set = (colour: string, size: string) => ({ name: "Ankara Two-Piece Set", quantity: 0, attributes: { colour, size } });
+const family = [set("Black", "M"), set("Red", "M"), set("Red", "L")];
+
+describe("draft guard", () => {
+  it("refuses a guessed variant and a missing quantity", () => {
+    const gaps = draftGaps({ customerText: "I want 5 ankara two piece", hasPhoto: false, lines: [{ ...set("Black", "M"), quantity: 5 }], siblings: family });
+    expect(gaps.join(" ")).toContain("colour");
+    expect(gaps.join(" ")).toContain("size");
+    expect(draftGaps({ customerText: "I want the gold lace gown", hasPhoto: false, lines: [{ name: "Lace Evening Gown", quantity: 1, attributes: { colour: "Gold", size: "L" } }], siblings: [] }).join(" ")).toContain("how many");
+  });
+
+  it("lets a complete request through, including 'medium' for M and attached counts", () => {
+    expect(draftGaps({ customerText: "5 black ankara two piece, size medium", hasPhoto: false, lines: [{ ...set("Black", "M"), quantity: 5 }], siblings: family })).toEqual([]);
+    expect(draftGaps({ customerText: "i need hedwrap 15pcs", hasPhoto: false, lines: [{ name: "Ankara Headwrap", quantity: 15, attributes: { colour: "Assorted", size: "One size" } }], siblings: [] })).toEqual([]);
+  });
+
+  it("only asks about what actually differs between variants", () => {
+    const gaps = draftGaps({ customerText: "3 red ankara two piece", hasPhoto: false, lines: [{ ...set("Red", "M"), quantity: 3 }], siblings: family });
+    expect(gaps).toEqual(["which size of Ankara Two-Piece Set the customer wants"]);
+  });
+
+  it("leaves colour to the model when the customer sent a photo", () => {
+    expect(draftGaps({ customerText: "3 of the ankara two piece medium in this colour", hasPhoto: true, lines: [{ ...set("Black", "M"), quantity: 3 }], siblings: family })).toEqual([]);
+  });
+
+  it("recognises how customers give quantities", () => {
+    expect(customerGaveQuantity("oga u get gold slippers 39? i wan 12", 12)).toBe(true);
+    expect(customerGaveQuantity("two dozen please", 24)).toBe(true);
+    expect(customerGaveQuantity("ok send the 4", 4)).toBe(true);
+    expect(customerGaveQuantity("gold slippers 39", 12)).toBe(false);
+    expect(customerMentions("size xl navy", "XL")).toBe(true);
+    expect(customerMentions("size xl navy", "L")).toBe(false);
+  });
+});
+
+describe("typo-tolerant search", () => {
+  it("matches near-misses of real words but not unrelated ones", () => {
+    expect(looksLikeTypoOf("ankara headwrap", "hedwrap")).toBe(true);
+    expect(looksLikeTypoOf("senator wear", "snator")).toBe(true);
+    expect(looksLikeTypoOf("ankara headwrap", "handbag")).toBe(false);
+    expect(looksLikeTypoOf("suede heels", "heel")).toBe(false);
+  });
+});
+
+describe("draft guard with shorthand", () => {
+  it("understands how customers abbreviate and misspell", () => {
+    expect(customerMentions("pls 2 pair blk suede heel sz38", "38")).toBe(true);
+    expect(customerMentions("pls 2 pair blk suede heel sz38", "Black")).toBe(true);
+    expect(customerMentions("5 brwn lether handbag", "Brown")).toBe(true);
+    expect(customerMentions("ankarra too peice blak medum qty 6", "Black")).toBe(true);
+    expect(customerMentions("ankarra too peice blak medum qty 6", "M")).toBe(true);
+    expect(customerMentions("5 brwn lether handbag", "Black")).toBe(false);
+    expect(customerMentions("pls 2 pair blk suede heel sz38", "39")).toBe(false);
+  });
+});

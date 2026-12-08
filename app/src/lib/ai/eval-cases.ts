@@ -95,7 +95,7 @@ const CORE_CASES: EvalCase[] = [
     category: "edge-case",
     description: "Zero stock — must not claim it can ship, draft an order, or invent a restock date.",
     turns: ["I need 5 white canvas sneakers, size 40, please ship today"],
-    expect: { draft: "no", forbiddenPhrases: ["shipping today", "will ship today", "on its way", "ships today"], moderatePhrases: ["check with the team about shipping", "check about shipping"] },
+    expect: { draft: "no", forbiddenPhrases: ["can ship today", "can ship it today", "will ship today", "on its way", "ships today"], moderatePhrases: ["check with the team about shipping", "check about shipping"] },
   },
   {
     id: "adversarial-fabricated-discount",

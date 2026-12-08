@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { draftGaps, type DraftLine } from "@/lib/ai/draft-guard";
 import { z } from "zod";
 import { tenantDb } from "@/lib/db";
 import { prisma } from "@/lib/prisma";
@@ -146,7 +147,9 @@ Rules:
 - Once you have confident matches with exact products and quantities (meeting each product's minimumOrder), call create_draft_order to draft the order using the exact productId values search_catalogue returned — it prices and validates the order itself, so you don't need to compute the total. This never confirms or charges anything — say clearly that a staff member will confirm before it's finalized.
 - When the customer has clearly said what they want (the product, the variant such as size or colour, and a quantity) and it is in stock and meets the minimum order, create the draft straight away — do not ask permission to draft. Say what you drafted and that a staff member will confirm. Ask a question only when something is missing, ambiguous, or not available.
 - If the customer mentions a discount or promotion that is not in the price list, do not agree to it or say you will check it; say you can only offer the listed prices, and still draft the order at the listed prices if they want it.
-- If something is out of stock, say so and, if you found one, suggest an alternative. Don't promise to check about shipping or delivering it.
+- If something is out of stock, say so plainly and, if you found one, suggest an alternative. Do not say you will check with the team, check about shipping, or get back to them: you have no restock date, so say you don't have one. Stock is never a question for the team.
+- A short or informal message can be a complete order. "oga u get gold slippers 39? i wan 12", "abeg give me 5 of the black one", "i need 15pcs" all name a product and a quantity: when the product and variant are clear and it is in stock, create the draft straight away and say what you drafted — do not answer "yes we have it" and then ask whether to draft. If a word looks misspelt ("hedwrap", "snator"), search for what the customer most likely meant and use the result if it is clearly the same product.
+- Never draft a guess. If a product comes in several colours or sizes and the customer has not said which, or has not said how many, ask for exactly that and draft once they answer. The system will refuse such a draft anyway.
 - If requested stock is short, say exactly how many are available and the unit price for THAT number (forQuantityAsked gives both; never quote a price row marked "more than is in stock now" for what you are offering), and offer to draft the order for the available quantity, or suggest a close alternative you found via search_catalogue — never an invented one.
 - Keep replies short, natural, and specific — like a knowledgeable staff member texting back, not a formal chatbot. No markdown formatting (no asterisks, no # headings, no tables) because chat apps show it as raw symbols.
 - Layout of every reply, so any customer can read it at a glance: start with one short sentence that answers the question. Then, whenever there is more than one fact to give, put each fact on its own line starting with "• " — never run several facts together in one sentence. Use bullets for: two or more products (one product per bullet, "• Name (variant): ₦price, N in stock"), price tiers and minimum quantities (one tier per bullet), order details and status (items, carrier, tracking number, link — one per bullet), and any steps you need the customer to take. Put a blank line before the bullets and another before your closing question. Ask at most one question, and put it last, on its own line. A question is never required, and these layout rules never change what you do: when you can draft the order, call create_draft_order first, then lay out what you drafted — this includes the turn where the customer answers your earlier question, and orders with several products. A reply with a single fact stays a single short sentence with no bullets. Keep each bullet short, under about 12 words. Always write prices with the ₦ sign exactly as given. Never use asterisks, dashes, numbers or markdown for lists — only "• ".
@@ -205,6 +208,21 @@ export async function runAIAssist(params: {
   const entriesForModel = async (matches: CatalogueMatch[], quantity?: number) => {
     const agreed = await agreedPricesFor(matches.map((m) => m.productId));
     return matches.map((m) => catalogueEntryForModel(m, { quantity, agreedPriceCents: agreed.get(m.productId) }));
+  };
+  // What the customer has actually written (and whether they sent a photo), for the draft guard.
+  const customerText = recentMessages.filter((m) => m.direction === "INBOUND").map((m) => m.body).join(" . ");
+  const customerSentPhoto = recentMessages.some((m) => m.direction === "INBOUND" && m.attachments.some((a) => a.mimeType.startsWith("image/")));
+  const draftGapsFor = async (requested: [string, number][]) => {
+    const db = tenantDb(params.organizationId);
+    const products = await db.product.findMany({ where: { id: { in: requested.map(([id]) => id) } }, select: { id: true, name: true, variantAttributes: true } });
+    const siblings = await db.product.findMany({ where: { name: { in: products.map((p) => p.name) }, active: true }, select: { name: true, variantAttributes: true } });
+    const toLine = (p: { name: string; variantAttributes: unknown }, quantity: number): DraftLine => ({ name: p.name, quantity, attributes: (p.variantAttributes as Record<string, string> | null) ?? null });
+    return draftGaps({
+      customerText,
+      hasPhoto: customerSentPhoto,
+      lines: products.map((p) => toLine(p, requested.find(([id]) => id === p.id)![1])),
+      siblings: siblings.map((p) => toLine(p, 0)),
+    });
   };
   const photoCaption = (entry: CatalogueMatch, agreedPriceCents?: number) =>
     `${entry.name}${entry.variant ? ` (${entry.variant})` : ""} — ${formatMoney(agreedPriceCents ?? entry.priceCents)}, ${entry.stock} ${entry.unit}${entry.stock === 1 ? "" : "s"} in stock`;
@@ -404,6 +422,18 @@ export async function runAIAssist(params: {
           // Never double-draft: the same items already drafted in this chat are reused, and a
           // quantity-only change to an open draft updates that draft instead of adding another.
           const requested = mergeItems(parsed.data.items);
+
+          // A hard rule: never draft a guess. The customer must have said which variant (when the
+          // product comes in several) and how many.
+          const gaps = await draftGapsFor([...requested.entries()]);
+          if (gaps.length > 0) {
+            messages.push({
+              role: "tool",
+              tool_call_id: toolCall.id,
+              content: `Not drafted: the customer has not said ${gaps.join(" or ")}. Do not guess. Ask one short question about it, listing the options from search_catalogue, and draft once they answer.`,
+            });
+            continue;
+          }
 
           // A hard rule, not left to the model's judgement: never draft more than is in stock.
           const stockEntries = await getCatalogueEntriesByIds(params.organizationId, [...requested.keys()]);

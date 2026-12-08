@@ -198,10 +198,12 @@ describe("AI order context: prices as text, no duplicate drafts, order lookups",
   });
 
   describe("duplicate drafts", () => {
+    // What a customer who placed these orders would have written (the draft guard checks it).
+    const ORDER_TEXT = "I need 4 lace gowns, then 6 lace gowns, 2 gowns, 3 gowns, 500 gowns and 5 headwraps";
     const draftCall = (id: string, productId: string, quantity: number) => toolCallMessage([{ id, name: "create_draft_order", input: { items: [{ productId, quantity }] } }]);
 
     it("creates one draft, and a repeat of the same request reuses it", async () => {
-      const c = await chat("Repeat Buyer");
+      const c = await chat("Repeat Buyer", ORDER_TEXT);
       mockCreate.mockResolvedValueOnce(draftCall("d1", gownId, 4)).mockResolvedValueOnce(textMessage("Drafted."));
       const first = await run(c);
       expect(first.draftOrder?.reference).toBeDefined();
@@ -216,7 +218,7 @@ describe("AI order context: prices as text, no duplicate drafts, order lookups",
     });
 
     it("updates the open draft when only the quantity changes, instead of adding a second order", async () => {
-      const c = await chat("Changes Mind");
+      const c = await chat("Changes Mind", ORDER_TEXT);
       mockCreate.mockResolvedValueOnce(draftCall("e1", gownId, 4)).mockResolvedValueOnce(textMessage("Drafted."));
       const first = await run(c);
 
@@ -231,8 +233,17 @@ describe("AI order context: prices as text, no duplicate drafts, order lookups",
       expect(JSON.parse(toolResult("e2")).note).toMatch(/updated/i);
     });
 
+    it("refuses a draft when the customer never said how many", async () => {
+      const c = await chat("No Quantity", "I want the lace gown");
+      mockCreate.mockResolvedValueOnce(draftCall("q1", gownId, 3)).mockResolvedValueOnce(textMessage("How many would you like?"));
+      const result = await run(c);
+      expect(result.draftOrder).toBeUndefined();
+      expect(await prisma.order.count({ where: { conversationId: c.conversationId } })).toBe(0);
+      expect(toolResult("q1")).toMatch(/not drafted.*how many/i);
+    });
+
     it("refuses to draft more than is in stock, whatever the model asks for", async () => {
-      const c = await chat("Greedy Buyer");
+      const c = await chat("Greedy Buyer", ORDER_TEXT);
       mockCreate.mockResolvedValueOnce(draftCall("h1", gownId, 500)).mockResolvedValueOnce(textMessage("Only 100 are available."));
       const result = await run(c);
       expect(result.draftOrder).toBeUndefined();
@@ -241,7 +252,7 @@ describe("AI order context: prices as text, no duplicate drafts, order lookups",
     });
 
     it("still creates a separate draft for different products", async () => {
-      const c = await chat("Second Item");
+      const c = await chat("Second Item", ORDER_TEXT);
       mockCreate.mockResolvedValueOnce(draftCall("f1", gownId, 2)).mockResolvedValueOnce(textMessage("Drafted."));
       await run(c);
       mockCreate.mockResolvedValueOnce(draftCall("f2", headwrapId, 5)).mockResolvedValueOnce(textMessage("Drafted too."));
@@ -250,7 +261,7 @@ describe("AI order context: prices as text, no duplicate drafts, order lookups",
     });
 
     it("shows the model the open drafts at the start of the next turn", async () => {
-      const c = await chat("Context Check");
+      const c = await chat("Context Check", ORDER_TEXT);
       mockCreate.mockResolvedValueOnce(draftCall("g1", gownId, 3)).mockResolvedValueOnce(textMessage("Drafted."));
       const first = await run(c);
 
