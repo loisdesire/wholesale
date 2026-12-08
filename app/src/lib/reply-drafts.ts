@@ -95,15 +95,16 @@ export async function sendReplyDraft(params: {
     photos: params.includePhotos ? draftPhotos(draft.photos) : [],
     sender: unchanged ? "AI" : "STAFF",
     sendNotification: false, // the person who pressed Send sees the outcome right there
+    sentByPerson: true,
   });
 
-  // Sending the holding line as it was still leaves the customer without an answer.
+  // Sending a promise to follow up, as it was, still leaves the customer waiting.
   if (draft.needsStaff && unchanged && delivery.sent) {
     await flagConversationForStaff({
       organizationId,
       conversationId,
       title: (customer) => `${customer} is still waiting for an answer`,
-      body: "They were only told you'll get back to them.",
+      body: "They were told someone will get back to them.",
       dedupeKey: `ai-needs-staff:${draft.answersMessageId ?? conversationId}`,
       sendNotification: false,
     });

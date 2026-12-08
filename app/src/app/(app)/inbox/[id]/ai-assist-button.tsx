@@ -94,7 +94,7 @@ export function AIAssist({
           )}
           {draft.needsStaff && (
             <p role="alert" className="text-sm text-status-attention-fg">
-              The AI couldn&apos;t answer this properly. Rewrite the message before sending.
+              This message says someone will follow up. Answer it yourself here, or send it and follow up.
             </p>
           )}
           {draft.outOfDate && (

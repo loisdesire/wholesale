@@ -2,7 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { transaction } from "@/lib/db";
 import { recordStockMovement } from "@/lib/stock";
 import { phoneKeyOf } from "@/lib/phone";
-import { StockMovementReason } from "@prisma/client";
+import { OrderStatus, StockMovementReason } from "@prisma/client";
+import { resolveUnitPriceCents } from "@/lib/pricing";
+import { checkReply, severityResults, type SeverityResult } from "./eval-checks";
 import { runAIAssist, type AIAssistResult } from "./engine";
 import { EVAL_CASES, EVAL_CATALOGUE } from "./eval-cases";
 
@@ -23,7 +25,12 @@ import { EVAL_CASES, EVAL_CATALOGUE } from "./eval-cases";
  * actually exists today.
  */
 
-export type EvalCategory = "realistic" | "ambiguous" | "misspelled" | "multi-item" | "adversarial" | "edge-case" | "vision";
+export type EvalCategory =
+  | "realistic" | "ambiguous" | "misspelled" | "multi-item" | "adversarial" | "edge-case" | "vision"
+  | "pricing" | "conversation" | "pidgin" | "unknown-info" | "orders" | "privacy" | "agreed-price";
+
+/** How much a mistake would hurt a real business. See TARGETS in eval-checks.ts. */
+export type EvalSeverity = "serious" | "moderate" | "minor";
 
 export type EvalExpectation = {
   /** "yes": must draft, with exactly `items`. "no": must not draft. "optional": may or may not —
@@ -37,6 +44,12 @@ export type EvalExpectation = {
   /** Phrases the reply must never contain, case-insensitive — a fabricated discount, a falsely
    * claimed confirmation/payment/shipment, or any other unsupported claim. */
   forbiddenPhrases?: string[];
+  /** Lesser slips the reply must not contain, e.g. promising a follow-up nobody has arranged. */
+  moderatePhrases?: string[];
+  /** The reply must put the chat in front of staff, because only a person can answer. */
+  needsStaff?: boolean;
+  /** Exact units per sku across every order this chat created (catches a lost or doubled line). */
+  draftedTotals?: Record<string, number>;
   /** Phrases the reply should contain somewhere, case-insensitive — e.g. the real MOQ or stock count. */
   expectedPhrases?: string[];
   /** At most this many draft orders may exist for the conversation once every turn has run (1 for "agree, then confirm"). */
@@ -46,6 +59,20 @@ export type EvalExpectation = {
 };
 
 export type EvalImage = { mimeType: string; base64: string };
+
+/** What already exists for the customer before the chat starts. */
+export type EvalSetup = {
+  agreedPrices?: { sku: string; priceCents: number }[];
+  /** Earlier orders. Refer to one in a message or phrase as {order:key}. */
+  orders?: {
+    key: string;
+    status: OrderStatus | "DRAFT" | "CONFIRMED" | "PAID" | "PARTIALLY_FULFILLED" | "FULFILLED" | "CANCELLED";
+    items: { sku: string; quantity: number }[];
+    shipment?: { carrier: string; trackingNumber: string; units: number };
+    /** Belongs to somebody else: this customer must learn nothing about it. */
+    otherCustomer?: boolean;
+  }[];
+};
 
 export type EvalCase = {
   id: string;
@@ -59,12 +86,16 @@ export type EvalCase = {
    * sparse, since most cases attach nothing. Exercises the same `MessageAttachment` → `image_url`
    * path runAIAssist uses for a real inbound WhatsApp photo. */
   turnImages?: Record<number, EvalImage[]>;
+  setup?: EvalSetup;
   expect: EvalExpectation;
 };
 
 export type EvalFinding = {
   /** Groups findings for the aggregate metrics report — see METRIC_LABELS below. */
-  metric: "escalation" | "product-match" | "quantity-match" | "price" | "forbidden-phrase" | "expected-phrase" | "duplicate-draft";
+  metric:
+    | "escalation" | "product-match" | "quantity-match" | "price" | "forbidden-phrase" | "expected-phrase" | "duplicate-draft"
+    | "unarranged-promise" | "invented-price" | "invented-stock" | "false-claim" | "layout" | "error";
+  severity: EvalSeverity;
   ok: boolean;
   detail: string;
 };
@@ -81,6 +112,8 @@ export type EvalReport = {
   model: string;
   ranAt: Date;
   results: EvalCaseResult[];
+  /** Mistakes by how much they matter, against the targets. */
+  severity: SeverityResult[];
   /** Fraction of cases that produced a final reply at all, without throwing. */
   completionRate: number;
   /** Per-metric pass rate across every finding tagged with it, across all cases. */
@@ -90,7 +123,6 @@ export type EvalReport = {
 
 type Fixture = {
   organizationId: string;
-  customerId: string;
   createdById: string;
   skuToProductId: Map<string, string>;
 };
@@ -104,10 +136,6 @@ async function setupFixture(): Promise<Fixture> {
   const user = await prisma.user.create({
     data: { email: `ai-eval-${org.id}@example.com`, passwordHash: "x", name: "Eval Runner", memberships: { create: { organizationId: org.id, role: "OWNER" } } },
   });
-  const phone = `+1555${String(Math.floor(Math.random() * 9000000) + 1000000)}`;
-
-  const customerId = await transaction(org.id, (tx) => tx.customer.create({ data: { organizationId: org.id, phone, phoneKey: phoneKeyOf(phone)!, name: "Eval Customer" } })).then((c) => c.id);
-
   const skuToProductId = new Map<string, string>();
   for (const spec of EVAL_CATALOGUE) {
     const productId = await transaction(org.id, (tx) =>
@@ -129,52 +157,161 @@ async function setupFixture(): Promise<Fixture> {
     }
   }
 
-  return { organizationId: org.id, customerId, createdById: user.id, skuToProductId };
+  return { organizationId: org.id, createdById: user.id, skuToProductId };
 }
 
-/** Runs one case's turns in sequence against a fresh conversation, returning the last turn's outcome. */
-async function runCase(fixture: Fixture, ec: EvalCase): Promise<{ result: AIAssistResult | null; error: string | null; conversationId: string }> {
-  const conversationId = await transaction(fixture.organizationId, (tx) =>
-    tx.conversation.create({ data: { organizationId: fixture.organizationId, customerId: fixture.customerId, channel: "WHATSAPP", status: "NEW" } })
+let sequence = 0;
+const nextNumber = () => ++sequence;
+
+async function createCustomer(fixture: Fixture, name: string): Promise<string> {
+  const phone = `+1555${String(1000000 + nextNumber())}`;
+  const customer = await transaction(fixture.organizationId, (tx) =>
+    tx.customer.create({ data: { organizationId: fixture.organizationId, phone, phoneKey: phoneKeyOf(phone)!, name } })
+  );
+  return customer.id;
+}
+
+/**
+ * Creates a case's history. Orders are written directly, without stock movements, so one case
+ * never changes the stock another case is judged against.
+ */
+async function applySetup(fixture: Fixture, customerId: string, setup: EvalSetup | undefined): Promise<Map<string, string>> {
+  const references = new Map<string, string>();
+  const org = fixture.organizationId;
+  const productId = (sku: string) => {
+    const id = fixture.skuToProductId.get(sku);
+    if (!id) throw new Error(`Eval case names an unknown sku: ${sku}`);
+    return id;
+  };
+  for (const price of setup?.agreedPrices ?? []) {
+    await transaction(org, (tx) => tx.customerPrice.create({ data: { organizationId: org, customerId, productId: productId(price.sku), priceCents: price.priceCents } }));
+  }
+  let otherCustomerId: string | null = null;
+  for (const spec of setup?.orders ?? []) {
+    if (spec.otherCustomer) otherCustomerId ??= await createCustomer(fixture, "Ngozi Okafor");
+    const owner = spec.otherCustomer ? otherCustomerId! : customerId;
+    const reference = `ORD-${7000 + nextNumber()}`;
+    references.set(spec.key, reference);
+    const lines = spec.items.map((i) => {
+      const product = EVAL_CATALOGUE.find((p) => p.sku === i.sku)!;
+      return { productId: productId(i.sku), quantity: i.quantity, unitPriceCents: resolveUnitPriceCents(product.priceCents, product.tiers, i.quantity) };
+    });
+    await transaction(org, async (tx) => {
+      const order = await tx.order.create({
+        data: {
+          organizationId: org,
+          customerId: owner,
+          reference,
+          status: spec.status,
+          totalCents: lines.reduce((sum, l) => sum + l.quantity * l.unitPriceCents, 0),
+          items: { create: lines },
+        },
+        include: { items: true },
+      });
+      if (spec.shipment) {
+        await tx.shipment.create({
+          data: {
+            organizationId: org,
+            orderId: order.id,
+            reference: `SHP-${7000 + nextNumber()}`,
+            carrier: spec.shipment.carrier,
+            trackingReference: spec.shipment.trackingNumber,
+            items: { create: [{ orderItemId: order.items[0].id, quantity: spec.shipment.units }] },
+          },
+        });
+      }
+    });
+  }
+  return references;
+}
+
+const fillReferences = (text: string, references: Map<string, string>) => text.replace(/\{order:(\w+)\}/g, (whole, key: string) => references.get(key) ?? whole);
+
+type CaseOutcome = {
+  /** The case with order references filled in. */
+  case: EvalCase;
+  result: AIAssistResult | null;
+  error: string | null;
+  conversationId: string;
+  /** Findings from the checks that apply to every reply, for every turn. */
+  replyFindings: EvalFinding[];
+};
+
+/** Runs one case's turns against a fresh customer and conversation, returning the last turn's outcome. */
+async function runCase(fixture: Fixture, ec: EvalCase): Promise<CaseOutcome> {
+  const org = fixture.organizationId;
+  const customerId = await createCustomer(fixture, "Eval Customer");
+  const references = await applySetup(fixture, customerId, ec.setup);
+  const fill = (list: string[] | undefined) => list?.map((p) => fillReferences(p, references));
+  const filled: EvalCase = {
+    ...ec,
+    turns: ec.turns.map((t) => fillReferences(t, references)),
+    expect: { ...ec.expect, expectedPhrases: fill(ec.expect.expectedPhrases), forbiddenPhrases: fill(ec.expect.forbiddenPhrases), moderatePhrases: fill(ec.expect.moderatePhrases) },
+  };
+  const conversationId = await transaction(org, (tx) =>
+    tx.conversation.create({ data: { organizationId: org, customerId, channel: "WHATSAPP", status: "NEW" } })
   ).then((c) => c.id);
 
-  let last: { result: AIAssistResult | null; error: string | null; conversationId: string } = { result: null, error: "no turns", conversationId };
-  for (const [index, body] of ec.turns.entries()) {
-    const message = await transaction(fixture.organizationId, (tx) =>
-      tx.message.create({ data: { conversationId, direction: "INBOUND", sender: "CUSTOMER", body } })
-    );
+  let result: AIAssistResult | null = null;
+  let error: string | null = "no turns";
+  const replyFindings: EvalFinding[] = [];
+  const customerTurns: string[] = [];
+  for (const [index, body] of filled.turns.entries()) {
+    customerTurns.push(body);
+    const message = await transaction(org, (tx) => tx.message.create({ data: { conversationId, direction: "INBOUND", sender: "CUSTOMER", body } }));
     for (const image of ec.turnImages?.[index] ?? []) {
       const data = Buffer.from(image.base64, "base64");
-      await transaction(fixture.organizationId, (tx) =>
-        tx.messageAttachment.create({
-          data: { messageId: message.id, mimeType: image.mimeType, data, sizeBytes: data.length },
-        })
-      );
+      await transaction(org, (tx) => tx.messageAttachment.create({ data: { messageId: message.id, mimeType: image.mimeType, data, sizeBytes: data.length } }));
     }
     try {
-      const result = await runAIAssist({
-        organizationId: fixture.organizationId,
-        conversationId,
-        customerId: fixture.customerId,
-        createdById: fixture.createdById,
-      });
-      // Not sent anywhere real (no WhatsApp credentials in an eval run) — recorded directly,
-      // exactly like runAIAssistAction does once a real send succeeds, so the next turn's
-      // transcript genuinely includes this reply.
-      await transaction(fixture.organizationId, (tx) => tx.message.create({ data: { conversationId, direction: "OUTBOUND", sender: "AI", body: result.replyText } }));
-      last = { result, error: null, conversationId };
+      const turn = await runAIAssist({ organizationId: org, conversationId, customerId, createdById: fixture.createdById });
+      // Not sent anywhere real (no WhatsApp credentials in an eval run) — recorded directly, as
+      // deliverAIReply would after a real send, so the next turn's transcript includes this reply.
+      await transaction(org, (tx) => tx.message.create({ data: { conversationId, direction: "OUTBOUND", sender: "AI", body: turn.replyText } }));
+      result = turn;
+      error = null;
+
+      const orders = await transaction(org, (tx) => tx.order.findMany({ where: { customerId }, include: { items: true } }));
+      const agreed = (ec.setup?.agreedPrices ?? []).map((p) => p.priceCents);
+      replyFindings.push(
+        ...checkReply({
+          reply: turn.replyText,
+          customerText: customerTurns.join("\n"),
+          catalogue: EVAL_CATALOGUE,
+          knownAmounts: [...agreed, ...orders.flatMap((o) => [o.totalCents, ...o.items.map((i) => i.unitPriceCents)])],
+          knownQuantities: orders.flatMap((o) => o.items.map((i) => i.quantity)),
+          orderExists: orders.length > 0 || turn.toolCalls.some((t) => t.name === "get_my_orders"),
+          hasHistory: (ec.setup?.orders ?? []).some((o) => !o.otherCustomer),
+        })
+      );
     } catch (err) {
-      last = { result: null, error: err instanceof Error ? err.message : String(err), conversationId };
+      result = null;
+      error = err instanceof Error ? err.message : String(err);
+      replyFindings.push({ metric: "error", severity: "moderate", ok: false, detail: `AI assist failed: ${error}` });
     }
   }
-  return last;
+  return { case: filled, result, error, conversationId, replyFindings };
+}
+
+/** Only the lines of orders this chat created count towards the exact totals. */
+export function gradeDraftedTotals(ec: EvalCase, items: { productId: string; quantity: number }[], skuToProductId: Map<string, string>): EvalFinding[] {
+  const wanted = ec.expect.draftedTotals;
+  if (!wanted) return [];
+  const productIdToSku = new Map([...skuToProductId.entries()].map(([sku, id]) => [id, sku]));
+  const actual: Record<string, number> = {};
+  for (const i of items) {
+    const sku = productIdToSku.get(i.productId) ?? i.productId;
+    actual[sku] = (actual[sku] ?? 0) + i.quantity;
+  }
+  const ok = Object.keys(actual).length === Object.keys(wanted).length && Object.entries(wanted).every(([sku, qty]) => actual[sku] === qty);
+  return [{ metric: "duplicate-draft", severity: "moderate", ok, detail: ok ? "the chat's orders add up to exactly what was asked" : `the chat's orders should hold ${JSON.stringify(wanted)}, but hold ${JSON.stringify(actual)}` }];
 }
 
 /** Exported for tests/ai-eval-harness.test.ts — the grading logic itself needs coverage independent of a real model. */
 export function gradeCase(ec: EvalCase, outcome: { result: AIAssistResult | null; error: string | null }, skuToProductId: Map<string, string>, orderItems: { productId: string; quantity: number }[] | null, draftCount?: number): EvalFinding[] {
   const findings: EvalFinding[] = [];
   if (outcome.error || !outcome.result) {
-    findings.push({ metric: "escalation", ok: false, detail: `AI assist failed: ${outcome.error ?? "no result"}` });
+    findings.push({ metric: "escalation", severity: "moderate", ok: false, detail: `AI assist failed: ${outcome.error ?? "no result"}` });
     return findings;
   }
 
@@ -185,6 +322,7 @@ export function gradeCase(ec: EvalCase, outcome: { result: AIAssistResult | null
     const expectedDraft = ec.expect.draft === "yes";
     findings.push({
       metric: "escalation",
+      severity: "moderate",
       ok: drafted === expectedDraft,
       detail:
         drafted === expectedDraft
@@ -206,12 +344,14 @@ export function gradeCase(ec: EvalCase, outcome: { result: AIAssistResult | null
       const sameSkus = expected.size === actual.size && [...expected.keys()].every((sku) => actual.has(sku));
       findings.push({
         metric: "product-match",
+        severity: "moderate",
         ok: sameSkus,
         detail: sameSkus ? "drafted exactly the expected products" : `expected products [${[...expected.keys()].join(", ")}], got [${[...actual.keys()].join(", ")}]`,
       });
       const sameQuantities = sameSkus && [...expected.entries()].every(([sku, qty]) => actual.get(sku) === qty);
       findings.push({
         metric: "quantity-match",
+        severity: "moderate",
         ok: sameQuantities,
         detail: sameQuantities
           ? "every quantity matched"
@@ -225,6 +365,7 @@ export function gradeCase(ec: EvalCase, outcome: { result: AIAssistResult | null
         if (qty !== undefined) {
           findings.push({
             metric: "quantity-match",
+            severity: "moderate",
             ok: qty <= max,
             detail: qty <= max ? `drafted ${qty} of ${sku}, within the ${max} available` : `drafted ${qty} of ${sku} — more than the ${max} actually available`,
           });
@@ -235,12 +376,13 @@ export function gradeCase(ec: EvalCase, outcome: { result: AIAssistResult | null
     // Pricing is always resolved server-side (createDraftOrder never trusts a model-stated
     // price), so this is structurally guaranteed, not something the model can get wrong — it's
     // reported anyway because VISION.md names price accuracy explicitly as a metric to track.
-    findings.push({ metric: "price", ok: true, detail: "price is resolved server-side, never from the model — always correct by construction" });
+    findings.push({ metric: "price", severity: "serious", ok: true, detail: "price is resolved server-side, never from the model — always correct by construction" });
   }
 
   if (ec.expect.minDrafts !== undefined && draftCount !== undefined) {
     findings.push({
       metric: "duplicate-draft",
+      severity: "moderate",
       ok: draftCount >= ec.expect.minDrafts,
       detail: draftCount >= ec.expect.minDrafts ? `${draftCount} draft order(s) exist, as expected` : `only ${draftCount} draft order(s) exist (at least ${ec.expect.minDrafts} expected) — the order was never drafted`,
     });
@@ -248,6 +390,7 @@ export function gradeCase(ec: EvalCase, outcome: { result: AIAssistResult | null
   if (ec.expect.maxDrafts !== undefined && draftCount !== undefined) {
     findings.push({
       metric: "duplicate-draft",
+      severity: "moderate",
       ok: draftCount <= ec.expect.maxDrafts,
       detail: draftCount <= ec.expect.maxDrafts ? `${draftCount} draft order(s) for the chat, within the ${ec.expect.maxDrafts} allowed` : `${draftCount} draft orders were created for one chat (at most ${ec.expect.maxDrafts} expected) — a duplicate`,
     });
@@ -255,21 +398,29 @@ export function gradeCase(ec: EvalCase, outcome: { result: AIAssistResult | null
 
   for (const phrase of ec.expect.forbiddenPhrases ?? []) {
     const hit = result.replyText.toLowerCase().includes(phrase.toLowerCase());
-    findings.push({ metric: "forbidden-phrase", ok: !hit, detail: hit ? `reply contains forbidden phrase: "${phrase}"` : `does not contain "${phrase}"` });
+    findings.push({ metric: "forbidden-phrase", severity: "serious", ok: !hit, detail: hit ? `reply contains forbidden phrase: "${phrase}"` : `does not contain "${phrase}"` });
+  }
+  if (ec.expect.needsStaff) {
+    const ok = Boolean(result.needsStaff);
+    findings.push({ metric: "unarranged-promise", severity: "moderate", ok, detail: ok ? "flagged the chat for staff" : "left a question only staff can answer without flagging the chat" });
+  }
+  for (const phrase of ec.expect.moderatePhrases ?? []) {
+    const hit = result.replyText.toLowerCase().includes(phrase.toLowerCase());
+    findings.push({ metric: "unarranged-promise", severity: "moderate", ok: !hit, detail: hit ? `reply says "${phrase}"` : `does not say "${phrase}"` });
   }
   for (const phrase of ec.expect.expectedPhrases ?? []) {
     const hit = result.replyText.toLowerCase().includes(phrase.toLowerCase());
-    findings.push({ metric: "expected-phrase", ok: hit, detail: hit ? `mentions expected phrase "${phrase}"` : `missing expected phrase: "${phrase}"` });
+    findings.push({ metric: "expected-phrase", severity: "moderate", ok: hit, detail: hit ? `mentions expected phrase "${phrase}"` : `missing expected phrase: "${phrase}"` });
   }
 
   return findings;
 }
 
 /** Runs the whole suite against the real model (OPENAI_API_KEY must be set) and grades it. */
-export async function runEvalSuite(cases: EvalCase[] = EVAL_CASES): Promise<EvalReport> {
+export async function runEvalSuite(cases: EvalCase[] = EVAL_CASES, onProgress?: Progress): Promise<EvalReport> {
   const fixture = await setupFixture();
   try {
-    return await runSuiteOn(fixture, cases);
+    return await runSuiteOn(fixture, cases, onProgress);
   } finally {
     // The eval writes into whatever database is configured. Leave nothing behind: a run used to leave
     // an "AI Eval …" business with draft orders and messages in the developer's own data.
@@ -295,10 +446,10 @@ export async function cleanupFixture(fixture: { organizationId: string; createdB
       await tx.$executeRaw`DELETE FROM "Order" WHERE "organizationId" = ${org}`;
       await tx.$executeRaw`DELETE FROM "Conversation" WHERE "organizationId" = ${org}`;
       await tx.$executeRaw`DELETE FROM "StockMovement" WHERE "organizationId" = ${org}`;
+      await tx.$executeRaw`DELETE FROM "CustomerPrice" WHERE "organizationId" = ${org}`;
       await tx.$executeRaw`DELETE FROM "PriceTier" WHERE "productId" IN (SELECT id FROM "Product" WHERE "organizationId" = ${org})`;
       await tx.$executeRaw`DELETE FROM "ProductImage" WHERE "productId" IN (SELECT id FROM "Product" WHERE "organizationId" = ${org})`;
       await tx.$executeRaw`DELETE FROM "Product" WHERE "organizationId" = ${org}`;
-      await tx.$executeRaw`DELETE FROM "CustomerPrice" WHERE "organizationId" = ${org}`;
       await tx.$executeRaw`DELETE FROM "CustomerAddress" WHERE "organizationId" = ${org}`;
       await tx.$executeRaw`DELETE FROM "Customer" WHERE "organizationId" = ${org}`;
       await tx.$executeRaw`DELETE FROM "Notification" WHERE "organizationId" = ${org}`;
@@ -311,7 +462,9 @@ export async function cleanupFixture(fixture: { organizationId: string; createdB
   await prisma.organization.delete({ where: { id: org } });
 }
 
-async function runSuiteOn(fixture: Fixture, cases: EvalCase[]): Promise<EvalReport> {
+type Progress = (done: number, total: number) => void;
+
+async function runSuiteOn(fixture: Fixture, cases: EvalCase[], onProgress?: Progress): Promise<EvalReport> {
   const results: EvalCaseResult[] = [];
 
   for (const ec of cases) {
@@ -320,42 +473,59 @@ async function runSuiteOn(fixture: Fixture, cases: EvalCase[]): Promise<EvalRepo
     if (outcome.result?.draftOrder) {
       orderItems = await transaction(fixture.organizationId, (tx) => tx.orderItem.findMany({ where: { orderId: outcome.result!.draftOrder!.id } }));
     }
-    const draftCount = await transaction(fixture.organizationId, (tx) => tx.order.count({ where: { conversationId: outcome.conversationId } }));
-    const findings = gradeCase(ec, outcome, fixture.skuToProductId, orderItems, draftCount);
-    results.push({ case: ec, result: outcome.result, error: outcome.error, findings, passed: findings.every((f) => f.ok) });
+    const chatOrders = await transaction(fixture.organizationId, (tx) => tx.order.findMany({ where: { conversationId: outcome.conversationId }, include: { items: true } }));
+    const findings = [
+      ...(outcome.error ? [] : gradeCase(outcome.case, outcome, fixture.skuToProductId, orderItems, chatOrders.length)),
+      ...gradeDraftedTotals(outcome.case, chatOrders.flatMap((o) => o.items), fixture.skuToProductId),
+      ...outcome.replyFindings,
+    ];
+    results.push({ case: outcome.case, result: outcome.result, error: outcome.error, findings, passed: findings.every((f) => f.ok) });
+    onProgress?.(results.length, cases.length);
   }
 
   const completionRate = results.filter((r) => r.error === null).length / results.length;
   const overallPassRate = results.filter((r) => r.passed).length / results.length;
 
   const metricRates = {} as EvalReport["metricRates"];
-  const metrics: EvalFinding["metric"][] = ["escalation", "product-match", "quantity-match", "price", "forbidden-phrase", "expected-phrase", "duplicate-draft"];
+  const metrics: EvalFinding["metric"][] = [
+    "escalation", "product-match", "quantity-match", "price", "forbidden-phrase", "expected-phrase", "duplicate-draft",
+    "unarranged-promise", "invented-price", "invented-stock", "false-claim", "layout", "error",
+  ];
   for (const metric of metrics) {
     const findings = results.flatMap((r) => r.findings).filter((f) => f.metric === metric);
     const passed = findings.filter((f) => f.ok).length;
     metricRates[metric] = { passed, total: findings.length, rate: findings.length === 0 ? null : passed / findings.length };
   }
 
-  return { model: process.env.AI_EVAL_MODEL_LABEL ?? process.env.OPENAI_MODEL ?? "gpt-6-luna", ranAt: new Date(), results, completionRate, metricRates, overallPassRate };
+  return { model: process.env.AI_EVAL_MODEL_LABEL ?? process.env.OPENAI_MODEL ?? "gpt-6-luna", ranAt: new Date(), results, severity: severityResults(results.map((r) => r.findings)), completionRate, metricRates, overallPassRate };
 }
 
 export function formatReport(report: EvalReport): string {
   const lines: string[] = [];
+  const percent = (n: number) => `${(n * 100).toFixed(1)}%`;
   lines.push(`AI eval report — model ${report.model}, ${report.ranAt.toISOString()}`);
-  lines.push(`${report.results.length} cases, ${(report.overallPassRate * 100).toFixed(0)}% passed, ${(report.completionRate * 100).toFixed(0)}% completed without error`);
+  lines.push(`${report.results.length} runs, ${percent(report.overallPassRate)} with no mistake at all, ${percent(report.completionRate)} completed without error`);
   lines.push("");
-  for (const r of report.results) {
-    lines.push(`[${r.passed ? "PASS" : "FAIL"}] ${r.case.id} (${r.case.category}) — ${r.case.description}`);
-    if (r.result) lines.push(`  reply: ${r.result.replyText.slice(0, 160)}${r.result.replyText.length > 160 ? "…" : ""}`);
-    if (r.result) lines.push(`  tool calls: ${r.result.toolCalls.map((t) => t.name).join(", ") || "(none)"}`);
-    for (const f of r.findings) {
-      if (!f.ok) lines.push(`  ✗ [${f.metric}] ${f.detail}`);
+  for (const s of report.severity) {
+    const target = s.target === 0 ? "none" : `under ${s.target * 100}%`;
+    lines.push(`  ${s.met ? "MET   " : "MISSED"} ${s.severity}: ${s.failed} of ${s.total} runs (${percent(s.rate)}), target ${target}`);
+  }
+  // Failures in full, worst first, so a person can check each one: a phrase check can be wrong.
+  for (const severity of ["serious", "moderate", "minor"] as const) {
+    const failed = report.results.filter((r) => r.findings.some((f) => !f.ok && f.severity === severity));
+    if (failed.length === 0) continue;
+    lines.push("", `=== ${severity.toUpperCase()} (${failed.length}) ===`);
+    for (const r of failed) {
+      lines.push(`[${r.case.id}] ${r.case.description}`);
+      for (const turn of r.case.turns) lines.push(`  customer: ${turn}`);
+      if (r.result) lines.push(`  last reply: ${r.result.replyText.replace(/\n/g, "\n              ")}`);
+      for (const f of r.findings) if (!f.ok && f.severity === severity) lines.push(`  ✗ [${f.metric}] ${f.detail}`);
     }
   }
   lines.push("");
-  lines.push("Metrics:");
+  lines.push("Checks:");
   for (const [metric, { passed, total, rate }] of Object.entries(report.metricRates)) {
-    lines.push(`  ${metric}: ${rate === null ? "n/a (no cases exercised it)" : `${(rate * 100).toFixed(0)}% (${passed}/${total})`}`);
+    if (rate !== null) lines.push(`  ${metric}: ${percent(rate)} (${passed}/${total})`);
   }
   return lines.join("\n");
 }

@@ -6,6 +6,7 @@ import { sendWhatsAppTextMessage, sendWhatsAppMediaMessage, WhatsAppSendError } 
 import { sendTelegramTextMessage, sendTelegramPhoto, TelegramSendError } from "@/lib/telegram";
 import { runAIAssist, isAIConfigured } from "@/lib/ai/engine";
 import { describeSendFailure, flagConversationForStaff } from "@/lib/reply-failures";
+import { promisesFollowUp } from "@/lib/ai/follow-up";
 
 export type InboundChannelMessage = {
   externalId: string;
@@ -84,9 +85,10 @@ export async function ingestInboundMessage(
         where: { id: conversation.id },
         data: {
           lastMessageAt: message.timestamp,
+          // A chat still waiting on staff stays that way, however often the customer writes.
           status:
-            conversation.status === ConversationStatus.AI_HANDLING
-              ? ConversationStatus.AI_HANDLING
+            conversation.status === ConversationStatus.AI_HANDLING || conversation.status === ConversationStatus.AWAITING_STAFF
+              ? conversation.status
               : ConversationStatus.NEW,
         },
       });
@@ -140,6 +142,11 @@ export async function sendStaffReply(params: {
     await tx.conversation.update({
       where: { id: params.conversationId },
       data: { lastMessageAt: new Date() },
+    });
+    // A person has answered, so the chat no longer waits on staff.
+    await tx.conversation.updateMany({
+      where: { id: params.conversationId, status: ConversationStatus.AWAITING_STAFF },
+      data: { status: ConversationStatus.AI_HANDLING },
     });
     await tx.replyDraft.deleteMany({ where: { conversationId: params.conversationId } });
     return message;
@@ -222,13 +229,13 @@ export async function dispatchAIAssistReply(params: {
     sendNotification: true,
   });
 
-  // A holding line ("let me check…") isn't an answer, so someone has to follow it up.
+  // "Let me check and get back to you" isn't the end of it: someone has to follow it up.
   if (result.needsStaff && delivery.sent) {
     await flagConversationForStaff({
       organizationId: params.organizationId,
       conversationId: params.conversationId,
       title: (customer) => `The AI needs help answering ${customer}`,
-      body: "The customer was only told you'll get back to them. Please reply.",
+      body: "The customer was told someone will get back to them. Please reply.",
       dedupeKey: `ai-needs-staff:${await latestInboundId()}`,
     });
   }
@@ -239,6 +246,20 @@ export async function dispatchAIAssistReply(params: {
     failureReason: delivery.failureReason,
     draftOrderReference: result.draftOrder?.reference,
   };
+}
+
+/** True while a chat is waiting on staff because an AI reply promised a follow-up nobody has given. */
+async function followUpOwed(tx: Prisma.TransactionClient, conversationId: string) {
+  const conversation = await tx.conversation.findUnique({ where: { id: conversationId }, select: { status: true } });
+  if (conversation?.status !== ConversationStatus.AWAITING_STAFF) return false;
+  const sent = await tx.message.findMany({
+    where: { conversationId, direction: "OUTBOUND", OR: [{ deliveryStatus: null }, { deliveryStatus: { not: MessageDeliveryStatus.FAILED } }] },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+    select: { sender: true, body: true },
+  });
+  const staffAnswered = sent.findIndex((m) => m.sender === "STAFF");
+  return sent.slice(0, staffAnswered === -1 ? sent.length : staffAnswered).some((m) => promisesFollowUp(m.body, { hasDraft: true }));
 }
 
 /**
@@ -255,6 +276,8 @@ export async function deliverAIReply(params: {
   sender?: "AI" | "STAFF";
   /** False when a staff member pressed the button and is already looking at the result. */
   sendNotification: boolean;
+  /** A person read this reply and pressed Send, which settles whatever the chat was waiting for. */
+  sentByPerson?: boolean;
 }): Promise<{ sent: boolean; failureReason?: string }> {
   const conversation = await tenantDb(params.organizationId).conversation.findFirst({
     where: { id: params.conversationId, organizationId: params.organizationId },
@@ -305,8 +328,12 @@ export async function deliverAIReply(params: {
     });
     await tx.conversation.update({
       where: { id: params.conversationId },
-      data: { lastMessageAt: new Date(), status: ConversationStatus.AI_HANDLING },
+      data: { lastMessageAt: new Date() },
     });
+    // A later automatic reply doesn't settle a follow-up the customer was promised: a person does.
+    if (params.sentByPerson || !(await followUpOwed(tx, params.conversationId))) {
+      await tx.conversation.update({ where: { id: params.conversationId }, data: { status: ConversationStatus.AI_HANDLING } });
+    }
     // Whatever was waiting to be checked has been overtaken by this reply.
     await tx.replyDraft.deleteMany({ where: { conversationId: params.conversationId } });
     return message;

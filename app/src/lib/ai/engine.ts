@@ -8,6 +8,7 @@ import { findVisuallySimilarProducts } from "./visual-search";
 import { formatMoney } from "@/lib/format";
 import { formatAIReply } from "@/lib/ai/format-reply";
 import { claimsADraft } from "@/lib/ai/draft-claim";
+import { promisesFollowUp } from "@/lib/ai/follow-up";
 import { getCustomerPriceMap } from "@/lib/customers";
 import {
   catalogueEntryForModel,
@@ -158,7 +159,7 @@ export type AIAssistResult = {
   replyText: string;
   draftOrder?: { id: string; reference: string; totalCents: number };
   toolCalls: { name: string; input: unknown }[];
-  /** The AI couldn't produce a trustworthy answer: the reply is a holding line and staff must take over. */
+  /** Staff must take over: the AI couldn't answer, or its reply tells the customer someone will follow up. */
   needsStaff?: boolean;
   // Real catalogue photos to attach to the reply (visual-search matches for a customer photo, or
   // products the model explicitly chose to show via show_product_photos) — so the reply can carry
@@ -334,8 +335,10 @@ export async function runAIAssist(params: {
         continue;
       }
       if (falseClaim) break;
+      const replyText = formatAIReply(content) || "Let me check and get back to you.";
       return {
-        replyText: formatAIReply(content) || "Let me check and get back to you.",
+        replyText,
+        needsStaff: promisesFollowUp(replyText, { hasDraft: Boolean(draftOrder) || openDrafts.length > 0 }) || undefined,
         draftOrder,
         toolCalls: toolCallLog,
         matchedProductImages: topVisualMatch ?? requestedProductImages,

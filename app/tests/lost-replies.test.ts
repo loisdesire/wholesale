@@ -130,6 +130,27 @@ describe("an AI reply is never lost", () => {
     expect(await notices(conversationId)).toHaveLength(1);
   });
 
+  it("a promised follow-up keeps the chat waiting on staff until a person answers", async () => {
+    const conversationId = await incoming();
+    const phone = (await prisma.conversation.findUniqueOrThrow({ where: { id: conversationId }, include: { customer: true } })).customer.phone;
+    sendText.mockImplementation(async () => ({ messageId: `wamid.promise-${(n += 1)}` }));
+    mockCreate.mockResolvedValue(says("I'll check with the team and they will get back to you."));
+    await dispatchAIAssistReply({ organizationId, conversationId });
+    expect(await statusOf(conversationId)).toBe("AWAITING_STAFF");
+    expect((await notices(conversationId))[0].body).toContain("someone will get back to them");
+
+    await ingestInboundMessage(organizationId, { externalId: `in-promise-${conversationId}`, from: phone, timestamp: new Date(), body: "And the price?" });
+    expect(await statusOf(conversationId)).toBe("AWAITING_STAFF");
+    mockCreate.mockResolvedValue(says("The sets are in stock."));
+    await dispatchAIAssistReply({ organizationId, conversationId });
+    expect(await statusOf(conversationId)).toBe("AWAITING_STAFF");
+
+    const draft = await createReplyDraft({ organizationId, conversationId, userId: ownerId });
+    const seen = (await prisma.message.findFirstOrThrow({ where: { conversationId, direction: "INBOUND" }, orderBy: { createdAt: "desc" } })).id;
+    await sendReplyDraft({ organizationId, conversationId, draftId: draft.id, body: "Delivery to you is fine.", includePhotos: false, seenMessageId: seen });
+    expect(await statusOf(conversationId)).toBe("AI_HANDLING");
+  });
+
   it("explains failures in plain words", () => {
     expect(describeSendFailure(new Error("WhatsApp send failed (400): code 131047"), "WHATSAPP")).toContain("more than 24 hours");
     expect(describeSendFailure(new Error("Telegram send failed (429): rate limit"), "TELEGRAM")).toContain("too many messages");

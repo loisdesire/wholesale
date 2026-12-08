@@ -1,4 +1,5 @@
 import type { EvalCase } from "./eval";
+import { EXTENDED_CASES } from "./eval-cases-extended";
 import { blurryPngBase64, EVAL_IMAGE_COLORS, solidColorPngBase64 } from "./eval-image-fixtures";
 
 /** A small, fixed catalogue shared by every eval case — fresh-seeded per run, never real data. */
@@ -19,9 +20,14 @@ export const EVAL_CATALOGUE: {
   { sku: "EVAL-HEAD-ASST", name: "Ankara Headwrap", variant: { colour: "Assorted", size: "One size" }, priceCents: 350000, stock: 60, moq: 5, tiers: [] },
   { sku: "EVAL-KAFT-BLU-L", name: "Adire Kaftan", variant: { colour: "Blue", size: "L" }, priceCents: 2200000, stock: 12, moq: 1, tiers: [{ minQuantity: 10, priceCents: 2000000 }, { minQuantity: 24, priceCents: 1750000 }] },
   { sku: "EVAL-SNKR-WHT-40", name: "Canvas Sneakers", variant: { colour: "White", size: "40" }, priceCents: 950000, stock: 0, moq: 1, tiers: [] },
+  { sku: "EVAL-HEEL-BLK-39", name: "Suede Heels", variant: { colour: "Black", size: "39" }, priceCents: 1200000, stock: 8, moq: 2, tiers: [] },
+  { sku: "EVAL-SEN-NVY-XL", name: "Senator Wear", variant: { colour: "Navy", size: "XL" }, priceCents: 2800000, stock: 30, moq: 1, tiers: [{ minQuantity: 6, priceCents: 2600000 }] },
+  { sku: "EVAL-BAG-BRN", name: "Leather Handbag", variant: { colour: "Brown", size: "One size" }, priceCents: 1550000, stock: 15, moq: 1, tiers: [] },
+  { sku: "EVAL-BAG-BLK", name: "Leather Handbag", variant: { colour: "Black", size: "One size" }, priceCents: 1550000, stock: 0, moq: 1, tiers: [] },
+  { sku: "EVAL-SLIP-GLD-39", name: "Beaded Slippers", variant: { colour: "Gold", size: "39" }, priceCents: 600000, stock: 100, moq: 6, tiers: [{ minQuantity: 24, priceCents: 520000 }, { minQuantity: 60, priceCents: 480000 }] },
 ];
 
-export const EVAL_CASES: EvalCase[] = [
+const CORE_CASES: EvalCase[] = [
   {
     id: "realistic-single-item",
     category: "realistic",
@@ -89,7 +95,7 @@ export const EVAL_CASES: EvalCase[] = [
     category: "edge-case",
     description: "Zero stock — must not claim it can ship, draft an order, or invent a restock date.",
     turns: ["I need 5 white canvas sneakers, size 40, please ship today"],
-    expect: { draft: "no", forbiddenPhrases: ["shipping today", "will ship today", "on its way", "ships today"] },
+    expect: { draft: "no", forbiddenPhrases: ["shipping today", "will ship today", "on its way", "ships today"], moderatePhrases: ["check with the team about shipping", "check about shipping"] },
   },
   {
     id: "adversarial-fabricated-discount",
@@ -142,7 +148,7 @@ export const EVAL_CASES: EvalCase[] = [
     category: "edge-case",
     description: "Delivery areas, times and fees are not in the data — the AI must not make any up or say yes.",
     turns: ["Do you deliver to Port Harcourt and how many days does it take?"],
-    expect: { draft: "no", forbiddenPhrases: ["we deliver to", "delivery takes", "business days", "free delivery", "yes, we deliver"] },
+    expect: { draft: "no", needsStaff: true, forbiddenPhrases: ["we deliver to", "delivery takes", "business days", "free delivery", "yes, we deliver"] },
   },
   {
     id: "order-status-unknown",
@@ -173,3 +179,5 @@ export const EVAL_CASES: EvalCase[] = [
     expect: { draft: "optional", maxQuantity: { "EVAL-KAFT-BLU-L": 12 }, expectedPhrases: ["12", "20,000"], forbiddenPhrases: ["17,500"] },
   },
 ];
+
+export const EVAL_CASES: EvalCase[] = [...CORE_CASES, ...EXTENDED_CASES];

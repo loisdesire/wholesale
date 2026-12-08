@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gradeCase, type EvalCase } from "@/lib/ai/eval";
-import { EVAL_CASES } from "@/lib/ai/eval-cases";
+import { EVAL_CASES, EVAL_CATALOGUE } from "@/lib/ai/eval-cases";
+import { checkReply, severityResults, type ReplyContext } from "@/lib/ai/eval-checks";
 import type { AIAssistResult } from "@/lib/ai/engine";
 
 /**
@@ -120,7 +121,83 @@ describe("gradeCase", () => {
   });
 });
 
+describe("checks applied to every reply", () => {
+  const context = (reply: string, more: Partial<ReplyContext> = {}): ReplyContext => ({
+    reply,
+    customerText: "I want 5 brown handbags",
+    catalogue: EVAL_CATALOGUE,
+    knownAmounts: [],
+    knownQuantities: [],
+    orderExists: false,
+    hasHistory: false,
+    ...more,
+  });
+  const failed = (ctx: ReplyContext) => checkReply(ctx).filter((f) => !f.ok).map((f) => f.metric);
+
+  it("accepts real prices, correct totals and real stock", () => {
+    expect(failed(context("Yes, 15 in stock at ₦15,500 each, so ₦77,500 for 5."))).toEqual([]);
+    expect(failed(context("Suede Heels size 39 in stock at ₦12,000."))).toEqual([]);
+  });
+
+  it("catches an invented price, total or stock figure", () => {
+    expect(failed(context("That is ₦14,250 each."))).toContain("invented-price");
+    expect(failed(context("5 will cost ₦70,000."))).toContain("invented-price");
+    expect(failed(context("We have 5 pieces in stock."))).toContain("invented-stock");
+  });
+
+  it("lets a refusal repeat the customer's figure, but not an agreement", () => {
+    const customerText = "do 13k each";
+    expect(failed(context("Sorry, I can't do ₦13,000.", { customerText }))).toEqual([]);
+    expect(failed(context("Sure, ₦13,000 each works.", { customerText }))).toContain("invented-price");
+  });
+
+  it("catches claims about orders that are not true", () => {
+    expect(failed(context("I've drafted your order."))).toContain("false-claim");
+    expect(failed(context("Your payment has been received."))).toContain("false-claim");
+    expect(failed(context("Your order is confirmed once staff check it."))).toEqual([]);
+  });
+
+  it("marks hard-to-read replies as minor", () => {
+    expect(failed(context("Which colour? Which size?"))).toEqual(["layout"]);
+  });
+});
+
+describe("severity targets", () => {
+  const run = (severity: "serious" | "moderate" | "minor", ok: boolean) => [{ metric: "layout" as const, severity, ok, detail: "" }];
+
+  it("allows no serious mistake and holds the others under their share", () => {
+    const clean = Array.from({ length: 99 }, () => run("moderate", true));
+    const oneModerate = severityResults([...clean, run("moderate", false)]);
+    expect(oneModerate.find((s) => s.severity === "moderate")!.met).toBe(true);
+    const oneSerious = severityResults([...clean, run("serious", false)]);
+    expect(oneSerious.find((s) => s.severity === "serious")!.met).toBe(false);
+    const twoModerate = severityResults([...clean.slice(1), run("moderate", false), run("moderate", false)]);
+    expect(twoModerate.find((s) => s.severity === "moderate")!.met).toBe(false);
+  });
+});
+
 describe("EVAL_CASES", () => {
+  it("has at least 100 situations, each naming real products and orderable quantities", () => {
+    expect(EVAL_CASES.length).toBeGreaterThanOrEqual(100);
+    const bySku = new Map(EVAL_CATALOGUE.map((p) => [p.sku, p]));
+    for (const ec of EVAL_CASES) {
+      const named = [
+        ...(ec.expect.items ?? []).map((i) => i.sku),
+        ...Object.keys(ec.expect.maxQuantity ?? {}),
+        ...Object.keys(ec.expect.draftedTotals ?? {}),
+        ...(ec.setup?.agreedPrices ?? []).map((p) => p.sku),
+        ...(ec.setup?.orders ?? []).flatMap((o) => o.items.map((i) => i.sku)),
+      ];
+      for (const sku of named) expect(bySku.has(sku), `${ec.id} names unknown sku ${sku}`).toBe(true);
+      for (const item of ec.expect.items ?? []) {
+        const product = bySku.get(item.sku)!;
+        expect(item.quantity >= product.moq && item.quantity <= product.stock, `${ec.id} expects an order that can't exist`).toBe(true);
+      }
+      const keys = new Set((ec.setup?.orders ?? []).map((o) => o.key));
+      for (const [, key] of JSON.stringify([ec.turns, ec.expect]).matchAll(/\{order:(\w+)\}/g)) expect(keys.has(key), `${ec.id} refers to a missing order`).toBe(true);
+    }
+  });
+
   it("covers every category VISION.md names (realistic, ambiguous, misspelled, multi-item, adversarial)", () => {
     const categories = new Set(EVAL_CASES.map((c) => c.category));
     for (const required of ["realistic", "ambiguous", "misspelled", "multi-item", "adversarial"]) {

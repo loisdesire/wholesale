@@ -1,3 +1,6 @@
+import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { isAIConfigured } from "../src/lib/ai/engine";
 import { runEvalSuite, formatReport } from "../src/lib/ai/eval";
 import { EVAL_CASES } from "../src/lib/ai/eval-cases";
@@ -7,10 +10,9 @@ import { EVAL_CASES } from "../src/lib/ai/eval-cases";
  * report. Per VISION.md: "The AI is never called production-ready without evaluation
  * against defined acceptance criteria." Needs a real OPENAI_API_KEY and a real
  * database — not part of `npm test`, which stays mock-based and credential-free.
- * Exits non-zero if the suite's overall pass rate falls below ACCEPTANCE_THRESHOLD, so
- * this can gate a release the same way a test suite does.
+ * Exits non-zero if any severity target (TARGETS in eval-checks.ts) is missed or a run
+ * errored, so this can gate a release the same way a test suite does.
  */
-const ACCEPTANCE_THRESHOLD = 0.8;
 
 async function main() {
   if (!isAIConfigured()) {
@@ -18,19 +20,27 @@ async function main() {
     process.exit(2);
   }
 
-  // AI_EVAL_CASES=id,id runs just those; AI_EVAL_REPEAT=5 runs them several times, since one pass
-  // can't show a mistake the model only makes occasionally.
+  // Every situation runs 3 times, since one pass can't show a mistake the model only makes
+  // occasionally. AI_EVAL_CASES=id,id runs just those; AI_EVAL_REPEAT=n changes the count.
   const only = (process.env.AI_EVAL_CASES ?? "").split(",").filter(Boolean);
   const selected = only.length > 0 ? EVAL_CASES.filter((c) => only.includes(c.id)) : EVAL_CASES;
-  const repeat = Math.max(1, Number(process.env.AI_EVAL_REPEAT ?? 1) || 1);
-  const report = await runEvalSuite(Array.from({ length: repeat }, () => selected).flat());
-  console.log(formatReport(report));
+  const repeat = Math.max(1, Number(process.env.AI_EVAL_REPEAT ?? 3) || 3);
+  const runs = Array.from({ length: repeat }, () => selected).flat();
+  console.log(`Running ${selected.length} situations × ${repeat} = ${runs.length} runs against the real model.`);
+  const report = await runEvalSuite(runs, (done, total) => {
+    if (done % 20 === 0 || done === total) console.log(`  ${done}/${total}`);
+  });
+  const text = formatReport(report);
+  console.log(text);
+  const file = join(tmpdir(), `ai-eval-${report.ranAt.toISOString().replace(/[:.]/g, "-")}.txt`);
+  writeFileSync(file, text, "utf8");
+  console.log(`\nReport saved to ${file}`);
 
-  if (report.overallPassRate < ACCEPTANCE_THRESHOLD) {
-    console.error(`\nBelow the acceptance threshold (${(ACCEPTANCE_THRESHOLD * 100).toFixed(0)}%) — not production-ready.`);
+  if (report.completionRate < 1 || report.severity.some((s) => !s.met)) {
+    console.error("\nTargets missed — not production-ready.");
     process.exit(1);
   }
-  console.log(`\nMeets the acceptance threshold (${(ACCEPTANCE_THRESHOLD * 100).toFixed(0)}%).`);
+  console.log("\nEvery target met.");
 }
 
 main().catch((err) => {

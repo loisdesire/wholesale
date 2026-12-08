@@ -1552,16 +1552,15 @@ live-verifying the actual behaviour rather than just reading the diff.
   the real APIs, with real multi-day phone-to-bot conversation history proving the full ingestion →
   AI reply → delivery pipeline end to end (the earlier note about a found-but-expired
   `OPENAI_API_KEY` is stale — the key now present is live).
-- Vitest is configured (`npm run test`, 324 tests / 24 files). VISION.md's remaining
+- Vitest is configured (`npm run test`, 509 tests / 42 files as of 2026-12-07). VISION.md's remaining
   testing-discipline scenario — a duplicate payment webhook — is now covered
   (`tests/payments.test.ts`'s idempotency tests: a redelivered webhook event with the same
   provider reference is a confirmed no-op, never a second `Payment` row).
 - **Returns/refunds scope limits (deliberate):** a return is only possible against units that have
   actually shipped (not the unshipped remainder of a part-shipped order, which goes through "close
   short" instead); no payment-gateway integration (the owner records a refund as paid by hand, like
-  marking an order paid). The balance model is still "orders vs refunds" — there is no
-  partial/instalment payment on an order itself, so "owes us" means a whole confirmed order awaiting
-  payment.
+  marking an order paid). (Stale note corrected 2026-12-07: partial and over-payment are now
+  supported — payments are a ledger that sums against the order total; see CLAUDE.md "Payments are a ledger".)
 - **Phase 4 not done / deliberately left:** scheduled/automated notification delivery (email, SMS,
   push) — today's notifications are in-app only, read on request, which is what VISION.md's Phase 1
   non-negotiables actually call for; a push channel is a real feature, not a one-line add. Delivery
@@ -1706,3 +1705,27 @@ See `docs/QA_REPORT_2026-11-25.md` ("Resolution") for the finding-by-finding tab
 - **Tests**: 437 pass (405 before this round); new files `ai-order-context.test.ts`, `qa-fixes.test.ts`.
 - **Verified** on a production build against a throwaway database: 20 webhook, 14 hardening, 47 click-through, 64 layout checks, accessibility scan (0 violations), 34 re-check items, live WhatsApp auto-reply on/off, 3,000-conversation inbox, real-model AI checks. Not verified: live Meta/Telegram/Paystack traffic.
 
+
+## Done (2026-12-03 to 2026-12-04 — AI reliability, large-number safety, draft-then-send)
+
+- **Money and limits** (`0882322`): money columns are whole kobo in double-precision with a `*_whole_kobo` CHECK (large values crashed the old integer column); input limits in `src/lib/limits.ts` apply to every price, quantity and total.
+- **Replies are never lost** (`9a4d26e`): AI replies go only through `deliverAIReply`; a failed send is saved as "Not delivered" and the chat is flagged for staff (`flagConversationForStaff`). Replies are laid out as bullets (`format-reply.ts`).
+- **Ready-made facts for the AI** (`e3f8d5b`): stock and price reach the model as sentences (`catalogueEntryForModel`, `quoteForQuantity`, including the customer's agreed price); a reply that claims a draft that doesn't exist is blocked (`draft-claim.ts`).
+- **Draft, then send** (`5e841a9`, migration `20261204090000_reply_drafts`): a person asking for AI help creates a `ReplyDraft`; nothing is sent until Send is pressed (`src/lib/reply-drafts.ts`). Only the automatic reply (off when `aiAutoReply` is false) sends itself. Decision: auto-reply stays ON by default.
+
+## Done (2026-12-05 to 2026-12-07 — AI accuracy targets, 101-situation evaluation, follow-up flagging)
+
+Targets: serious mistakes none; moderate under 2%; minor under 5%.
+
+- **Evaluation** (`src/lib/ai/eval.ts`, `eval-checks.ts`, `eval-cases.ts`, `eval-cases-extended.ts`): 101 situations, run 3 times each (303 runs) against the real model, scored by severity. Checks: invented price, invented stock, false claims, layout, product/quantity match, draft-or-ask, unarranged promises. `npm run ai:eval` exits non-zero when a target is missed.
+- **Follow-up flagging** (`src/lib/ai/follow-up.ts`): when an AI reply promises "someone will get back to you", the chat is flagged for staff and stays flagged until a person replies (`followUpOwed` in `src/lib/inbox.ts`). Closes the gap where the customer was told to wait and nobody was told to act.
+- **Latest full run (before the order-eta and follow-up-detector tweaks, not re-run since):** 91.1% of runs with no mistake. Serious: 2 of 303, both from the check wording "will arrive today" matching "can't confirm whether it will arrive today" — a grading false alarm, since fixed. Moderate: 19 of 303 (6.3%) — **target missed**. Minor: 6 (2.0%) — met. Real problems: it sometimes asks instead of drafting when the request is complete (typos like "hedwrap", pidgin like "i wan 12", photo colour), sometimes drafts without a size/colour/quantity, and for an out-of-stock item says it will "check with the team about shipping".
+- **Planned fixes, not started:** don't draft without variant and quantity; typo-tolerant catalogue search; draft straight away on a clear pidgin request; stop the out-of-stock "check with the team" wording; then a full re-run.
+- **Tests:** 509 pass (42 files).
+
+## Status check (2026-12-07) against docs/VISION.md
+
+- **Built beyond Phase 1:** tenant isolation (row-level security), billing, platform admin (read-only plus two support actions), Paystack verification and reconciliation, notifications and email, reports and saved views, customer merge, bulk assign, shipments, returns/refunds, Telegram (the vision said WhatsApp only), voice-note transcription, image matching, owner AI briefing, customer tracking page, reply drafts.
+- **Not built or partial:** Instagram and website chat; roles beyond OWNER/STAFF; tax, locations/warehouses; a general automation rule builder; SMS/push; live courier tracking; automatic refund completion; per-organization Paystack accounts; hard plan enforcement; rate limiting; keyboard shortcuts; "awaiting customer"/"escalated" chat statuses; an explicit AI "escalate" tool.
+- **Vision's own success test is unmet:** no real business has run two weeks of real orders through it. WhatsApp, Resend and Paystack have never run live (only Telegram and OpenAI have). Not deployed anywhere; runs on one laptop with local backups only.
+- **Before a pilot:** clean database and new passwords/keys, off-laptop backups, privacy notice and terms, real product name (placeholder "Dispatch"), live smoke tests, hosting decision, re-run the security review.
