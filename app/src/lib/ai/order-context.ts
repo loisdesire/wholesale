@@ -69,7 +69,7 @@ export function describeDrafts(drafts: DraftSummary[]): string | null {
   const lines = drafts.map(
     (d) => `${d.reference}: ${d.items.map((i) => `${i.quantity} × ${i.label}`).join(", ")} — total ${formatMoney(d.totalCents)}`
   );
-  return `Open draft orders already created in this chat (awaiting staff confirmation): ${lines.join(" | ")}. Do not create these again. If the customer is just agreeing to one of them, tell them it is drafted and a staff member will confirm.`;
+  return `Open draft orders already created in this chat (awaiting staff confirmation): ${lines.join(" | ")}. Do not create these again. If the customer is just agreeing to one of them, tell them it is logged under its reference and the next step is payment, which we will share. Do not say a staff member must confirm it.`;
 }
 
 const STATUS_TEXT: Record<OrderStatus, string> = {
