@@ -233,6 +233,15 @@ describe("AI order context: prices as text, no duplicate drafts, order lookups",
       expect(JSON.parse(toolResult("e2")).note).toMatch(/updated/i);
     });
 
+    it("makes the model correct a made-up stock figure before anything is sent", async () => {
+      const c = await chat("Stock Echo", "I need 5 headwraps");
+      mockCreate
+        .mockResolvedValueOnce(toolCallMessage([{ id: "k1", name: "search_catalogue", input: { query: "ankara headwrap" } }]))
+        .mockResolvedValueOnce(textMessage("5 are in stock."))
+        .mockResolvedValueOnce(textMessage("100 are in stock."));
+      expect((await run(c)).replyText).toBe("100 are in stock.");
+    });
+
     it("refuses a draft when the customer never said how many", async () => {
       const c = await chat("No Quantity", "I want the lace gown");
       mockCreate.mockResolvedValueOnce(draftCall("q1", gownId, 3)).mockResolvedValueOnce(textMessage("How many would you like?"));

@@ -35,9 +35,16 @@ export async function updateCustomerMessagesAction(_prev: FormState, formData: F
   if (!session) throw new Error("Not signed in.");
   if (session.user.role !== "OWNER") return { error: "Only an owner can change this." };
 
+  const paymentInstructions = String(formData.get("paymentInstructions") ?? "").trim();
+  if (paymentInstructions.length > 500) return { error: "Keep the payment details under 500 characters." };
+
   await prisma.organization.update({
     where: { id: session.user.organizationId },
-    data: { notifyCustomerOnShip: formData.get("notifyOnShip") === "on", aiAutoReply: formData.get("aiAutoReply") === "on" },
+    data: {
+      notifyCustomerOnShip: formData.get("notifyOnShip") === "on",
+      aiAutoReply: formData.get("aiAutoReply") === "on",
+      paymentInstructions: paymentInstructions || null,
+    },
   });
 
   revalidatePath("/operations/settings");

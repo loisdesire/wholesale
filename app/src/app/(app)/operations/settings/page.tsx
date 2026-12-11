@@ -27,7 +27,7 @@ export default async function OperationsSettingsPage() {
   }
 
   const { overrides, defaults } = await getSlaSettings(organizationId);
-  const { notifyCustomerOnShip, aiAutoReply } = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { notifyCustomerOnShip: true, aiAutoReply: true } });
+  const { notifyCustomerOnShip, aiAutoReply, paymentInstructions } = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { notifyCustomerOnShip: true, aiAutoReply: true, paymentInstructions: true } });
 
   return (
     <div className="flex flex-col gap-6">
@@ -36,7 +36,7 @@ export default async function OperationsSettingsPage() {
         <h1 className="page-title">Settings</h1>
         <p className="mt-1 text-sm text-text-muted">Customer messages, and how long things may wait before they are flagged.</p>
       </header>
-      <CustomerMessagesForm notifyOnShip={notifyCustomerOnShip} aiAutoReply={aiAutoReply} />
+      <CustomerMessagesForm notifyOnShip={notifyCustomerOnShip} aiAutoReply={aiAutoReply} paymentInstructions={paymentInstructions ?? ""} />
       <SlaSettingsForm overrides={overrides} defaults={defaults} />
     </div>
   );

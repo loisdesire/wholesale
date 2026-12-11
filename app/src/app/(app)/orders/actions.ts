@@ -25,7 +25,7 @@ import { CustomerError, DuplicateCustomerError, createCustomer } from "@/lib/cus
 import { ReturnPermissionError } from "@/lib/returns";
 import { initializePayment, PaymentError, PaystackError, getPaidCents } from "@/lib/payments";
 import { transaction } from "@/lib/db";
-import { notifyOrderShipped } from "@/lib/order-notify";
+import { notifyOrderShipped, sendPaymentRequest } from "@/lib/order-notify";
 
 export type FormState = { error: string | null };
 
@@ -199,6 +199,8 @@ export async function confirmOrderAction(
   } catch (err) {
     return { error: friendlyError(err) };
   }
+  // Best-effort: the order is confirmed either way, and staff are told if the message didn't go.
+  await sendPaymentRequest({ organizationId: session.user.organizationId, orderId, actorId: session.user.id });
   revalidatePath(`/orders/${orderId}`);
   revalidatePath("/orders");
   revalidatePath("/catalogue");

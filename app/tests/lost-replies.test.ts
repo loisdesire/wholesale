@@ -17,6 +17,7 @@ import { prisma } from "@/lib/prisma";
 import { phoneKeyOf } from "@/lib/phone";
 import { dispatchAIAssistReply, ingestInboundMessage } from "@/lib/inbox";
 import { createReplyDraft, sendReplyDraft } from "@/lib/reply-drafts";
+import { recordStockMovement } from "@/lib/stock";
 import { applyMessageStatus } from "@/lib/message-status";
 import { getAttentionItems } from "@/lib/operations";
 import { describeSendFailure } from "@/lib/reply-failures";
@@ -79,6 +80,26 @@ describe("an AI reply is never lost", () => {
     const item = queue.items.find((i) => i.id === conversationId);
     expect(item).toMatchObject({ severity: "critical" });
     expect(item!.reasons).toContain("A reply didn't reach the customer");
+  });
+
+  it("tells staff once when the AI logs a new order", async () => {
+    const product = await prisma.product.create({ data: { organizationId, sku: "NEW-ORDER-1", name: "Plain Scarf", priceCents: 100000 } });
+    await recordStockMovement({ organizationId, productId: product.id, quantityDelta: 10, reason: "INITIAL_STOCK" });
+    const conversationId = await incoming();
+    const phone = (await prisma.conversation.findUniqueOrThrow({ where: { id: conversationId }, include: { customer: true } })).customer.phone;
+    await ingestInboundMessage(organizationId, { externalId: `in-order-${conversationId}`, from: phone, timestamp: new Date(), body: "I need 2 plain scarf" });
+    sendText.mockImplementation(async () => ({ messageId: `wamid.order-${(n += 1)}` }));
+    mockCreate
+      .mockResolvedValueOnce({ choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: "o1", type: "function", function: { name: "create_draft_order", arguments: JSON.stringify({ items: [{ productId: product.id, quantity: 2 }] }) } }] } }] })
+      .mockResolvedValueOnce(says("I've logged your order."));
+    const result = await dispatchAIAssistReply({ organizationId, conversationId });
+
+    const order = await prisma.order.findFirstOrThrow({ where: { conversationId } });
+    expect(result?.draftOrderReference).toBe(order.reference);
+    const sent = await prisma.notification.findMany({ where: { userId: ownerId, dedupeKey: `order-new:${order.id}` } });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ href: `/orders/${order.id}` });
+    expect(sent[0].title).toContain(order.reference);
   });
 
   it("the AI is not shown a reply the customer never received", async () => {

@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { wrongStockClaims } from "@/lib/ai/stock-claim";
 import { draftGaps, type DraftLine } from "@/lib/ai/draft-guard";
 import { z } from "zod";
 import { tenantDb } from "@/lib/db";
@@ -205,7 +206,10 @@ export async function runAIAssist(params: {
   // This customer's agreed prices beat the list, so the AI must quote the same figure the draft will use.
   const agreedPricesFor = (productIds: string[]) =>
     getCustomerPriceMap(params.organizationId, params.customerId, productIds, tenantDb(params.organizationId));
+  // Every stock figure the model has been shown, to check what it tells the customer.
+  const stockSeen = new Set<number>();
   const entriesForModel = async (matches: CatalogueMatch[], quantity?: number) => {
+    for (const m of matches) stockSeen.add(m.stock);
     const agreed = await agreedPricesFor(matches.map((m) => m.productId));
     return matches.map((m) => catalogueEntryForModel(m, { quantity, agreedPriceCents: agreed.get(m.productId) }));
   };
@@ -353,6 +357,17 @@ export async function runAIAssist(params: {
         continue;
       }
       if (falseClaim) break;
+      // Nor quote a stock figure that isn't real. Only checked once the model has been shown stock.
+      const wrongStock = stockSeen.size > 0 ? wrongStockClaims(content, stockSeen) : [];
+      if (wrongStock.length > 0 && !corrected) {
+        corrected = true;
+        messages.push(choice.message, {
+          role: "system",
+          content: `Wrong stock figure: "${wrongStock.join('", "')}". The real figure is totalInStock in the catalogue results, never the quantity the customer asked for. Rewrite your reply with the real figure.`,
+        });
+        continue;
+      }
+      if (wrongStock.length > 0) break;
       const replyText = formatAIReply(content) || "Let me check and get back to you.";
       return {
         replyText,
@@ -437,6 +452,7 @@ export async function runAIAssist(params: {
 
           // A hard rule, not left to the model's judgement: never draft more than is in stock.
           const stockEntries = await getCatalogueEntriesByIds(params.organizationId, [...requested.keys()]);
+          for (const e of stockEntries) stockSeen.add(e.stock);
           const short = stockEntries.filter((e) => (requested.get(e.productId) ?? 0) > e.stock);
           if (short.length > 0) {
             const agreed = await agreedPricesFor(short.map((e) => e.productId));
@@ -537,6 +553,7 @@ export async function runAIAssist(params: {
         ]);
         const imageByProductId = new Map<string, (typeof images)[number]>();
         for (const img of images) if (!imageByProductId.has(img.productId)) imageByProductId.set(img.productId, img);
+        for (const e of entries) stockSeen.add(e.stock);
         const entryByProductId = new Map(entries.map((e) => [e.productId, e]));
         const agreed = await agreedPricesFor(productIds);
 

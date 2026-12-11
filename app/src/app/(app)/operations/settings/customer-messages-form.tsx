@@ -3,8 +3,8 @@
 import { useSubmitAction } from "@/lib/use-submit-action";
 import { updateCustomerMessagesAction, type FormState } from "./actions";
 
-/** Owner switch: send customers a message when an order ships. */
-export function CustomerMessagesForm({ notifyOnShip, aiAutoReply }: { notifyOnShip: boolean; aiAutoReply: boolean }) {
+/** Owner settings for what customers are sent: payment details, shipping messages and AI replies. */
+export function CustomerMessagesForm({ notifyOnShip, aiAutoReply, paymentInstructions }: { notifyOnShip: boolean; aiAutoReply: boolean; paymentInstructions: string }) {
   const { state, pending, formProps } = useSubmitAction(updateCustomerMessagesAction, { error: null } as FormState, {
     resetOnSuccess: false,
   });
@@ -31,6 +31,18 @@ export function CustomerMessagesForm({ notifyOnShip, aiAutoReply }: { notifyOnSh
             Turn it off to check every reply first: press &quot;Draft a reply&quot; on a chat, edit it if needed, then send.
           </span>
         </span>
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="field-label">Payment details</span>
+        <textarea
+          name="paymentInstructions"
+          defaultValue={paymentInstructions}
+          rows={3}
+          maxLength={500}
+          className="input"
+          placeholder={"Bank name\nAccount number\nAccount name"}
+        />
+        <span className="text-xs text-text-muted">Sent to the customer as soon as you confirm their order.</span>
       </label>
       <div className="flex items-center gap-3">
         <button type="submit" disabled={pending} className="btn btn-primary btn-sm">

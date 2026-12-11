@@ -126,6 +126,8 @@ model Organization {
   // Message the customer on their original channel when a shipment goes out. On by default;
   // the owner can switch it off in Operations > Settings.
   notifyCustomerOnShip  Boolean  @default(true)
+  // Bank details (or other instructions) sent to a customer when their order is confirmed.
+  paymentInstructions   String?
   // Reply to new customer messages automatically with an AI-drafted answer (Telegram and WhatsApp).
   // When off, staff press "Let AI respond" on a chat instead. Orders are still only ever drafted.
   aiAutoReply           Boolean  @default(true)

@@ -7,6 +7,8 @@ import { sendTelegramTextMessage, sendTelegramPhoto, TelegramSendError } from "@
 import { runAIAssist, isAIConfigured } from "@/lib/ai/engine";
 import { describeSendFailure, flagConversationForStaff } from "@/lib/reply-failures";
 import { promisesFollowUp } from "@/lib/ai/follow-up";
+import { notify } from "@/lib/notifications";
+import { formatMoney } from "@/lib/format";
 
 export type InboundChannelMessage = {
   externalId: string;
@@ -229,6 +231,15 @@ export async function dispatchAIAssistReply(params: {
     sendNotification: true,
   });
 
+  // The customer has been told payment is next, so someone needs to confirm the order now.
+  if (result.draftOrder) {
+    await notifyNewOrder({
+      organizationId: params.organizationId,
+      order: result.draftOrder,
+      customer: conversation.customer.name ?? conversation.customer.phone,
+    });
+  }
+
   // "Let me check and get back to you" isn't the end of it: someone has to follow it up.
   if (result.needsStaff && delivery.sent) {
     await flagConversationForStaff({
@@ -246,6 +257,26 @@ export async function dispatchAIAssistReply(params: {
     failureReason: delivery.failureReason,
     draftOrderReference: result.draftOrder?.reference,
   };
+}
+
+/** Tells everyone in the business about an order the AI has just logged. Once per order, and never fails the reply. */
+async function notifyNewOrder(params: { organizationId: string; order: { id: string; reference: string; totalCents: number }; customer: string }) {
+  try {
+    const members = await prisma.membership.findMany({ where: { organizationId: params.organizationId }, select: { userId: true } });
+    await transaction(params.organizationId, (tx) =>
+      notify(tx, {
+        organizationId: params.organizationId,
+        userIds: members.map((m) => m.userId),
+        kind: "ORDER_NEW",
+        title: `New order ${params.order.reference} from ${params.customer}`,
+        body: `${formatMoney(params.order.totalCents)}. Confirm it so the customer gets the payment details.`,
+        href: `/orders/${params.order.id}`,
+        dedupeKey: `order-new:${params.order.id}`,
+      })
+    );
+  } catch (err) {
+    console.error("[AI Dispatch] Could not send the new-order notice:", err);
+  }
 }
 
 /** True while a chat is waiting on staff because an AI reply promised a follow-up nobody has given. */

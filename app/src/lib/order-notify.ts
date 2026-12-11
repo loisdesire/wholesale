@@ -1,7 +1,10 @@
 import { prisma } from "@/lib/prisma";
-import { tenantDb } from "@/lib/db";
+import { tenantDb, transaction } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
 import { sendStaffReply } from "@/lib/inbox";
+import { formatMoney } from "@/lib/format";
+import { notify } from "@/lib/notifications";
+import { initializePayment, isPaystackConfigured } from "@/lib/payments";
 import { ensurePublicToken, trackingUrl } from "@/lib/order-tracking";
 
 export type ShipNoticeResult = { sent: boolean; reason?: string };
@@ -69,5 +72,75 @@ export async function notifyOrderShipped(params: {
     const reason = err instanceof Error ? err.message : "Unknown error";
     await audit("SHIP_NOTICE_FAILED", { reason: reason.slice(0, 300) }).catch(() => undefined);
     return { sent: false, reason };
+  }
+}
+
+/**
+ * Sends the customer their payment details the moment their order is confirmed: a Paystack link
+ * when Paystack is set up, and/or the business's own payment instructions (bank details). Same
+ * best-effort rule as the shipping message — confirming never fails because a message couldn't go
+ * out — but staff are told, because otherwise the customer is left waiting to pay.
+ */
+export async function sendPaymentRequest(params: { organizationId: string; orderId: string; actorId: string }): Promise<ShipNoticeResult> {
+  const { organizationId, orderId, actorId } = params;
+  const db = tenantDb(organizationId);
+  const order = await db.order.findUnique({
+    where: { id: orderId },
+    select: { reference: true, totalCents: true, conversationId: true, customer: { select: { id: true, name: true, phone: true, phoneKey: true, email: true } } },
+  });
+  if (!order) return { sent: false, reason: "Order not found." };
+
+  const audit = (action: string, extra: Record<string, string>) =>
+    recordAudit({ organizationId, entity: "Order", entityId: orderId, action, actorId, after: extra }, db);
+  const giveUp = async (action: string, reason: string) => {
+    await audit(action, { reason: reason.slice(0, 300) });
+    await transaction(organizationId, (tx) =>
+      notify(tx, {
+        organizationId,
+        userIds: [actorId],
+        kind: "PAYMENT_REQUEST_NOT_SENT",
+        title: `Send payment details for ${order.reference}`,
+        body: `They didn't go out automatically: ${reason}`,
+        href: `/orders/${orderId}`,
+        dedupeKey: `payment-request:${orderId}`,
+      })
+    );
+    return { sent: false, reason };
+  };
+
+  try {
+    const conversationId =
+      order.conversationId ??
+      (await db.conversation.findFirst({ where: { customerId: order.customer.id }, orderBy: { lastMessageAt: "desc" }, select: { id: true } }))?.id;
+    if (!conversationId) return await giveUp("PAYMENT_REQUEST_SKIPPED", "There is no chat with this customer.");
+
+    const instructions = (await prisma.organization.findUnique({ where: { id: organizationId }, select: { paymentInstructions: true } }))?.paymentInstructions?.trim();
+    let link: string | undefined;
+    if (isPaystackConfigured()) {
+      const customerEmail = order.customer.email ?? `${order.customer.phoneKey}@no-email.invalid`;
+      // If Paystack is down, bank details can still go out on their own.
+      link = await initializePayment({ organizationId, orderId, amountCents: order.totalCents, customerEmail })
+        .then((p) => p.authorizationUrl)
+        .catch((err) => {
+          if (!instructions) throw err;
+          return undefined;
+        });
+    }
+    if (!link && !instructions) return await giveUp("PAYMENT_REQUEST_SKIPPED", "Add your bank details under Operations > Settings.");
+
+    const first = order.customer.name?.trim().split(/\s+/)[0];
+    const body = [
+      `${first ? `Hi ${first}, your` : "Your"} order ${order.reference} is confirmed. Total: ${formatMoney(order.totalCents)}.`,
+      link ? `Pay here: ${link}` : "",
+      instructions ? `${link ? "Or pay" : "Pay"} using these details:\n${instructions}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    await sendStaffReply({ conversationId, organizationId, to: order.customer.phone, body });
+    await audit("PAYMENT_REQUEST_SENT", { conversationId });
+    return { sent: true };
+  } catch (err) {
+    return giveUp("PAYMENT_REQUEST_FAILED", err instanceof Error ? err.message : "Unknown error");
   }
 }
