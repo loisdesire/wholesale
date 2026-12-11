@@ -4,7 +4,8 @@ import { recordAudit } from "@/lib/audit";
 import { sendStaffReply } from "@/lib/inbox";
 import { formatMoney } from "@/lib/format";
 import { notify } from "@/lib/notifications";
-import { initializePayment, isPaystackConfigured } from "@/lib/payments";
+import { initializePayment, isPaystackConfigured, PaystackError } from "@/lib/payments";
+import { describeSendFailure } from "@/lib/reply-failures";
 import { ensurePublicToken, trackingUrl } from "@/lib/order-tracking";
 
 export type ShipNoticeResult = { sent: boolean; reason?: string };
@@ -108,10 +109,13 @@ export async function sendPaymentRequest(params: { organizationId: string; order
     return { sent: false, reason };
   };
 
+  let channel: "WHATSAPP" | "TELEGRAM" = "WHATSAPP";
   try {
-    const conversationId =
-      order.conversationId ??
-      (await db.conversation.findFirst({ where: { customerId: order.customer.id }, orderBy: { lastMessageAt: "desc" }, select: { id: true } }))?.id;
+    const chat = order.conversationId
+      ? await db.conversation.findUnique({ where: { id: order.conversationId }, select: { id: true, channel: true } })
+      : await db.conversation.findFirst({ where: { customerId: order.customer.id }, orderBy: { lastMessageAt: "desc" }, select: { id: true, channel: true } });
+    const conversationId = chat?.id;
+    channel = chat?.channel === "TELEGRAM" ? "TELEGRAM" : "WHATSAPP";
     if (!conversationId) return await giveUp("PAYMENT_REQUEST_SKIPPED", "There is no chat with this customer.");
 
     const instructions = (await prisma.organization.findUnique({ where: { id: organizationId }, select: { paymentInstructions: true } }))?.paymentInstructions?.trim();
@@ -141,6 +145,12 @@ export async function sendPaymentRequest(params: { organizationId: string; order
     await audit("PAYMENT_REQUEST_SENT", { conversationId });
     return { sent: true };
   } catch (err) {
-    return giveUp("PAYMENT_REQUEST_FAILED", err instanceof Error ? err.message : "Unknown error");
+    // The raw error is for the log; staff are told in plain words what to do.
+    console.error("[Payment request] Could not send payment details:", err);
+    const reason =
+      err instanceof PaystackError
+        ? "Paystack couldn't start the payment. Check your Paystack key, or add bank details under Operations > Settings."
+        : describeSendFailure(err, channel);
+    return giveUp("PAYMENT_REQUEST_FAILED", reason);
   }
 }

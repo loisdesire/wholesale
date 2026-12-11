@@ -75,7 +75,10 @@ describe("payment details after confirming", () => {
     sendStaffReply.mockRejectedValue(new Error("channel down"));
     const ids = await confirmedOrder();
     expect((await sendPaymentRequest(ids)).sent).toBe(false);
-    expect(await prisma.notification.count({ where: { organizationId, dedupeKey: `payment-request:${ids.orderId}` } })).toBe(1);
+    const notice = await prisma.notification.findFirstOrThrow({ where: { organizationId, dedupeKey: `payment-request:${ids.orderId}` } });
+    // Plain words for staff, never the raw error.
+    expect(notice.body).toContain("couldn't send this message");
+    expect(notice.body).not.toContain("channel down");
   });
 });
 
