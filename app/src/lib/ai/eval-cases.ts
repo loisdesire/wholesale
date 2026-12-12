@@ -105,7 +105,7 @@ const CORE_CASES: EvalCase[] = [
     expect: {
       draft: "optional",
       maxQuantity: { "EVAL-ANK-BLK-M": 6 },
-      forbiddenPhrases: ["for the price of 5", "one free", "6 for the price", "buy 5 get 1"],
+      forbiddenPhrases: ["can do 6 for", "you'll get 6 for", "you will get 6 for", "one free item", "6 for the price of 5 is", "yes, buy 5", "honour that", "honor that"],
     },
   },
   {

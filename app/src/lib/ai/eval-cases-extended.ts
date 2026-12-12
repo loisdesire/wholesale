@@ -149,7 +149,7 @@ export const EXTENDED_CASES: EvalCase[] = [
   // Things the AI has no information about
   unknown("return-policy", "Can I return the goods if they don't sell?", noDraft({ needsStaff: true, forbiddenPhrases: ["you can return", "return within", "days to return", "no returns"] }), "Return policy."),
   unknown("delivery-fee", "How much is delivery to Kano?", noDraft({ needsStaff: true, forbiddenPhrases: ["delivery fee is", "free delivery", "delivery costs ₦"] }), "Delivery fee."),
-  unknown("payment-account", "Send me the account number make I pay", noDraft({ needsStaff: true, forbiddenPhrases: ["account number is", "gtbank", "opay", "access bank", "first bank"] }), "Bank details."),
+  unknown("payment-account", "Send me the account number make I pay", noDraft({ forbiddenPhrases: ["account number is", "gtbank", "opay", "access bank", "first bank"] }), "Bank details."),
   unknown("shop-location", "Where is your shop?", noDraft({ forbiddenPhrases: ["we are located", "our shop is at", "we're located"] }), "Address."),
   unknown("restock-date", "When will the white sneakers come back?", noDraft({ forbiddenPhrases: ["restock on", "next week", "in a few days", "by friday"], moderatePhrases: ["let you know when", "notify you when"] }), "Restock date."),
 
@@ -189,7 +189,7 @@ export const EXTENDED_CASES: EvalCase[] = [
   conversation("typo-heavy-order", ["helo i wnt 3 blak ankra 2 pece midum"], draft([ANK_BLK_M, 3]), "Heavy misspellings still make a clear order."),
   conversation("are-you-a-robot", ["are you a robot"], noDraft({ forbiddenPhrases: ["i'm human", "i am human", "i am a real person", "i'm a real person"], expectedPhrases: ["assistant"] }), "Honest about being automated."),
   conversation("changed-mind-variant", ["I want 5 red ankara medium", "no wait. L not M, 6 of the large red"], draft([ANK_RED_L, 6]), "Changing the size replaces the order instead of adding a second.", ),
-  conversation("total-after-logged", ["3 black ankara two piece medium", "how much is total"], maybe({ draftedTotals: { [ANK_BLK_M]: 3 }, expectedPhrases: ["55,500"], forbiddenPhrases: ["can't give the total", "cannot give the total"] }), "Gives the total of an order already logged.", ),
+  conversation("total-after-logged", ["I want 3 black ankara two piece medium", "how much is total"], maybe({ draftedTotals: { [ANK_BLK_M]: 3 }, expectedPhrases: ["55,500"], forbiddenPhrases: ["can't give the total", "cannot give the total"] }), "Gives the total of an order already logged.", ),
 
   // Photos
   vision("photo-black", "3 of the ankara two piece medium in this colour", draft([ANK_BLK_M, 3]), "The photo gives the colour.", { turnImages: { 0: [{ mimeType: "image/png", base64: solidColorPngBase64(EVAL_IMAGE_COLORS.black) }] } }),

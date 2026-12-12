@@ -4,6 +4,9 @@
  * payment details), so the chat has to be put in front of staff or nobody ever follows up.
  */
 const PROMISE = [
+  // "I've flagged this for the team", "I'm passing you to the team": the chat must really be flagged.
+  /\b(?:i(?:['’]ve| have)|i(?:['’]m| am)|we(?:['’]ve| have)) (?:flagged|flagging|passing|passed|forwarded|forwarding)\b[^.?!\n]{0,70}\b(?:team|staff)\b/i,
+  /\bso (?:the|our) (?:team|staff)\b[^.?!\n]{0,30}\b(?:can|could|may)\b/i,
   /\b(?:check|confirm|verify|find out)\b[^.?!\n]{0,60}\bwith (?:the|our) team\b/i,
   /\bget back to you\b/i,
   /\b(?:(?:the|our) team|(?:a |our |one of our )?(?:staff(?: member)?|colleague)|someone|somebody) (?:will|to) (?:(?:need|have) to )?(?:\w+ )?(?:check|verify|get back|reply|respond|follow up|contact|reach|let you know|advise|help|look|send|cancel|sort)/i,
