@@ -1,3 +1,5 @@
+import { currencySymbol } from "@/lib/locale";
+const S = currencySymbol();
 import { auth } from "@/lib/auth";
 import { getOutstandingBalances, getProductDemand, getSalesReport, getStockMovementSummary, parseRange, toCsv } from "@/lib/reports";
 
@@ -26,14 +28,14 @@ export async function GET(req: Request) {
       ["Metric", "Value"],
       [
         ["Orders confirmed in period", s.orderCount],
-        ["Order value (₦)", naira(s.orderValueCents)],
-        ["Average order value (₦)", s.averageOrderValueCents === null ? "" : naira(s.averageOrderValueCents)],
-        ["Cash received in period (₦)", naira(s.cashReceivedCents)],
-        ["Refunds paid in period (₦)", naira(s.refundsPaidCents)],
-        ["Net cash in period (₦)", naira(s.netCashCents)],
-        ["Receivables as of now (₦)", naira(s.receivablesCents)],
-        ["Refunds owed as of now (₦)", naira(s.refundsOwedCents)],
-        ["Gross margin — only lines with a recorded cost (₦)", s.margin ? naira(s.margin.marginCents) : "no cost data"],
+        [`Order value (${S})`, naira(s.orderValueCents)],
+        [`Average order value (${S})`, s.averageOrderValueCents === null ? "" : naira(s.averageOrderValueCents)],
+        [`Cash received in period (${S})`, naira(s.cashReceivedCents)],
+        [`Refunds paid in period (${S})`, naira(s.refundsPaidCents)],
+        [`Net cash in period (${S})`, naira(s.netCashCents)],
+        [`Receivables as of now (${S})`, naira(s.receivablesCents)],
+        [`Refunds owed as of now (${S})`, naira(s.refundsOwedCents)],
+        [`Gross margin — only lines with a recorded cost (${S})`, s.margin ? naira(s.margin.marginCents) : "no cost data"],
         ["Margin coverage (% of period revenue with a cost on record)", s.margin ? `${s.margin.coveragePercent.toFixed(1)}%` : ""],
       ]
     );
@@ -41,7 +43,7 @@ export async function GET(req: Request) {
     const rows = await getProductDemand(organizationId, range, 1000);
     filename = `product-demand-${stamp}.csv`;
     csv = toCsv(
-      ["SKU", "Product", "Units sold", "Revenue (₦)", "Orders"],
+      ["SKU", "Product", "Units sold", `Revenue (${S})`, "Orders"],
       rows.map((r) => [r.sku, r.name, r.units, naira(r.revenueCents), r.orders])
     );
   } else if (report === "stock") {
@@ -55,7 +57,7 @@ export async function GET(req: Request) {
     const rows = await getOutstandingBalances(organizationId);
     filename = `outstanding-balances-${stamp}.csv`;
     csv = toCsv(
-      ["Customer", "Phone", "Owes us (₦)", "We owe (₦)", "Net (₦, positive = they owe us)"],
+      ["Customer", "Phone", `Owes us (${S})`, `We owe (${S})`, `Net (${S}, positive = they owe us)`],
       rows.map((r) => [r.name, r.phone, naira(r.owesUsCents), naira(r.weOweCents), naira(r.netCents)])
     );
   } else {

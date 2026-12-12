@@ -1,3 +1,4 @@
+import { CURRENCY } from "@/lib/locale";
 import crypto from "node:crypto";
 import { Plan, Prisma, SubscriptionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -136,7 +137,7 @@ export async function initializeSubscriptionPayment(params: {
   const res = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST",
     headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ email: params.ownerEmail, amount: amountCents, currency: "NGN", reference }),
+    body: JSON.stringify({ email: params.ownerEmail, amount: amountCents, currency: CURRENCY, reference }),
   });
 
   if (!res.ok) {

@@ -80,7 +80,7 @@ export function OrderDetailsForm({
         </div>
         <div>
           <dt className="text-xs text-text-muted">Due</dt>
-          <dd className="mt-1 text-ink">{dueAt ? dueAt.toLocaleDateString("en-NG", { dateStyle: "medium" }) : "—"}</dd>
+          <dd className="mt-1 text-ink">{dueAt ? dueAt.toLocaleDateString("en", { dateStyle: "medium" }) : "—"}</dd>
         </div>
       </dl>
     );

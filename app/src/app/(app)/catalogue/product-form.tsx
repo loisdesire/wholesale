@@ -1,4 +1,5 @@
 "use client";
+import { currencySymbol } from "@/lib/locale";
 
 import { useActionState, useState } from "react";
 import type { FormState } from "./actions";
@@ -112,7 +113,7 @@ export function ProductForm({ action, submitLabel, defaultValues, showOpeningSto
 
       <div className="grid grid-cols-2 gap-4">
         <Field
-          label="Price (₦)"
+          label={`Price (${currencySymbol()})`}
           name="priceNaira"
           type="number"
           step="0.01"
@@ -121,7 +122,7 @@ export function ProductForm({ action, submitLabel, defaultValues, showOpeningSto
           required
         />
         <Field
-          label="Cost (₦, optional)"
+          label={`Cost (${currencySymbol()}, optional)`}
           name="costNaira"
           type="number"
           step="0.01"
@@ -191,7 +192,7 @@ export function ProductForm({ action, submitLabel, defaultValues, showOpeningSto
               type="number"
               min="0.01"
               step="0.01"
-              placeholder="Price (₦) at that qty"
+              placeholder={`Price (${currencySymbol()}) at that qty`}
               value={tier.priceNaira}
               onChange={(e) =>
                 setTiers((prev) => prev.map((t, j) => (j === i ? { ...t, priceNaira: e.target.value } : t)))

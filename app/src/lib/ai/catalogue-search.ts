@@ -54,11 +54,7 @@ export function looksLikeTypoOf(haystack: string, term: string): boolean {
  * or invents a match. Pulls a bounded candidate pool from SQL, then performs
  * term-overlap and visual keyword matching across name + SKU + variant text.
  */
-export async function searchCatalogue(
-  organizationId: string,
-  query: string,
-  limit = 6
-): Promise<CatalogueMatch[]> {
+async function searchOnce(organizationId: string, query: string, limit = 6): Promise<CatalogueMatch[]> {
   const normalizedQuery = query.trim().toLowerCase();
   const allTerms = normalizedQuery.split(/[\s,+/_-]+/).filter(Boolean);
   if (allTerms.length === 0) return [];
@@ -249,4 +245,43 @@ export async function getCandidateImages(
     result.set(img.productId, { mimeType: img.mimeType, base64: Buffer.from(img.data).toString("base64") });
   }
   return result;
+}
+
+/** What a customer means by a general word, in the names shops actually use. */
+const CATEGORIES: Record<string, string[]> = {
+  shoe: ["heel", "sneaker", "slipper", "sandal", "loafer", "boot", "shoe"],
+  footwear: ["heel", "sneaker", "slipper", "sandal", "loafer", "boot", "shoe"],
+  dress: ["gown", "dress", "two piece", "kaftan"],
+  cloth: ["gown", "ankara", "kaftan", "senator", "jean", "top", "dress"],
+  wear: ["gown", "ankara", "kaftan", "senator", "jean", "top", "dress"],
+  bag: ["bag", "handbag", "purse", "tote"],
+  men: ["senator", "kaftan", "sneaker", "agbada"],
+  man: ["senator", "kaftan", "sneaker", "agbada"],
+  women: ["gown", "ankara", "heel", "bag", "headwrap"],
+  woman: ["gown", "ankara", "heel", "bag", "headwrap"],
+  ladies: ["gown", "ankara", "heel", "bag", "headwrap"],
+  lady: ["gown", "ankara", "heel", "bag", "headwrap"],
+};
+
+/**
+ * Like searchOnce, but a general word on its own ("shoes", "dress", "clothes") is searched as each
+ * kind of thing a shop might call it, so "I want shoes" finds heels, sneakers and slippers.
+ */
+export async function searchCatalogue(organizationId: string, query: string, limit = 6): Promise<CatalogueMatch[]> {
+  const direct = await searchOnce(organizationId, query, limit);
+  const words = query.trim().toLowerCase().split(/[\s,+/_'-]+/).filter(Boolean);
+  const lookup = (w: string) => CATEGORIES[w] ?? CATEGORIES[w.replace(/(?<!s)s$/, "")] ?? CATEGORIES[w.replace(/es$/, "")];
+  const general = direct.length === 0 || words.length <= 2 ? words.map(lookup).find(Boolean) : undefined;
+  if (!general) return direct;
+  const seen = new Set(direct.map((m) => m.productId));
+  const merged = [...direct];
+  for (const term of general) {
+    for (const m of await searchOnce(organizationId, term, limit)) {
+      if (!seen.has(m.productId)) {
+        seen.add(m.productId);
+        merged.push(m);
+      }
+    }
+  }
+  return merged.slice(0, Math.max(limit, 8));
 }

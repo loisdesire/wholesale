@@ -1,3 +1,4 @@
+import { CURRENCY } from "@/lib/locale";
 import crypto from "node:crypto";
 import { OrderStatus, Prisma, PaymentMethod } from "@prisma/client";
 import { transaction, type DbClient } from "@/lib/db";
@@ -86,8 +87,8 @@ export async function initializePayment(params: {
     headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       email: params.customerEmail,
-      amount: params.amountCents, // NGN's smallest unit (kobo) — the same integer this app already stores as "Cents".
-      currency: "NGN",
+      amount: params.amountCents, // The currency's smallest unit — the same integer this app already stores as "Cents".
+      currency: CURRENCY,
       reference,
     }),
   });

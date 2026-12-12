@@ -1,7 +1,10 @@
-export function formatMoney(cents: number, currency = "NGN") {
-  return new Intl.NumberFormat("en-NG", {
+import { CURRENCY } from "./locale";
+
+export function formatMoney(cents: number, currency = CURRENCY) {
+  return new Intl.NumberFormat("en", {
     style: "currency",
     currency,
+    currencyDisplay: "narrowSymbol",
     maximumFractionDigits: 0,
   }).format(cents / 100);
 }
@@ -23,7 +26,7 @@ export function listInWords(items: string[]): string {
 }
 
 export function formatDateTime(date: Date) {
-  return new Intl.DateTimeFormat("en-NG", {
+  return new Intl.DateTimeFormat("en", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);

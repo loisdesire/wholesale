@@ -57,3 +57,19 @@ describe("draft guard with shorthand", () => {
     expect(customerMentions("pls 2 pair blk suede heel sz38", "39")).toBe(false);
   });
 });
+
+describe("onlyAskingPrice", () => {
+  it("treats what-if and price questions as questions, not orders", async () => {
+    const { onlyAskingPrice } = await import("@/lib/ai/draft-guard");
+    expect(onlyAskingPrice("and if i take 12?")).toBe(true);
+    expect(onlyAskingPrice("how much for 30")).toBe(true);
+    expect(onlyAskingPrice("ok give me the 12")).toBe(false);
+    expect(onlyAskingPrice("I want 5, how much is that")).toBe(false);
+    expect(onlyAskingPrice("Red, medium. I need 3 please")).toBe(false);
+  });
+
+  it("reads slips like 'midum' as medium", async () => {
+    const { customerMentions } = await import("@/lib/ai/draft-guard");
+    expect(customerMentions("3 blak ankra 2 pece midum", "M")).toBe(true);
+  });
+});

@@ -38,7 +38,7 @@ export function customerMentions(customerText: string, value: string): boolean {
     const single = words(form).join("");
     if (/^[0-9]+$/.test(single)) return tokens.some((t) => t.replace(/^(?:sz|size)/, "") === single);
     if (single.length < 4) return false;
-    return tokens.some((t) => t.length >= 3 && t[0] === single[0] && (isSubsequence(t, single) || (single.length >= 5 && withinOneEdit(t, single))));
+    return tokens.some((t) => t.length >= 3 && t[0] === single[0] && (isSubsequence(t, single) || (single.length >= 5 && withinOneEdit(t, single)) || (single.length >= 6 && t.length >= 4 && editDistance(t, single) <= 2)));
   });
 }
 
@@ -97,9 +97,38 @@ export function draftGaps(params: {
     if (params.hasPhoto || !line.attributes) continue;
     const family = [line, ...params.siblings.filter((s) => s.name === line.name)];
     for (const [key, value] of Object.entries(line.attributes)) {
-      const differs = new Set(family.map((f) => (f.attributes?.[key] ?? "").toLowerCase())).size > 1;
+      // Only options still open count: if the customer already said "black" and black comes in one
+      // size, there is no size to ask about.
+      const open = family.filter((f) => Object.entries(line.attributes!).every(([k, v]) => k === key || !customerMentions(params.customerText, v) || (f.attributes?.[k] ?? "").toLowerCase() === v.toLowerCase()));
+      const differs = new Set(open.map((f) => (f.attributes?.[key] ?? "").toLowerCase())).size > 1;
       if (differs && !customerMentions(params.customerText, value)) gaps.push(`which ${key} of ${label} the customer wants`);
     }
   }
   return [...new Set(gaps)];
+}
+
+/** Letter-by-letter distance, for slips like "midum" for "medium". */
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const keep = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = keep;
+    }
+  }
+  return row[b.length];
+}
+
+/**
+ * True when the customer's latest message is only asking what something would cost ("and if i take
+ * 12?", "how much for 30") and gives no sign they want to buy yet. Asking is not ordering.
+ */
+export function onlyAskingPrice(latestCustomerMessage: string): boolean {
+  const text = latestCustomerMessage.toLowerCase();
+  const asking = /\b(?:if i (?:take|buy|get|order|want)|what if|how much|what.?s the price|price for|wetin be the price)\b/.test(text);
+  const buying = /(?<!if )\b(?:i(?:'ll| will| go)? (?:take|buy|get)|give me|send me|i want|i need|i wan|go ahead|let.?s do|place (?:the|an|my) order|put me down)\b/.test(text);
+  return asking && !buying;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { currencySymbol } from "@/lib/locale";
 
 
 import { useActionState } from "react";
@@ -186,7 +187,7 @@ function ApproveReturnForm({ returnId, valueNaira }: { returnId: string; valueNa
   return (
     <form {...formProps} className="flex flex-wrap items-end gap-2">
       <label className="flex flex-col gap-1 text-xs text-text-muted">
-        Refund (₦) — leave blank for the full {valueNaira.toLocaleString("en-NG")}
+        Refund ({currencySymbol()}) — leave blank for the full {valueNaira.toLocaleString("en")}
         <input
           name="refundNaira"
           type="number"

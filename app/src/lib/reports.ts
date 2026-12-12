@@ -21,7 +21,7 @@ export function dateInput(d: Date) {
 
 /** "24 Oct 2026 – 23 Nov 2026" for a range, in the app's locale. */
 export function formatRangeLabel(range: Range) {
-  const fmt = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" });
+  const fmt = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
   return `${fmt.format(range.from)} – ${fmt.format(range.to)}`;
 }
 

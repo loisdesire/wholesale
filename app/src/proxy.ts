@@ -1,7 +1,8 @@
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
-const PUBLIC_PREFIXES = ["/login", "/images", "/track"];
+// "/opengraph-image" is the preview picture for the site's address: link crawlers aren't signed in.
+const PUBLIC_PREFIXES = ["/login", "/images", "/track", "/opengraph-image"];
 
 export default auth((req) => {
   const isExactRoot = req.nextUrl.pathname === "/";

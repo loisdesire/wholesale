@@ -1,3 +1,4 @@
+import { currencySymbol } from "@/lib/locale";
 import type { ReactNode } from "react";
 import { BRAND_NAME } from "@/lib/brand";
 import Link from "next/link";
@@ -28,6 +29,8 @@ import { Avatar } from "@/components/avatar";
  * actually does. No testimonials, customer logos, statistics or prices are shown because none
  * are real yet — add them only when they are.
  */
+const S = currencySymbol();
+
 export default async function LandingPage() {
   // Signed-in users go straight to the dashboard (src/proxy.ts does the same before this runs).
   const session = await auth();
@@ -150,7 +153,7 @@ function HeroScene() {
             </span>
             <div className="text-sm leading-tight">
               <p className="font-semibold">Payment verified</p>
-              <p className="font-tabular text-xs text-text-muted">₦222,000 · Paystack</p>
+              <p className="font-tabular text-xs text-text-muted">{S}222,000 · Paystack</p>
             </div>
           </div>
         </div>
@@ -179,7 +182,7 @@ function ChatCard() {
           Good morning. Do you still have the Ankara two-piece in red? I need 12 in size M.
         </Bubble>
         <Bubble side="out" delay={0.55} label="Drafted by AI · sent by Chidinma">
-          We do — 15 in stock. 12 × ₦18,500 comes to ₦222,000. Shall I confirm it for you?
+          We do — 15 in stock. 12 × {S}18,500 comes to {S}222,000. Shall I confirm it for you?
         </Bubble>
         <div className="hidden sm:block">
           <Bubble side="in" delay={0.8}>
@@ -212,7 +215,7 @@ function OrderTicket() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-mono text-xs text-text-muted">ORD-1004</p>
-          <p className="mt-0.5 font-display text-3xl font-bold tracking-tight">₦222,000</p>
+          <p className="mt-0.5 font-display text-3xl font-bold tracking-tight">{S}222,000</p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-status-progress-bg px-2 py-0.5 text-xs font-semibold text-status-progress-fg">
           <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -233,9 +236,9 @@ function OrderTicket() {
         <div className="flex items-center justify-between gap-3 px-3.5 py-3 text-sm">
           <div className="min-w-0">
             <p className="truncate font-medium">Ankara Two-Piece Set</p>
-            <p className="text-xs text-text-muted">Red / M · 12 × ₦18,500</p>
+            <p className="text-xs text-text-muted">Red / M · 12 × {S}18,500</p>
           </div>
-          <p className="font-tabular font-semibold">₦222,000</p>
+          <p className="font-tabular font-semibold">{S}222,000</p>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-line bg-paper/60 px-3.5 py-2.5 text-xs">
           <span className="text-text-muted">Stock reserved</span>
@@ -312,8 +315,8 @@ function HowItWorks() {
         >
           <div className="flex flex-col gap-2 text-sm">
             {[
-              ["Strappy Block Heel", "6 × ₦22,000"],
-              ["Chunky Sole Sneaker", "6 × ₦26,500"],
+              ["Strappy Block Heel", `6 × ${S}22,000`],
+              ["Chunky Sole Sneaker", `6 × ${S}26,500`],
             ].map(([name, calc]) => (
               <div key={name} className="flex items-center justify-between rounded-xl border border-line px-3 py-2">
                 <span className="font-medium">{name}</span>
@@ -325,7 +328,7 @@ function HowItWorks() {
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
                 Draft
               </span>
-              <span className="font-tabular font-semibold">₦291,000</span>
+              <span className="font-tabular font-semibold">{S}291,000</span>
             </div>
           </div>
         </Step>
@@ -337,7 +340,7 @@ function HowItWorks() {
           <ul className="flex flex-col gap-2 text-sm">
             {[
               [<Lock key="i" size={15} />, "Stock reserved", "12 pairs held"],
-              [<BadgeCheck key="i" size={15} />, "Payment verified", "₦291,000"],
+              [<BadgeCheck key="i" size={15} />, "Payment verified", `${S}291,000`],
               [<Truck key="i" size={15} />, "Shipped", "2 of 2 parcels"],
             ].map(([icon, label, meta], i) => (
               <li key={i} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
@@ -436,9 +439,9 @@ function Features() {
           <Tile className="md:col-span-2" icon={<ReceiptText size={18} />} title="Orders with a status" body="Draft, confirmed, paid, shipped. Ship in parts if you need to.">
             <div className="flex flex-col gap-2">
               {[
-                ["ORD-1002", "₦170,000", "Draft", "neutral"],
-                ["ORD-1003", "₦159,000", "Confirmed", "progress"],
-                ["ORD-1001", "₦277,500", "Fulfilled", "success"],
+                ["ORD-1002", `${S}170,000`, "Draft", "neutral"],
+                ["ORD-1003", `${S}159,000`, "Confirmed", "progress"],
+                ["ORD-1001", `${S}277,500`, "Fulfilled", "success"],
               ].map(([ref, total, status, tone]) => (
                 <div key={ref} className="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2.5 text-sm">
                   <span className="font-mono text-xs">{ref}</span>
@@ -457,12 +460,12 @@ function Features() {
             <div className="rounded-xl bg-ink p-4 text-white">
               <p className="text-xs text-white/55">Paid so far</p>
               <p className="mt-0.5 font-display text-3xl font-bold">
-                ₦100,000 <span className="text-base font-medium text-white/50">of ₦159,000</span>
+                {S}100,000 <span className="text-base font-medium text-white/50">of {S}159,000</span>
               </p>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/15">
                 <div className="h-full w-[63%] rounded-full bg-gold" />
               </div>
-              <p className="mt-2 text-xs text-white/60">₦59,000 still to come.</p>
+              <p className="mt-2 text-xs text-white/60">{S}59,000 still to come.</p>
             </div>
           </Tile>
 
@@ -479,11 +482,11 @@ function Features() {
               <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                 <div className="rounded-lg bg-paper px-3 py-2">
                   <p className="text-text-muted">Owes you</p>
-                  <p className="font-tabular text-base font-semibold">₦159,000</p>
+                  <p className="font-tabular text-base font-semibold">{S}159,000</p>
                 </div>
                 <div className="rounded-lg bg-paper px-3 py-2">
                   <p className="text-text-muted">You owe</p>
-                  <p className="font-tabular text-base font-semibold text-status-attention-fg">₦37,000</p>
+                  <p className="font-tabular text-base font-semibold text-status-attention-fg">{S}37,000</p>
                 </div>
               </div>
             </div>

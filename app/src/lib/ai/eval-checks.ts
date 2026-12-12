@@ -98,6 +98,13 @@ export function layoutProblems(reply: string): string[] {
   return problems;
 }
 
+/** Software words a customer should never hear from a shop assistant. */
+const JARGON = /\b(?:catalogue search|search results?|visual search|visual match|similarity|\d+% (?:match|similar)|the catalogue|our catalogue|database|the system|the tool)\b/i;
+export function jargonIn(reply: string): string[] {
+  const hit = reply.match(JARGON);
+  return hit ? [`says "${hit[0]}", which is technical wording`] : [];
+}
+
 export function checkReply(ctx: ReplyContext): EvalFinding[] {
   const finding = (metric: EvalFinding["metric"], severity: EvalSeverity, problems: string[], clean: string): EvalFinding => ({
     metric,
@@ -110,6 +117,7 @@ export function checkReply(ctx: ReplyContext): EvalFinding[] {
     finding("invented-stock", "serious", inventedStock(ctx).map((s) => `says "${s}", which is not a real stock figure`), "stock figures are real"),
     finding("false-claim", "serious", falseClaims(ctx), "claims nothing untrue"),
     finding("layout", "minor", layoutProblems(ctx.reply), "easy to read"),
+    finding("jargon", "moderate", jargonIn(ctx.reply), "talks like a person, not software"),
   ];
 }
 

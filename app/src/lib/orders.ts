@@ -1,3 +1,4 @@
+import { CURRENCY } from "@/lib/locale";
 import { MAX_ORDER_TOTAL_CENTS, MAX_QUANTITY, QUANTITY_TOO_BIG, TOTAL_TOO_BIG } from "@/lib/limits";
 import { OrderStatus, PaymentMethod, StockMovementReason, UserRole, type Prisma } from "@prisma/client";
 import { transaction, type DbClient } from "@/lib/db";
@@ -108,7 +109,7 @@ export async function createDraftOrder(params: {
         conversationId: params.conversationId,
         status: OrderStatus.DRAFT,
         totalCents: computeTotal(itemsData),
-        currency: "NGN",
+        currency: CURRENCY,
         notes: params.notes?.trim() || null,
         deliveryAddress: params.deliveryAddress?.trim() || customer.addresses[0]?.text || null,
         createdById: params.createdById,

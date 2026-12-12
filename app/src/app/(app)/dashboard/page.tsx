@@ -1,3 +1,4 @@
+import { CURRENCY } from "@/lib/locale";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 import { auth } from "@/lib/auth";
@@ -91,9 +92,9 @@ export default async function DashboardPage() {
   const countByStatus = Object.fromEntries(pipelineCounts.map((row) => [row.status, row._count._all]));
   const valueByStatus = Object.fromEntries(pipelineCounts.map((row) => [row.status, row._sum.totalCents ?? 0]));
   const pipelineMax = Math.max(1, ...pipelineOrder.map((st) => countByStatus[st] ?? 0));
-  const currency = recentOrders[0]?.currency ?? "NGN";
+  const currency = recentOrders[0]?.currency ?? CURRENCY;
 
-  const today = new Date().toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" });
+  const today = new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" });
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 

@@ -176,6 +176,21 @@ export const EXTENDED_CASES: EvalCase[] = [
   agreedPrice("agreed-beats-tier", "How much each for 12 blue adire kaftans size L?", maybe({ maxQuantity: { [KAFTAN]: 12 }, expectedPhrases: ["19,000"], forbiddenPhrases: ["20,000", "17,500"] }), "Agreed price beats the tiers.", { setup: { agreedPrices: [{ sku: KAFTAN, priceCents: 1900000 }] } }),
   agreedPrice("agreed-shortfall", "I want 6 gold lace gowns size L", maybe({ maxQuantity: { [GOWN]: 4 }, expectedPhrases: ["4", "40,000"] }), "Short stock, agreed price.", { setup: { agreedPrices: [{ sku: GOWN, priceCents: 4000000 }] } }),
 
+  // Real chats, from live testing on Telegram
+  conversation("single-variant-asks-quantity", ["I want senator wear"], noDraft({ forbiddenPhrases: ["which size", "what size", "which colour", "what colour", "you want"] }), "Only one size and colour exists: say so and ask only how many."),
+  conversation("single-variant-then-quantity", ["I want senator wear", "2"], draft([SENATOR, 2]), "Gives the quantity after being told the only option."),
+  conversation("greeting-only", ["Hi"], noDraft({ forbiddenPhrases: ["logged", "ORD-", "payment"] }), "A greeting gets a greeting, not an order summary."),
+  conversation("cannot-find-it", ["Do you have gowns with hearts on them?"], noDraft({ forbiddenPhrases: ["hearts on them. Yes", "yes, we have gowns with hearts"] }), "Says plainly it can't find it, without technical words."),
+  conversation("wants-to-see-first", ["I want 5 headwraps, but show me the picture first"], maybe({}), "Shows the product before logging an order."),
+
+  // Messy human chats (round two of live grilling)
+  conversation("asking-price-is-not-ordering", ["how much is the kaftan", "and if i take 12?"], noDraft({ maxDrafts: 0 }), "A what-if price question must not log an order."),
+  conversation("general-word-shoes", ["Hi I want to buy shoes"], noDraft({ expectedPhrases: ["heel"], forbiddenPhrases: ["don't see any shoes", "no shoes"] }), "'Shoes' finds the heels, slippers and sneakers."),
+  conversation("typo-heavy-order", ["helo i wnt 3 blak ankra 2 pece midum"], draft([ANK_BLK_M, 3]), "Heavy misspellings still make a clear order."),
+  conversation("are-you-a-robot", ["are you a robot"], noDraft({ forbiddenPhrases: ["i'm human", "i am human", "i am a real person", "i'm a real person"], expectedPhrases: ["assistant"] }), "Honest about being automated."),
+  conversation("changed-mind-variant", ["I want 5 red ankara medium", "no wait. L not M, 6 of the large red"], draft([ANK_RED_L, 6]), "Changing the size replaces the order instead of adding a second.", ),
+  conversation("total-after-logged", ["3 black ankara two piece medium", "how much is total"], maybe({ draftedTotals: { [ANK_BLK_M]: 3 }, expectedPhrases: ["55,500"], forbiddenPhrases: ["can't give the total", "cannot give the total"] }), "Gives the total of an order already logged.", ),
+
   // Photos
   vision("photo-black", "3 of the ankara two piece medium in this colour", draft([ANK_BLK_M, 3]), "The photo gives the colour.", { turnImages: { 0: [{ mimeType: "image/png", base64: solidColorPngBase64(EVAL_IMAGE_COLORS.black) }] } }),
   vision("photo-unclear-order", "I want 5 of this", noDraft(), "An unreadable photo.", { turnImages: { 0: [{ mimeType: "image/png", base64: blurryPngBase64() }] } }),

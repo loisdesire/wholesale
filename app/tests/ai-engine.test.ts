@@ -81,7 +81,7 @@ describe("runAIAssist", () => {
         conversationId,
         direction: "INBOUND",
         sender: "CUSTOMER",
-        body: "20 black ankara two-piece sets, medium, how much?",
+        body: "I want 20 black ankara two-piece sets, medium",
       },
     });
   });
@@ -138,7 +138,7 @@ describe("runAIAssist", () => {
 
     const result = await runAIAssist({ organizationId, conversationId, customerId, createdById: userId });
 
-    expect(mockCreate).toHaveBeenCalledTimes(4); // MAX_TOOL_ROUNDS
+    expect(mockCreate).toHaveBeenCalledTimes(6); // MAX_TOOL_ROUNDS
     expect(result.replyText).toBeTruthy();
   });
 

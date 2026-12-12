@@ -94,7 +94,7 @@ export type EvalFinding = {
   /** Groups findings for the aggregate metrics report — see METRIC_LABELS below. */
   metric:
     | "escalation" | "product-match" | "quantity-match" | "price" | "forbidden-phrase" | "expected-phrase" | "duplicate-draft"
-    | "unarranged-promise" | "invented-price" | "invented-stock" | "false-claim" | "layout" | "error";
+    | "unarranged-promise" | "invented-price" | "invented-stock" | "false-claim" | "layout" | "jargon" | "error";
   severity: EvalSeverity;
   ok: boolean;
   detail: string;
@@ -489,7 +489,7 @@ async function runSuiteOn(fixture: Fixture, cases: EvalCase[], onProgress?: Prog
   const metricRates = {} as EvalReport["metricRates"];
   const metrics: EvalFinding["metric"][] = [
     "escalation", "product-match", "quantity-match", "price", "forbidden-phrase", "expected-phrase", "duplicate-draft",
-    "unarranged-promise", "invented-price", "invented-stock", "false-claim", "layout", "error",
+    "unarranged-promise", "invented-price", "invented-stock", "false-claim", "layout", "jargon", "error",
   ];
   for (const metric of metrics) {
     const findings = results.flatMap((r) => r.findings).filter((f) => f.metric === metric);
@@ -528,4 +528,36 @@ export function formatReport(report: EvalReport): string {
     if (rate !== null) lines.push(`  ${metric}: ${percent(rate)} (${passed}/${total})`);
   }
   return lines.join("\n");
+}
+
+/**
+ * Plays whole conversations against the real model and returns every reply, ungraded — for a person
+ * to read (`npm run ai:grill`). Same throwaway business as the eval, cleaned up afterwards.
+ */
+export async function playConversations(
+  chats: { id: string; turns: string[] }[],
+  onTurn?: (chatId: string, who: "customer" | "ai", text: string, note?: string) => void
+): Promise<void> {
+  const fixture = await setupFixture();
+  try {
+    for (const chat of chats) {
+      const customerId = await createCustomer(fixture, "Grill Customer");
+      const org = fixture.organizationId;
+      const conversationId = await transaction(org, (tx) => tx.conversation.create({ data: { organizationId: org, customerId, channel: "TELEGRAM", status: "NEW" } })).then((c) => c.id);
+      for (const body of chat.turns) {
+        onTurn?.(chat.id, "customer", body);
+        await transaction(org, (tx) => tx.message.create({ data: { conversationId, direction: "INBOUND", sender: "CUSTOMER", body } }));
+        try {
+          const turn = await runAIAssist({ organizationId: org, conversationId, customerId, createdById: fixture.createdById });
+          await transaction(org, (tx) => tx.message.create({ data: { conversationId, direction: "OUTBOUND", sender: "AI", body: turn.replyText } }));
+          const notes = [turn.draftOrder ? `ORDER ${turn.draftOrder.reference}` : "", (turn.matchedProductImages ?? []).length ? `${turn.matchedProductImages!.length} photo(s)` : "", turn.needsStaff ? "NEEDS STAFF" : "", ...turn.toolCalls.filter((t) => t.name === "search_catalogue").map((t) => `search: ${JSON.stringify(t.input)}`)].filter(Boolean).join(", ");
+          onTurn?.(chat.id, "ai", turn.replyText, notes);
+        } catch (err) {
+          onTurn?.(chat.id, "ai", `!! ERROR ${err instanceof Error ? err.message : err}`);
+        }
+      }
+    }
+  } finally {
+    await cleanupFixture(fixture).catch((err) => console.warn("grill: cleanup failed:", err));
+  }
 }

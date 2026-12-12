@@ -322,11 +322,13 @@ export async function deliverAIReply(params: {
   // Each matched product's photo goes out as its own message (with its own name/price/stock
   // caption), oldest-shown-first, then the reply text follows. A photo that fails never stops the
   // text, which is the part the customer needs.
+  const photosSent: string[] = [];
   for (const photo of params.photos ?? []) {
     try {
       const image = { data: Buffer.from(photo.base64, "base64"), mimeType: photo.mimeType };
       if (telegram) await sendTelegramPhoto(to, image, photo.caption, organization?.telegramBotToken);
       else await sendWhatsAppMediaMessage(to, image, photo.caption, organization?.whatsappPhoneNumberId);
+      photosSent.push(photo.caption.split(" — ")[0]);
     } catch (err) {
       console.warn("[AI Dispatch] Failed to send a product photo:", err);
     }
@@ -350,7 +352,9 @@ export async function deliverAIReply(params: {
         conversationId: params.conversationId,
         direction: "OUTBOUND",
         sender: params.sender ?? "AI",
-        body: params.replyText,
+        // Photos that went out are noted in the saved message, so staff — and the AI's own memory of
+        // the chat — know exactly what the customer was shown.
+        body: photosSent.length > 0 ? `[Photo sent: ${photosSent.join("; ")}]\n${params.replyText}` : params.replyText,
         externalId: messageId,
         ...(failureReason
           ? { deliveryStatus: MessageDeliveryStatus.FAILED, deliveryStatusAt: new Date(), deliveryError: failureReason }

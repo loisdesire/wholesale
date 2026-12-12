@@ -147,7 +147,7 @@ describe("end-to-end: WhatsApp message -> AI draft -> confirm -> paid -> fulfill
                     id: "wamid.e2e-1",
                     timestamp: String(Math.floor(Date.now() / 1000)),
                     type: "text",
-                    text: { body: "2 black ankara two-piece sets, medium, how much?" },
+                    text: { body: "I want 2 black ankara two-piece sets, medium" },
                   },
                 ],
               },

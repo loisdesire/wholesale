@@ -1,3 +1,4 @@
+import { currencySymbol } from "@/lib/locale";
 import {
   ReturnKind,
   OrderStatus,
@@ -254,7 +255,7 @@ export async function decideReturn(params: {
         organizationId: params.organizationId,
         userIds: (await ownerUserIds(params.organizationId)).filter((id) => id !== params.actor.id),
         kind: "REFUND_DUE",
-        title: `Refund of ₦${(refundCents / 100).toLocaleString("en-NG")} to pay for ${ret.reference}`,
+        title: `Refund of ${currencySymbol()}${(refundCents / 100).toLocaleString("en")} to pay for ${ret.reference}`,
         href: `/orders/${ret.orderId}`,
         dedupeKey: `refund-due:${ret.id}`,
       });

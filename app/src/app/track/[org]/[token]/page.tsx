@@ -5,11 +5,21 @@ import { formatDateTime } from "@/lib/format";
 
 // Customer-facing and reached by a private link: never cache, never index.
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "Your order",
-  robots: { index: false, follow: false },
-  referrer: "no-referrer",
-};
+// The preview shown when the link is shared names the business and the order, nothing more.
+export async function generateMetadata({ params }: PageProps<"/track/[org]/[token]">): Promise<Metadata> {
+  const { org, token } = await params;
+  const view = await getTrackingView(org, token);
+  const title = view ? `Order ${view.reference} · ${view.businessName}` : "Your order";
+  const description = view ? `Follow your order from ${view.businessName}.` : "Follow your order.";
+  return {
+    title: { absolute: title },
+    description,
+    openGraph: { title, description, type: "website" },
+    twitter: { card: "summary_large_image", title, description },
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+  };
+}
 
 type Step = { label: string; done: boolean };
 

@@ -57,7 +57,7 @@ export async function createCustomer(params: {
   actorId?: string;
 }) {
   const key = phoneKeyOf(params.phone);
-  if (!key) throw new CustomerError("Enter a valid phone number, including the country code if it isn't Nigerian.");
+  if (!key) throw new CustomerError("Enter a valid phone number, including the country code if it isn't a local number.");
 
   const existing = await tenantDb(params.organizationId).customer.findUnique({
     where: { organizationId_phoneKey: { organizationId: params.organizationId, phoneKey: key } },

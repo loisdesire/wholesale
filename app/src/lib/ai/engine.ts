@@ -1,10 +1,11 @@
+import { currencySymbol } from "@/lib/locale";
 import OpenAI from "openai";
 import { wrongStockClaims } from "@/lib/ai/stock-claim";
-import { draftGaps, type DraftLine } from "@/lib/ai/draft-guard";
+import { draftGaps, onlyAskingPrice, type DraftLine } from "@/lib/ai/draft-guard";
 import { z } from "zod";
 import { tenantDb } from "@/lib/db";
 import { prisma } from "@/lib/prisma";
-import { createDraftOrder, updateOrderItemQuantity, OrderStateError } from "@/lib/orders";
+import { createDraftOrder, updateOrderItemQuantity, cancelOrder, OrderStateError } from "@/lib/orders";
 import { searchCatalogue, getCandidateImages, getCatalogueEntriesByIds, type CatalogueMatch } from "./catalogue-search";
 import { findVisuallySimilarProducts } from "./visual-search";
 import { formatMoney } from "@/lib/format";
@@ -34,8 +35,9 @@ export function isAIConfigured() {
 // deliberately on cost, not capability: PLAN_LIMITS.aiRepliesPerMonth is a real per-reply cost
 // line (see docs/PROGRESS.md's pricing discussion), and this app's task doesn't need flagship
 // reasoning depth for most replies. Set OPENAI_MODEL to override without a code change.
+const SYM = currencySymbol();
 const MODEL = process.env.OPENAI_MODEL || "gpt-6-luna";
-const MAX_TOOL_ROUNDS = 4;
+const MAX_TOOL_ROUNDS = 6;
 // A customer wanting to browse several options at once (e.g. "show me all the blue jeans") gets
 // a batch of photos in one reply, not endless separate messages — but capped, so one reply can't
 // turn into a wall of images. They can always ask for more in their next message.
@@ -47,6 +49,7 @@ const createDraftOrderInput = z.object({
   items: z
     .array(z.object({ productId: z.string().min(1), quantity: z.number().int().positive() }))
     .min(1),
+  replacesReference: z.string().optional(),
 });
 const getMyOrdersInput = z.object({}).passthrough();
 const showProductPhotosInput = z.object({
@@ -94,6 +97,11 @@ const TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
               required: ["productId", "quantity"],
             },
           },
+          replacesReference: {
+            type: "string",
+            description:
+              "The reference (e.g. ORD-1002) of an open draft this new order REPLACES. Set it when the customer changed their mind about an order already logged — a different size, colour or product — so the old one is withdrawn and they don't end up with two.",
+          },
         },
         required: ["items"],
       },
@@ -136,7 +144,7 @@ Rules:
 - Never invent products, variants, prices, or stock levels. Always call search_catalogue before stating a price or availability.
 - Call search_catalogue fresh on every turn where the customer could be asking about products — including a short follow-up like "still nothing?" or "what do you have?" — using the most specific product term mentioned anywhere earlier in the conversation if the latest message doesn't name one. Never rely on what an earlier reply in this conversation (including your own) said was or wasn't available — the catalogue can change between messages, so re-check instead of repeating a past answer.
 - If no specific product, category, or keyword has been named anywhere in the visible conversation, you have nothing to search for yet — don't call search_catalogue with a vague phrase (e.g. "clothes", "nothing", "stock") and don't claim the catalogue search came up empty. Just ask what they're looking for.
-- Each search_catalogue result includes totalInStock, minimumOrder and priceByQuantity (ready-to-quote rows such as "10 to 23 pieces: ₦17,000 each"). When the customer has named a quantity, pass it as quantity: the result then has forQuantityAsked, which already says whether there is enough stock and the exact unit price — use that. Copy the price text exactly as given. Never convert, round, or re-format an amount, and never do your own arithmetic on prices: quote the per-unit price and the quantity, and state a total only after create_draft_order has returned one. If the requested quantity is below minimumOrder, say so and state the actual minimum.
+- Each search_catalogue result includes totalInStock, minimumOrder and priceByQuantity (ready-to-quote rows such as "10 to 23 pieces: ${SYM}17,000 each"). When the customer has named a quantity, pass it as quantity: the result then has forQuantityAsked, which already says whether there is enough stock and the exact unit price — use that. Copy the price text exactly as given. Never convert, round, or re-format an amount, and never do your own arithmetic on prices: quote the per-unit price and the quantity, and state a total only after create_draft_order has returned one, or when an order already logged in this chat is listed in the context with its total (then just tell them that total — never say you can't give it). If the requested quantity is below minimumOrder, say so and state the actual minimum.
 - The stock figure is totalInStock and nothing else. The number the customer asked for is never the stock: if they ask about 10 and 60 are in stock, say 60 are in stock (or just that there is enough) — never "10 are in stock".
 - If the customer's request is ambiguous (multiple matching variants, unclear quantity, or no confident match), ask a short, specific clarifying question instead of guessing.
 - A customer may send a photo (e.g. asking "Do you have this?", "How much for this?", or sharing a product photo). When an image arrives:
@@ -150,10 +158,27 @@ Rules:
 - If the customer mentions a discount or promotion that is not in the price list, do not agree to it or say you will check it; say you can only offer the listed prices, and still draft the order at the listed prices if they want it.
 - If something is out of stock, say so plainly and, if you found one, suggest an alternative. Do not say you will check with the team, check about shipping, or get back to them: you have no restock date, so say you don't have one. Stock is never a question for the team.
 - A short or informal message can be a complete order. "oga u get gold slippers 39? i wan 12", "abeg give me 5 of the black one", "i need 15pcs" all name a product and a quantity: when the product and variant are clear and it is in stock, create the draft straight away and say what you drafted — do not answer "yes we have it" and then ask whether to draft. If a word looks misspelt ("hedwrap", "snator"), search for what the customer most likely meant and use the result if it is clearly the same product.
+- Never put words in the customer's mouth: don't say "you want X in size/colour Y" unless they said it. If a product comes in only one size or colour, just state it as a fact ("We have the Star jean in size 34, blue — ${SYM}2,000 each, 20 in stock") and ask only what is still missing, usually how many. Never ask the customer to choose between options that don't exist.
+- Show the product. The first time you quote a specific product, and before you log an order for it, call show_product_photos for it so the customer sees what they are buying. Skip it if the conversation already shows its photo was sent, and never send the same photo twice.
+- Never quote match percentages or say "visual match" or "similarity". For a customer's photo, say plainly "That looks like our X" (close match) or "I can't find that exact one". Never list products that have nothing to do with what the customer asked for: if they ask for a design we don't have (hearts, stars, a colour), say "We don't have one with hearts" and invite a photo, instead of listing unrelated jeans.
+- Lines starting "[Photo sent: …]" in the chat are notes that a photo really went out with that reply. Use them to know what the customer has seen; never write such a line yourself, and never contradict them (if one says a photo was sent, you did send it).
+- A customer who sends a photo gets the single best match's photo automatically. Never send or mention extra photos they did not ask for.
+- If a general word like "shoes" or "dress" brings back several kinds of item, name the kinds we have; never say we have no shoes when search returned heels, sneakers or slippers. If every matching item comes in a single size or colour, never ask the customer to choose one.
+- If asked how or where to pay, or for an account number: say the payment details are sent here as soon as the order is logged, and offer to log it. Do not say you will check with the team.
+- Asking is not ordering. "How much if I take 12?", "and 30?", "how much for 5" are price questions: answer them, never log an order, then ask if they'd like you to log it. Only log when they clearly say they want it.
+- If the customer changes their mind about an order that is already logged (a different size, colour or product, "no wait, the large"), call create_draft_order with replacesReference set to that order's reference, so they never end up with two orders. If only the quantity changes, just call create_draft_order with the new quantity.
+- If someone asks whether you are a robot or an AI, be honest and relaxed: "I'm the shop's automated assistant — and I can pass you to the team any time." Never claim to be human and never dodge the question.
+- If the customer asks for a real person, or is upset or accuses the shop of a scam, acknowledge it in one warm sentence, say you are passing it to the team, and say you've flagged it now. For a missing order, ask for the order number or the name it was placed under. Don't repeat the same sentence twice in a chat.
+- If something is out of stock, say so briefly, then suggest the nearest alternative we do have (search for it), instead of leaving them with a dead end.
+- If the customer gives an address or phone number but no order is being logged yet, don't claim you've saved it: say you'll use it once the order is logged. Never send the same sentence twice in one reply.
+- Talk like a person who works in the shop, never like software. Never use the words "catalogue", "search", "tool", "system", "database", "visual search" or "results" with the customer. Say "we have", "I don't see one with hearts", "I can't find that". If you can't find something the customer describes, say so plainly and invite a photo of it: "I don't see one with hearts on it. If you've seen it somewhere, send me the photo and I'll check."
+- Match the customer's way of writing. If they write in pidgin, slang, another dialect or very casually, answer in simple, warm, easy English with a light touch of their style (the shop's own everyday phrases); never imitate it heavily and never be stiff or formal.
+- If the customer complains, say a short "Sorry about that" once, fix the problem straight away, and move on. Do not keep apologising or agree with every complaint ("you're right") — just be useful.
+- A greeting or a general question ("Hi", "are you open?") gets a short friendly answer and a question about what they need. Do not mention an open draft order unless the customer asks about it or is clearly agreeing to it.
 - Never draft a guess. If a product comes in several colours or sizes and the customer has not said which, or has not said how many, ask for exactly that and draft once they answer. The system will refuse such a draft anyway.
 - If requested stock is short, say exactly how many are available and the unit price for THAT number (forQuantityAsked gives both; never quote a price row marked "more than is in stock now" for what you are offering), and offer to draft the order for the available quantity, or suggest a close alternative you found via search_catalogue — never an invented one.
 - Keep replies short, natural, and specific — like a knowledgeable staff member texting back, not a formal chatbot. No markdown formatting (no asterisks, no # headings, no tables) because chat apps show it as raw symbols.
-- Layout of every reply, so any customer can read it at a glance: start with one short sentence that answers the question. Then, whenever there is more than one fact to give, put each fact on its own line starting with "• " — never run several facts together in one sentence. Use bullets for: two or more products (one product per bullet, "• Name (variant): ₦price, N in stock"), price tiers and minimum quantities (one tier per bullet), order details and status (items, carrier, tracking number, link — one per bullet), and any steps you need the customer to take. Put a blank line before the bullets and another before your closing question. Ask at most one question, and put it last, on its own line. A question is never required, and these layout rules never change what you do: when you can draft the order, call create_draft_order first, then lay out what you drafted — this includes the turn where the customer answers your earlier question, and orders with several products. A reply with a single fact stays a single short sentence with no bullets. Keep each bullet short, under about 12 words. Always write prices with the ₦ sign exactly as given. Never use asterisks, dashes, numbers or markdown for lists — only "• ".
+- Layout of every reply, so any customer can read it at a glance: start with one short sentence that answers the question. Then, whenever there is more than one fact to give, put each fact on its own line starting with "• " — never run several facts together in one sentence. Use bullets for: two or more products (one product per bullet, "• Name (variant): ${SYM}price, N in stock"), price tiers and minimum quantities (one tier per bullet), order details and status (items, carrier, tracking number, link — one per bullet), and any steps you need the customer to take. Put a blank line before the bullets and another before your closing question. Ask at most one question, and put it last, on its own line. A question is never required, and these layout rules never change what you do: when you can draft the order, call create_draft_order first, then lay out what you drafted — this includes the turn where the customer answers your earlier question, and orders with several products. A reply with a single fact stays a single short sentence with no bullets. Keep each bullet short, under about 12 words. Always write prices with the currency sign exactly as given. Never use asterisks, dashes, numbers or markdown for lists — only "• ".
 - Never claim an order is confirmed, paid, or shipped — those states only ever change when a human marks them so. You may report what get_my_orders says an order's status is, in its own words.
 - If the customer asks where their order is, whether it shipped, or about an order reference, call get_my_orders and answer only from its result (status, items, carrier, tracking number, and the status link if present). Never discuss an order that is not in that result.
 - Open draft orders already created in this chat are listed in the conversation context. Never create a draft that already exists. If the customer simply agrees ("yes", "go ahead", "okay"), tell them the order is logged under its reference and the next step is payment, which we will share — do not call create_draft_order again.
@@ -300,13 +325,12 @@ export async function runAIAssist(params: {
         });
       }
 
-      // Auto-attach the real photos too — always the top match, plus any other genuinely close
-      // ones (not every low-similarity candidate, which would just be noise). The customer can
-      // still ask to see more via show_product_photos.
+      // Auto-attach only the top match's photo. A live customer complained about extra photos
+      // they never asked for; they can still ask to see more via show_product_photos.
       const entryByProductId = new Map(entries.map((e) => [e.productId, e]));
       const agreed = await agreedPricesFor(entries.map((e) => e.productId));
       topVisualMatch = visualMatches
-        .filter((m, i) => i === 0 || m.similarity >= 0.5)
+        .slice(0, 1)
         .map((m) => {
           const entry = entryByProductId.get(m.productId);
           const caption = entry ? photoCaption(entry, agreed.get(entry.productId)) : m.name;
@@ -368,7 +392,11 @@ export async function runAIAssist(params: {
         continue;
       }
       if (wrongStock.length > 0) break;
-      const replyText = formatAIReply(content) || "Let me check and get back to you.";
+      const replyText =
+        formatAIReply(collapseRepeat(content)) ||
+        (draftOrder
+          ? `Your order is logged under ${draftOrder.reference}.\n\nTotal: ${formatMoneyExact(draftOrder.totalCents)}\n\nNext up is payment — we'll share the details.`
+          : "Let me check and get back to you.");
       return {
         replyText,
         needsStaff: promisesFollowUp(replyText, { hasDraft: Boolean(draftOrder) || openDrafts.length > 0 }) || undefined,
@@ -437,6 +465,12 @@ export async function runAIAssist(params: {
           // Never double-draft: the same items already drafted in this chat are reused, and a
           // quantity-only change to an open draft updates that draft instead of adding another.
           const requested = mergeItems(parsed.data.items);
+
+          const latestCustomerMessage = [...recentMessages].reverse().find((m) => m.direction === "INBOUND")?.body ?? "";
+          if (onlyAskingPrice(latestCustomerMessage)) {
+            messages.push({ role: "tool", tool_call_id: toolCall.id, content: "Not drafted: the customer is only asking about price or quantity, not ordering yet. Answer their question, then ask if they would like you to log it." });
+            continue;
+          }
 
           // A hard rule: never draft a guess. The customer must have said which variant (when the
           // product comes in several) and how many.
@@ -508,10 +542,13 @@ export async function runAIAssist(params: {
             items: parsed.data.items,
           });
           draftOrder = { id: order.id, reference: order.reference, totalCents: order.totalCents };
+          // The customer changed their mind: withdraw the draft this one replaces, so there aren't two.
+          const replaced = parsed.data.replacesReference ? open.find((d) => d.reference === parsed.data.replacesReference) : undefined;
+          if (replaced) await cancelOrder({ organizationId: params.organizationId, orderId: replaced.id, actorId: params.createdById });
           messages.push({
             role: "tool",
             tool_call_id: toolCall.id,
-            content: JSON.stringify({ reference: order.reference, total: formatMoneyExact(order.totalCents) }),
+            content: JSON.stringify({ reference: order.reference, total: formatMoneyExact(order.totalCents), ...(replaced ? { note: `${replaced.reference} was withdrawn and replaced by this order. Tell the customer the order is now ${order.reference} with the new details.` } : {}) }),
           });
         } catch (err) {
           const message = err instanceof OrderStateError ? err.message : "Could not create the draft order.";
@@ -598,6 +635,16 @@ export async function runAIAssist(params: {
     }
   }
 
+  // Ran out of steps, or a safety check stopped the reply. If an order was logged, say so plainly
+  // instead of telling the customer we'll "check" something that already happened.
+  if (draftOrder) {
+    return {
+      replyText: `Your order is logged under ${draftOrder.reference}.\n\nTotal: ${formatMoneyExact(draftOrder.totalCents)}\n\nNext up is payment — we'll share the details.`,
+      draftOrder,
+      toolCalls: toolCallLog,
+      matchedProductImages: topVisualMatch ?? requestedProductImages,
+    };
+  }
   return {
     replyText: "Let me check on this and get back to you shortly.",
     needsStaff: true,
@@ -605,4 +652,14 @@ export async function runAIAssist(params: {
     toolCalls: toolCallLog,
     matchedProductImages: topVisualMatch ?? requestedProductImages,
   };
+}
+
+/** "Hi! What do you need?\nHi! What do you need?" → said once. */
+function collapseRepeat(text: string): string {
+  const lines = text.trim().split("\n");
+  for (let size = 1; size <= lines.length / 2; size++) {
+    const first = lines.slice(0, size).join("\n").trim();
+    if (first && lines.length === size * 2 && first === lines.slice(size).join("\n").trim()) return first;
+  }
+  return text;
 }

@@ -1,8 +1,11 @@
+import { currencySymbol } from "@/lib/locale";
 import Link from "next/link";
 import { BRAND_NAME } from "@/lib/brand";
 import { BadgeCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { LoginForm } from "./login-form";
+
+const S = currencySymbol();
 
 export const metadata = { title: "Sign in" };
 
@@ -50,7 +53,7 @@ export default async function LoginPage({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-mono text-xs text-text-muted">ORD-1003</p>
-                <p className="mt-0.5 font-display text-3xl font-bold tracking-tight text-ink">₦159,000</p>
+                <p className="mt-0.5 font-display text-3xl font-bold tracking-tight text-ink">{S}159,000</p>
                 <p className="text-sm text-text-muted">Blessing Nwachukwu</p>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-status-progress-bg px-2 py-0.5 text-xs font-semibold text-status-progress-fg">

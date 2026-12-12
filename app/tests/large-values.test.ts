@@ -58,7 +58,7 @@ describe("large money values and input limits", () => {
 
   it("refuses a total over ₦1 trillion and saves nothing", async () => {
     const before = await prisma.order.count({ where: { organizationId } });
-    await expect(draft([{ productId: generatorId, quantity: 100_000 }])).rejects.toThrow("more than ₦1 trillion");
+    await expect(draft([{ productId: generatorId, quantity: 100_000 }])).rejects.toThrow("more than 1 trillion");
     expect(await prisma.order.count({ where: { organizationId } })).toBe(before);
   });
 

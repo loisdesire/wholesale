@@ -1,3 +1,4 @@
+import { CURRENCY } from "@/lib/locale";
 import { Plan } from "@prisma/client";
 import { PaystackError } from "@/lib/payments";
 import { PLAN_LIMITS } from "@/lib/billing";
@@ -80,7 +81,7 @@ export async function findOrCreatePaystackPlan(plan: Plan): Promise<string> {
   const res = await fetch("https://api.paystack.co/plan", {
     method: "POST",
     headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ name, amount: PLAN_LIMITS[plan].monthlyFeeCents, interval: "monthly", currency: "NGN" }),
+    body: JSON.stringify({ name, amount: PLAN_LIMITS[plan].monthlyFeeCents, interval: "monthly", currency: CURRENCY }),
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => "");

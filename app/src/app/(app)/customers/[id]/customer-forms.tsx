@@ -1,4 +1,5 @@
 "use client";
+import { currencySymbol } from "@/lib/locale";
 
 
 import { useSubmitAction } from "@/lib/use-submit-action";
@@ -99,7 +100,7 @@ export function AgreedPriceForm({
           </option>
           {products.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.label} — list ₦{p.priceNaira.toLocaleString("en-NG")}
+              {p.label} — list {currencySymbol()}{p.priceNaira.toLocaleString("en")}
             </option>
           ))}
         </select>
@@ -109,8 +110,8 @@ export function AgreedPriceForm({
           min="1"
           step="any"
           required
-          placeholder="Agreed price ₦"
-          aria-label="Agreed price in naira"
+          placeholder={`Agreed price ${currencySymbol()}`}
+          aria-label="Agreed price"
           className={inputClass}
         />
       </div>

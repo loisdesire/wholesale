@@ -1,3 +1,4 @@
+import { CURRENCY } from "@/lib/locale";
 import { OrderStatus } from "@prisma/client";
 import { tenantDb } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
@@ -69,7 +70,7 @@ export function describeDrafts(drafts: DraftSummary[]): string | null {
   const lines = drafts.map(
     (d) => `${d.reference}: ${d.items.map((i) => `${i.quantity} × ${i.label}`).join(", ")} — total ${formatMoney(d.totalCents)}`
   );
-  return `Open draft orders already created in this chat (awaiting staff confirmation): ${lines.join(" | ")}. Do not create these again. If the customer is just agreeing to one of them, tell them it is logged under its reference and the next step is payment, which we will share. Do not say a staff member must confirm it.`;
+  return `Open draft orders already created in this chat (awaiting staff confirmation): ${lines.join(" | ")}. Do not create these again, and do not bring them up unless the customer asks about an order or is clearly agreeing to one. If the customer is just agreeing to one of them, tell them it is logged under its reference and the next step is payment, which we will share. Do not say a staff member must confirm it.`;
 }
 
 const STATUS_TEXT: Record<OrderStatus, string> = {
@@ -134,7 +135,7 @@ export async function getCustomerOrdersForAI(organizationId: string, customerId:
   return views;
 }
 
-const countOf = (n: number, unit: string) => `${n.toLocaleString("en-NG")} ${unit}${n === 1 ? "" : "s"}`;
+const countOf = (n: number, unit: string) => `${n.toLocaleString("en")} ${unit}${n === 1 ? "" : "s"}`;
 
 /** "1 to 9 pieces: ₦18,500 each" rows, so the model never has to work out which tier applies. */
 function priceRows(m: CatalogueMatch, agreedPriceCents?: number | null): string[] {
@@ -185,5 +186,5 @@ export function catalogueEntryForModel(m: CatalogueMatch, options: { quantity?: 
 /** Like formatMoney, but keeps kobo when there are any (₦1,250.50), so nothing is silently rounded. */
 export function formatMoneyExact(cents: number): string {
   const whole = cents % 100 === 0;
-  return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(cents / 100);
+  return new Intl.NumberFormat("en", { style: "currency", currency: CURRENCY, currencyDisplay: "narrowSymbol", minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(cents / 100);
 }
