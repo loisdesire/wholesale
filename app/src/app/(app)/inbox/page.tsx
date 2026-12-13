@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { auth } from "@/lib/auth";
 import { tenantDb } from "@/lib/db";
+import { channelLabel } from "@/lib/channels";
 import { formatRelativeTime } from "@/lib/format";
 import { customerMatch } from "@/lib/search";
 import { ConversationStatusBadge } from "@/components/status-badge";
@@ -179,13 +180,13 @@ export default async function InboxPage({
                       {c.messages[0]?.body ?? "No messages yet"}
                     </p>
                     <p className="mt-0.5 text-xs text-text-muted sm:hidden">
-                      {c.channel === "TELEGRAM" ? "Telegram" : "WhatsApp"} · {c.assignedTo?.name ?? "Unassigned"} · {formatRelativeTime(c.lastMessageAt)}
+                      {channelLabel(c.channel)} · {c.assignedTo?.name ?? "Unassigned"} · {formatRelativeTime(c.lastMessageAt)}
                     </p>
                   </div>
                   <div className="hidden shrink-0 flex-col items-end gap-1 text-xs text-text-muted sm:flex">
                     <span className="font-tabular">{formatRelativeTime(c.lastMessageAt)}</span>
                     <span className="flex items-center gap-1.5">
-                      <span className="rounded-md bg-paper px-1.5 py-0.5 text-[11px] font-medium">{c.channel === "TELEGRAM" ? "Telegram" : "WhatsApp"}</span>
+                      <span className="rounded-md bg-paper px-1.5 py-0.5 text-[11px] font-medium">{channelLabel(c.channel)}</span>
                       {c.assignedTo?.name ? (
                         <>
                           <Avatar name={c.assignedTo.name} size="xs" />

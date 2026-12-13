@@ -268,6 +268,19 @@ const CATEGORIES: Record<string, string[]> = {
  * kind of thing a shop might call it, so "I want shoes" finds heels, sneakers and slippers.
  */
 export async function searchCatalogue(organizationId: string, query: string, limit = 6): Promise<CatalogueMatch[]> {
+  // "What do you have?": everything in stock, not a search for a word.
+  if (/^(?:all|everything|anything|all items|stock)$/i.test(query.trim())) {
+    const products = await tenantDb(organizationId).product.findMany({
+      where: { organizationId, active: true },
+      select: { id: true },
+      orderBy: { name: "asc" },
+      take: CANDIDATE_POOL_LIMIT,
+    });
+    const entries = await getCatalogueEntriesByIds(organizationId, products.map((p) => p.id));
+    return entries.filter((e) => e.stock > 0).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 8);
+  }
+  // "all gowns" means gowns: "all" on its own matched unrelated items.
+  query = query.replace(/^\s*(?:all|any)\s+(?=\S)/i, "");
   const direct = await searchOnce(organizationId, query, limit);
   const words = query.trim().toLowerCase().split(/[\s,+/_'-]+/).filter(Boolean);
   const lookup = (w: string) => CATEGORIES[w] ?? CATEGORIES[w.replace(/(?<!s)s$/, "")] ?? CATEGORIES[w.replace(/es$/, "")];

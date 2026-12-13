@@ -13,6 +13,8 @@ export type InboundTelegramMessage = {
   timestamp: Date;
   body: string;
   media?: { fileId: string; mimeType: string };
+  /** What the customer swiped to reply to: a product photo's name, or the start of a message. */
+  replyTo?: string;
 };
 
 /**
@@ -32,6 +34,7 @@ export function parseTelegramUpdate(body: unknown): InboundTelegramMessage | nul
       voice?: { file_id: string; mime_type?: string; duration?: number };
       audio?: { file_id: string; mime_type?: string; duration?: number };
       photo?: { file_id: string; file_size?: number }[];
+      reply_to_message?: { text?: string; caption?: string };
     };
   };
 
@@ -72,7 +75,13 @@ export function parseTelegramUpdate(body: unknown): InboundTelegramMessage | nul
 
   if (!bodyText && !media) return null;
 
+  // Photo captions read "Name (variant) — price, N in stock": only the part naming the item is kept,
+  // so its price and stock can't be mistaken for something the customer typed.
+  const quoted = msg.reply_to_message?.caption?.split(" — ")[0] ?? msg.reply_to_message?.text;
+  const replyTo = quoted?.replace(/[\[\]\s]+/g, " ").trim().slice(0, 80) || undefined;
+
   return {
+    replyTo,
     externalId,
     from,
     chatId,

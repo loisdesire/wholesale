@@ -2,7 +2,7 @@ import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
 // "/opengraph-image" is the preview picture for the site's address: link crawlers aren't signed in.
-const PUBLIC_PREFIXES = ["/login", "/images", "/track", "/opengraph-image"];
+const PUBLIC_PREFIXES = ["/login", "/images", "/track", "/chat", "/opengraph-image"];
 
 export default auth((req) => {
   const isExactRoot = req.nextUrl.pathname === "/";
@@ -24,5 +24,5 @@ export const config = {
   // api/webhooks/* receives unauthenticated calls from third parties (Meta's
   // WhatsApp webhook) verified by its own signature check, not a session —
   // it must never go through session-based auth.
-  matcher: ["/((?!api/auth|api/webhooks|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!api/auth|api/webhooks|api/chat|_next/static|_next/image|favicon.ico).*)"],
 };

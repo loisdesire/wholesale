@@ -123,9 +123,12 @@ export async function findOrCreateCustomerByPhoneTx(
   // it through phoneKeyOf's Nigerian-local-number heuristic corrupts any id that happens to be 10
   // digits starting with 7/8/9 (e.g. "8825226318" -> wrongly becomes "2348825226318"), breaking
   // outbound sends with Telegram's "chat not found". Keep it as the verbatim digits instead.
-  const key = rawPhone.startsWith("tg_")
-    ? rawPhone.slice(3).replace(/\D/g, "") || null
-    : (phoneKeyOf(rawPhone) ?? (rawPhone.replace(/\D/g, "") || null));
+  const isWeb = rawPhone.startsWith("web_");
+  const key = isWeb
+    ? rawPhone.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) || null
+    : rawPhone.startsWith("tg_")
+      ? rawPhone.slice(3).replace(/\D/g, "") || null
+      : (phoneKeyOf(rawPhone) ?? (rawPhone.replace(/\D/g, "") || null));
   if (!key) throw new CustomerError("Message sender has no usable phone number.");
   const where = { organizationId_phoneKey: { organizationId, phoneKey: key } };
 
@@ -133,7 +136,7 @@ export async function findOrCreateCustomerByPhoneTx(
   if (existing) return resolveSurvivor(tx, existing); // a merged-away number files under the survivor
 
   await tx.customer.createMany({
-    data: [{ organizationId, phone: displayPhone(key), phoneKey: key, name: cleanText(name) }],
+    data: [{ organizationId, phone: isWeb ? key : displayPhone(key), phoneKey: key, name: cleanText(name) }],
     skipDuplicates: true,
   });
   return resolveSurvivor(tx, await tx.customer.findUniqueOrThrow({ where }));

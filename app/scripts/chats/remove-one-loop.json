@@ -1,0 +1,19 @@
+[
+  {
+    "id": "remove-one-loop",
+    "from": "A real test chat on 12 December 2026: unasked photos, then a loop when the customer asked to remove one item.",
+    "turns": [
+      "Hi",
+      "What do you have?",
+      "Hm. You dey list your stock. If you con get 100nko? Naso you go take write am?\n\nAnyways, show me your gowns",
+      "How much is star hean",
+      "I want 8",
+      "Add another 5",
+      "Add black jean 5",
+      "Wait o. Remove one of the previous jeans",
+      "Star",
+      "Comot the black one",
+      "How kuch?"
+    ]
+  }
+]

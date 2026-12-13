@@ -18,6 +18,8 @@ export type InboundChannelMessage = {
   body: string;
   channel?: ConversationChannel;
   media?: { mediaId?: string; fileId?: string; mimeType: string };
+  /** What the customer swiped to reply to, so "I'll take this" has something to point at. */
+  replyTo?: string;
 };
 
 /**
@@ -66,7 +68,7 @@ export async function ingestInboundMessage(
           conversationId: conversation.id,
           direction: "INBOUND",
           sender: "CUSTOMER",
-          body: message.body,
+          body: message.replyTo ? `[Replying to: ${message.replyTo}]\n${message.body}` : message.body,
           externalId: message.externalId,
           createdAt: message.timestamp,
         },
@@ -123,7 +125,9 @@ export async function sendStaffReply(params: {
   });
 
   let messageId: string;
-  if (conv?.channel === ConversationChannel.TELEGRAM) {
+  if (conv?.channel === ConversationChannel.WEB) {
+    messageId = `web_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  } else if (conv?.channel === ConversationChannel.TELEGRAM) {
     const res = await sendTelegramTextMessage(params.to, params.body, organization?.telegramBotToken);
     messageId = res.messageId;
   } else {
@@ -316,18 +320,26 @@ export async function deliverAIReply(params: {
   });
   if (!conversation) return { sent: false, failureReason: "Conversation not found." };
   const organization = await prisma.organization.findUnique({ where: { id: params.organizationId } });
+  const isWeb = conversation.channel === ConversationChannel.WEB;
   const telegram = conversation.channel === ConversationChannel.TELEGRAM;
   const to = conversation.customer.phone;
 
   // Each matched product's photo goes out as its own message (with its own name/price/stock
   // caption), oldest-shown-first, then the reply text follows. A photo that fails never stops the
-  // text, which is the part the customer needs.
+  // text, which is the part the customer needs. For Web chat, photos are stored on the saved
+  // message as attachments so the browser UI renders them inline.
   const photosSent: string[] = [];
+  const webPhotoAttachments: { data: Uint8Array<ArrayBuffer>; mimeType: string; sizeBytes: number }[] = [];
   for (const photo of params.photos ?? []) {
     try {
-      const image = { data: Buffer.from(photo.base64, "base64"), mimeType: photo.mimeType };
-      if (telegram) await sendTelegramPhoto(to, image, photo.caption, organization?.telegramBotToken);
-      else await sendWhatsAppMediaMessage(to, image, photo.caption, organization?.whatsappPhoneNumberId);
+      const data = Buffer.from(photo.base64, "base64");
+      if (isWeb) {
+        webPhotoAttachments.push({ data: new Uint8Array(data), mimeType: photo.mimeType, sizeBytes: data.byteLength });
+      } else if (telegram) {
+        await sendTelegramPhoto(to, { data, mimeType: photo.mimeType }, photo.caption, organization?.telegramBotToken);
+      } else {
+        await sendWhatsAppMediaMessage(to, { data, mimeType: photo.mimeType }, photo.caption, organization?.whatsappPhoneNumberId);
+      }
       photosSent.push(photo.caption.split(" — ")[0]);
     } catch (err) {
       console.warn("[AI Dispatch] Failed to send a product photo:", err);
@@ -337,13 +349,17 @@ export async function deliverAIReply(params: {
   let messageId: string | undefined;
   let failureReason: string | undefined;
   try {
-    const res = telegram
-      ? await sendTelegramTextMessage(to, params.replyText, organization?.telegramBotToken)
-      : await sendWhatsAppTextMessage(to, params.replyText, organization?.whatsappPhoneNumberId);
-    messageId = res.messageId;
+    if (isWeb) {
+      messageId = `web_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    } else {
+      const res = telegram
+        ? await sendTelegramTextMessage(to, params.replyText, organization?.telegramBotToken)
+        : await sendWhatsAppTextMessage(to, params.replyText, organization?.whatsappPhoneNumberId);
+      messageId = res.messageId;
+    }
   } catch (err) {
     console.warn("[AI Dispatch] Failed to send outbound AI reply:", err);
-    failureReason = describeSendFailure(err, telegram ? "TELEGRAM" : "WHATSAPP");
+    failureReason = describeSendFailure(err, isWeb ? "WEB" : telegram ? "TELEGRAM" : "WHATSAPP");
   }
 
   const saved = await transaction(params.organizationId, async (tx) => {
@@ -356,6 +372,7 @@ export async function deliverAIReply(params: {
         // the chat — know exactly what the customer was shown.
         body: photosSent.length > 0 ? `[Photo sent: ${photosSent.join("; ")}]\n${params.replyText}` : params.replyText,
         externalId: messageId,
+        ...(webPhotoAttachments.length > 0 ? { attachments: { create: webPhotoAttachments } } : {}),
         ...(failureReason
           ? { deliveryStatus: MessageDeliveryStatus.FAILED, deliveryStatusAt: new Date(), deliveryError: failureReason }
           : {}),

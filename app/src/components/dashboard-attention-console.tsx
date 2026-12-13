@@ -6,7 +6,7 @@ import { formatMoney, formatRelativeTime } from "@/lib/format";
 export type AttentionConversation = {
   id: string;
   status: ConversationStatus;
-  channel: "WHATSAPP" | "TELEGRAM";
+  channel: "WHATSAPP" | "TELEGRAM" | "WEB";
   lastMessageAt: Date | string;
   customer: { name: string | null; phone: string };
 };
@@ -30,7 +30,7 @@ export type AttentionReturn = {
   order: { reference: string; currency: string };
 };
 
-const CHANNEL_LABEL = { WHATSAPP: "WhatsApp", TELEGRAM: "Telegram" } as const;
+const CHANNEL_LABEL = { WHATSAPP: "WhatsApp", TELEGRAM: "Telegram", WEB: "Web chat" } as const;
 
 /** The work queue: everything waiting on a person, one tappable row each. */
 const PHONE_ROWS = 4;

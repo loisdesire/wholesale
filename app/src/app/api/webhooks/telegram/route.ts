@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (attachment && (message.media.mimeType.startsWith("audio/") || message.body.startsWith("[voice note"))) {
-      const transcript = await transcribeAudio(attachment.data, "voice.ogg", message.media.mimeType);
+      const transcript = await transcribeAudio(attachment.data, "voice.ogg", message.media.mimeType, organization.id);
       if (transcript) {
         message.body = transcript;
       }

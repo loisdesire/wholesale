@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { customerGaveQuantity, customerMentions, draftGaps } from "@/lib/ai/draft-guard";
+import { asksToAdd, asksToRemove, customerGaveQuantity, customerMentions, draftGaps } from "@/lib/ai/draft-guard";
+import { wrongFigures } from "@/lib/ai/figure-claim";
 import { looksLikeTypoOf } from "@/lib/ai/catalogue-search";
 
 const set = (colour: string, size: string) => ({ name: "Ankara Two-Piece Set", quantity: 0, attributes: { colour, size } });
@@ -71,5 +72,37 @@ describe("onlyAskingPrice", () => {
   it("reads slips like 'midum' as medium", async () => {
     const { customerMentions } = await import("@/lib/ai/draft-guard");
     expect(customerMentions("3 blak ankra 2 pece midum", "M")).toBe(true);
+  });
+});
+
+describe("quantities that were never given", () => {
+  it("does not read 'the one' or a stray 'again' as a quantity", () => {
+    expect(customerGaveQuantity("I replied to the one I wanted. Did I ask again? Nova blue", 1)).toBe(false);
+    expect(customerGaveQuantity("which one is that", 1)).toBe(false);
+    expect(customerGaveQuantity("[Replying to: Star jean (34 / blue)]\nI'll go for this", 34)).toBe(false);
+  });
+
+  it("still reads a real 'one' and whole quantity phrases", () => {
+    expect(customerGaveQuantity("give me one of the black", 1)).toBe(true);
+    expect(customerGaveQuantity("one", 1)).toBe(true);
+    expect(customerGaveQuantity("same again please", 7)).toBe(true);
+    expect(customerGaveQuantity("how much is the gown . one", 1)).toBe(true);
+  });
+});
+
+describe("adding to an order, and figures in a reply", () => {
+  it("tells adding apart from swapping", () => {
+    expect(asksToAdd("add 5 headwraps too")).toBe(true);
+    expect(asksToAdd("I want 3 bags too")).toBe(true);
+    expect(asksToAdd("that is too much, make it 5")).toBe(false);
+    expect(asksToAdd("add the gown instead")).toBe(false);
+    expect(asksToRemove("remove the bags")).toBe(true);
+    expect(asksToRemove("make the slippers 40")).toBe(false);
+  });
+
+  it("flags only prices and order numbers it was never given", () => {
+    const given = ["1 piece or more: ₦18,500 each", "Do 13k each and I take 5", "ORD-1011"];
+    expect(wrongFigures("₦18,500 each, not ₦13k. That is ORD-1011.", given)).toEqual([]);
+    expect(wrongFigures("That is ₦92,500 under ORD-2000.", given)).toEqual(["₦92,500", "ORD-2000"]);
   });
 });

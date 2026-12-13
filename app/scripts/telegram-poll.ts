@@ -81,7 +81,7 @@ async function main() {
               console.log(`   ✓ Downloaded ${attachment.data.byteLength} bytes.`);
               if (message.media.mimeType.startsWith("audio/") || message.body.startsWith("[voice note")) {
                 console.log("   🎙️ Transcribing voice note via Whisper...");
-                const transcript = await transcribeAudio(attachment.data, "voice.ogg", message.media.mimeType);
+                const transcript = await transcribeAudio(attachment.data, "voice.ogg", message.media.mimeType, org.id);
                 if (transcript) {
                   console.log(`   📝 Transcript: "${transcript}"`);
                   message.body = transcript;

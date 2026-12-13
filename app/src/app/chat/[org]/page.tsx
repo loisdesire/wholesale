@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import { getWebChatOrg } from "@/lib/web-chat";
+import { WebChatClient } from "./web-chat-client";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ org: string }>;
+}): Promise<Metadata> {
+  const { org: orgId } = await params;
+  const org = await getWebChatOrg(orgId);
+  const title = org ? `Chat with ${org.name}` : "Store Chat";
+  const description = org
+    ? `Browse stock, check wholesale prices, and place an order with ${org.name}.`
+    : "Order chat.";
+  return {
+    title: { absolute: title },
+    description,
+    openGraph: { title, description, type: "website" },
+    twitter: { card: "summary_large_image", title, description },
+    robots: { index: false, follow: false },
+  };
+}
+
+export default async function PublicWebChatPage({
+  params,
+}: {
+  params: Promise<{ org: string }>;
+}) {
+  const { org: orgId } = await params;
+  const org = await getWebChatOrg(orgId);
+
+  if (!org) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center gap-3 px-4 py-10">
+        <h1 className="page-title">We can’t find that store</h1>
+        <p className="text-sm text-text-muted">
+          The chat link may be incomplete. Ask the business to send it again.
+        </p>
+      </main>
+    );
+  }
+
+  return <WebChatClient orgId={org.slug ?? org.id} businessName={org.name} />;
+}

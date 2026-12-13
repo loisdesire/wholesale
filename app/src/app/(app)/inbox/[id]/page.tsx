@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import { tenantDb } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { ConversationStatusBadge, OrderStatusBadge } from "@/components/status-badge";
+import { channelLabel } from "@/lib/channels";
 import { isWhatsAppConfigured } from "@/lib/whatsapp";
 import { isTelegramConfigured } from "@/lib/telegram";
 import { isAIConfigured } from "@/lib/ai/engine";
@@ -51,9 +52,10 @@ export default async function ConversationDetailPage({ params }: { params: Promi
   });
   if (!conversation) notFound();
 
+  const isWeb = conversation.channel === "WEB";
   const isTelegram = conversation.channel === "TELEGRAM";
-  const channelName = isTelegram ? "Telegram" : "WhatsApp";
-  const channelReady = isTelegram ? isTelegramConfigured() : isWhatsAppConfigured();
+  const channelName = channelLabel(conversation.channel);
+  const channelReady = isWeb ? true : isTelegram ? isTelegramConfigured() : isWhatsAppConfigured();
   const aiReady = isAIConfigured();
   const members = await listOrganizationMembers(organizationId);
   const isOwner = session!.user.role === "OWNER";

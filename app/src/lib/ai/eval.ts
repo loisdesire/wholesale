@@ -549,7 +549,7 @@ export async function playConversations(
         await transaction(org, (tx) => tx.message.create({ data: { conversationId, direction: "INBOUND", sender: "CUSTOMER", body } }));
         try {
           const turn = await runAIAssist({ organizationId: org, conversationId, customerId, createdById: fixture.createdById });
-          await transaction(org, (tx) => tx.message.create({ data: { conversationId, direction: "OUTBOUND", sender: "AI", body: turn.replyText } }));
+          await transaction(org, (tx) => tx.message.create({ data: { conversationId, direction: "OUTBOUND", sender: "AI", body: turn.matchedProductImages?.length ? `[Photo sent: ${turn.matchedProductImages.map((p) => p.caption.split(" — ")[0]).join("; ")}]\n${turn.replyText}` : turn.replyText } }));
           const notes = [turn.draftOrder ? `ORDER ${turn.draftOrder.reference}` : "", (turn.matchedProductImages ?? []).length ? `${turn.matchedProductImages!.length} photo(s)` : "", turn.needsStaff ? "NEEDS STAFF" : "", ...turn.toolCalls.filter((t) => t.name === "search_catalogue").map((t) => `search: ${JSON.stringify(t.input)}`)].filter(Boolean).join(", ");
           onTurn?.(chat.id, "ai", turn.replyText, notes);
         } catch (err) {

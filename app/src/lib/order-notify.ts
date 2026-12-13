@@ -109,13 +109,13 @@ export async function sendPaymentRequest(params: { organizationId: string; order
     return { sent: false, reason };
   };
 
-  let channel: "WHATSAPP" | "TELEGRAM" = "WHATSAPP";
+  let channel: "WHATSAPP" | "TELEGRAM" | "WEB" = "WHATSAPP";
   try {
     const chat = order.conversationId
       ? await db.conversation.findUnique({ where: { id: order.conversationId }, select: { id: true, channel: true } })
       : await db.conversation.findFirst({ where: { customerId: order.customer.id }, orderBy: { lastMessageAt: "desc" }, select: { id: true, channel: true } });
     const conversationId = chat?.id;
-    channel = chat?.channel === "TELEGRAM" ? "TELEGRAM" : "WHATSAPP";
+    channel = chat?.channel ?? "WHATSAPP";
     if (!conversationId) return await giveUp("PAYMENT_REQUEST_SKIPPED", "There is no chat with this customer.");
 
     const instructions = (await prisma.organization.findUnique({ where: { id: organizationId }, select: { paymentInstructions: true } }))?.paymentInstructions?.trim();

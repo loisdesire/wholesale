@@ -9,8 +9,8 @@ import { notify, ownerUserIds } from "@/lib/notifications";
  */
 
 /** A send error in words a shop owner can act on. The raw error goes to the server log only. */
-export function describeSendFailure(err: unknown, channel: "WHATSAPP" | "TELEGRAM"): string {
-  const name = channel === "TELEGRAM" ? "Telegram" : "WhatsApp";
+export function describeSendFailure(err: unknown, channel: "WHATSAPP" | "TELEGRAM" | "WEB"): string {
+  const name = channel === "TELEGRAM" ? "Telegram" : channel === "WEB" ? "Web chat" : "WhatsApp";
   const raw = err instanceof Error ? err.message : String(err);
   if (/isn't configured|not configured/i.test(raw)) return `${name} isn't connected yet.`;
   if (/131047|24 hours|re-?engagement/i.test(raw)) {

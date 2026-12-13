@@ -68,13 +68,13 @@ export function sameProducts(a: Map<string, number>, b: Map<string, number>): bo
 export function describeDrafts(drafts: DraftSummary[]): string | null {
   if (drafts.length === 0) return null;
   const lines = drafts.map(
-    (d) => `${d.reference}: ${d.items.map((i) => `${i.quantity} × ${i.label}`).join(", ")} — total ${formatMoney(d.totalCents)}`
+    (d) => `${d.reference}: ${d.items.map((i) => `${i.quantity} × ${i.label} [productId ${i.productId}]`).join(", ")} — total ${formatMoney(d.totalCents)}`
   );
-  return `Open draft orders already created in this chat (awaiting staff confirmation): ${lines.join(" | ")}. Do not create these again, and do not bring them up unless the customer asks about an order or is clearly agreeing to one. If the customer is just agreeing to one of them, tell them it is logged under its reference and the next step is payment, which we will share. Do not say a staff member must confirm it.`;
+  return `Open draft orders already created in this chat: ${lines.join(" | ")}. Do not create these again, and do not bring them up unless the customer asks about an order or is clearly agreeing to one. If the customer is just agreeing to one of them, tell them it is logged under its reference and the next step is payment, which we will share.`;
 }
 
 const STATUS_TEXT: Record<OrderStatus, string> = {
-  DRAFT: "drafted, waiting for staff to confirm",
+  DRAFT: "logged, payment is the next step",
   CONFIRMED: "confirmed, waiting for payment",
   PAID: "paid, being prepared for shipping",
   PARTIALLY_FULFILLED: "partly shipped",

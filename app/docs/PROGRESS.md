@@ -1738,3 +1738,16 @@ Targets: serious mistakes none; moderate under 2%; minor under 5%.
 - **Link previews:** Open Graph tags and images for the landing page and order-tracking pages (needs `APP_URL` to be absolute once hosted).
 - **Full QA (2026-12-10):** 64/64 layout checks, 47/47 click-throughs, webhooks and hardening passing on a throwaway database.
 - **Still open before going live:** hosting + managed database, `APP_URL`, real WhatsApp/Paystack accounts, off-laptop backups, privacy notice/terms, real product name, successful payment-message delivery to a real phone not yet seen.
+
+## Done (2026-12-12)
+
+Fixes from real test chats on Telegram:
+
+- New `change_order` tool: add to, take from or remove a line on an open draft. The model gives the
+  new total; the code accepts it only if the customer said that total or the difference. This ends
+  the loop on "remove one".
+- Photos go out only when the customer asks to see something, never as stand-ins for an item we
+  don't have. "What do you have?" names kinds of things instead of listing the stock.
+- A reply with a price or order number the model was never given is sent back for correction.
+- Checks: 540 tests; eval (112 runs, one pass) serious 0, moderate 1, minor 1.
+- Not yet verified on a phone: voice-note product names, swipe-replies, payment message on confirm.

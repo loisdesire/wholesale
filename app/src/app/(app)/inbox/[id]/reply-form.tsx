@@ -1,10 +1,11 @@
 "use client";
 
+import { channelLabel } from "@/lib/channels";
 import { useSubmitAction } from "@/lib/use-submit-action";
 import { sendReplyAction } from "../actions";
 
 export function ReplyForm({ conversationId, channel = "WHATSAPP" }: { conversationId: string; channel?: string }) {
-  const channelName = channel === "TELEGRAM" ? "Telegram" : "WhatsApp";
+  const channelName = channelLabel(channel);
   // Clears the box only once a reply actually sends; a failed send keeps the text.
   const { state, pending, formProps } = useSubmitAction(
     sendReplyAction.bind(null, conversationId),

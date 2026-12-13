@@ -50,3 +50,37 @@ export async function updateCustomerMessagesAction(_prev: FormState, formData: F
   revalidatePath("/operations/settings");
   return { error: null, saved: true };
 }
+
+export async function updateChatSlugAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await auth();
+  if (!session) throw new Error("Not signed in.");
+  if (session.user.role !== "OWNER") return { error: "Only an owner can change this." };
+
+  const raw = String(formData.get("slug") ?? "").trim().toLowerCase();
+  if (!raw) {
+    await prisma.organization.update({
+      where: { id: session.user.organizationId },
+      data: { slug: null },
+    });
+    revalidatePath("/operations/settings");
+    return { error: null, saved: true };
+  }
+
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(raw) || raw.length < 2 || raw.length > 48) {
+    return { error: "Use 2–48 lowercase letters, numbers, and hyphens (e.g. adaeze)." };
+  }
+
+  const taken = await prisma.organization.findFirst({
+    where: { slug: raw, id: { not: session.user.organizationId } },
+    select: { id: true },
+  });
+  if (taken) return { error: "That chat URL is already taken by another business." };
+
+  await prisma.organization.update({
+    where: { id: session.user.organizationId },
+    data: { slug: raw },
+  });
+
+  revalidatePath("/operations/settings");
+  return { error: null, saved: true };
+}

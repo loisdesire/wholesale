@@ -19,8 +19,15 @@ const NUMBER_WORDS: Record<string, number> = {
   eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, fifty: 50, hundred: 100, dozen: 12,
 };
 
-/** Words that give a quantity without a number: "a dozen", "all of them", "same again". */
-const QUANTITY_WORDS = /\b(?:dozen|pair|pairs|carton|cartons|bundle|bundles|bale|bales|pack|packs|box|boxes|everything|rest|remaining|same|again|repeat|a piece|a set|a pair)\b/;
+/**
+ * Phrases that give a quantity without a number: "a dozen", "take everything", "same again". Whole
+ * phrases only: a stray "again" or "same" must not switch the quantity check off.
+ */
+const QUANTITY_WORDS = /\b(?:(?:a|one|half) (?:dozen|pair|carton|bundle|bale|pack|box|set|piece)|(?:take|want|need|give me|send me) (?:everything|all|the rest|the remaining|a dozen)|same again|same as (?:before|last)|repeat (?:my|the|that)(?: last)? order)\b/;
+
+/** "one" is a number in "give me one", but not in "the one I wanted" or "which one". */
+const BEFORE_ONE = new Set(["want", "need", "take", "me", "get", "send", "buy", "just", "only", "wan", "have", "order", "add", "grab", "remove", "drop", "minus", "comot", "reduce", "off", "out"]);
+const AFTER_ONE = new Set(["piece", "pieces", "pc", "pcs", "pair", "only", "each", "dozen", "carton", "pack", "set"]);
 
 function words(text: string): string[] {
   return text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
@@ -58,12 +65,16 @@ function withinOneEdit(a: string, b: string): boolean {
 
 /** True when the customer gave this quantity (as a number, a number word or a unit like "dozen"). */
 export function customerGaveQuantity(customerText: string, quantity: number): boolean {
-  const lower = customerText.toLowerCase();
+  // A quoted message is ours, not the customer's: its figures (size 34) are no quantity.
+  const lower = customerText.toLowerCase().replace(/\[replying to:[^\]]*\]/g, " ");
   const tokens = words(lower);
+  // "one" sent on its own, usually answering "how many?". Messages are joined with " . ".
+  if (quantity === 1 && lower.split(" . ").some((m) => /^\s*(?:just |only )?one(?: please| pls| o)?[.!]?\s*$/.test(m))) return true;
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
     if (/^\d+$/.test(token) && Number(token) === quantity) return true;
-    const num = NUMBER_WORDS[token];
+    const isOne = token !== "one" || tokens.length === 1 || BEFORE_ONE.has(tokens[i - 1]) || AFTER_ONE.has(tokens[i + 1]);
+    const num = isOne ? NUMBER_WORDS[token] : undefined;
     if (num === quantity) return true;
     // "two dozen" = 24
     const next = tokens[i + 1];
@@ -131,4 +142,27 @@ export function onlyAskingPrice(latestCustomerMessage: string): boolean {
   const asking = /\b(?:if i (?:take|buy|get|order|want)|what if|how much|what.?s the price|price for|wetin be the price)\b/.test(text);
   const buying = /(?<!if )\b(?:i(?:'ll| will| go)? (?:take|buy|get)|give me|send me|i want|i need|i wan|go ahead|let.?s do|place (?:the|an|my) order|put me down)\b/.test(text);
   return asking && !buying;
+}
+
+const unquoted = (message: string) => message.toLowerCase().replace(/\[replying to:[^\]]*\]/g, " ");
+
+/** "add 5 headwraps too": they want it on top of what they already ordered, not instead of it. */
+export function asksToAdd(latestCustomerMessage: string): boolean {
+  const text = unquoted(latestCustomerMessage);
+  return /\b(?:add|also|plus|as well|include)\b|\btoo\b(?=\s*[.!?]*\s*$)/.test(text) && !/\binstead\b/.test(text);
+}
+
+/** Plainly taking something off, so the new number can't be higher than the old one. */
+export function asksToTakeOff(latestCustomerMessage: string): boolean {
+  return /\b(?:remove|drop|minus|comot|reduce|take (?:off|out))\b/.test(unquoted(latestCustomerMessage));
+}
+
+/** Words that mean something on the order should go, so a changed order may drop it. */
+export function asksToRemove(latestCustomerMessage: string): boolean {
+  return /\b(?:remove|minus|comot|take (?:off|out)|cancel|drop|instead|only|just|no|without|don.?t|scrap|swap|forget)\b/.test(unquoted(latestCustomerMessage));
+}
+
+/** "change the slippers to 40", "make it 8": the number is the new total, never extra. */
+export function asksToChange(latestCustomerMessage: string): boolean {
+  return /\b(?:change|update|reduce|increase)\b[^.?!\n]*\bto\b|\bmake (?:it|that|the [a-z ]{1,30}?) \d/.test(unquoted(latestCustomerMessage)) && !asksToAdd(latestCustomerMessage);
 }

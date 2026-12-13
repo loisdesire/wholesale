@@ -233,6 +233,86 @@ describe("AI order context: prices as text, no duplicate drafts, order lookups",
       expect(JSON.parse(toolResult("e2")).note).toMatch(/updated/i);
     });
 
+    it("adds to the open order without doubling what is already on it, however the model asks", async () => {
+      const calls = [
+        { items: [{ productId: headwrapId, quantity: 5 }], addTo: true },
+        { items: [{ productId: gownId, quantity: 4 }, { productId: headwrapId, quantity: 5 }] },
+        { items: [{ productId: headwrapId, quantity: 5 }], replaces: true },
+      ];
+      for (const [i, call] of calls.entries()) {
+        const c = await chat(`Adds More ${i}`, "I need 4 lace gowns");
+        mockCreate.mockReset();
+        mockCreate.mockResolvedValueOnce(draftCall("a1", gownId, 4)).mockResolvedValueOnce(textMessage("Logged."));
+        const first = await run(c);
+        await prisma.message.create({ data: { conversationId: c.conversationId, direction: "INBOUND", sender: "CUSTOMER", body: "add 5 headwraps too" } });
+        const reference = first.draftOrder!.reference;
+        const input = { items: call.items, ...(call.addTo ? { addToReference: reference } : {}), ...(call.replaces ? { replacesReference: reference } : {}) };
+        mockCreate.mockResolvedValueOnce(toolCallMessage([{ id: "a2", name: "create_draft_order", input }])).mockResolvedValueOnce(textMessage("Added."));
+        await run(c);
+
+        const orders = await prisma.order.findMany({ where: { conversationId: c.conversationId }, include: { items: true } });
+        expect(orders).toHaveLength(1);
+        expect(Object.fromEntries(orders[0].items.map((x) => [x.productId, x.quantity]))).toEqual({ [gownId]: 4, [headwrapId]: 5 });
+        expect(orders[0].totalCents).toBe(4 * 4250000 + 5 * 350000);
+      }
+    });
+
+    it("changes one line of a two-item order and keeps the rest and the reference", async () => {
+      const c = await chat("Changes A Line", "I need 4 lace gowns and 5 headwraps");
+      const both = { items: [{ productId: gownId, quantity: 4 }, { productId: headwrapId, quantity: 5 }] };
+      mockCreate.mockResolvedValueOnce(toolCallMessage([{ id: "c1", name: "create_draft_order", input: both }])).mockResolvedValueOnce(textMessage("Logged."));
+      const first = await run(c);
+      await prisma.message.create({ data: { conversationId: c.conversationId, direction: "INBOUND", sender: "CUSTOMER", body: "change the headwraps to 8" } });
+      // The model sometimes sends a change as an addition: it must still not add.
+      const input = { items: [{ productId: headwrapId, quantity: 8 }], addToReference: first.draftOrder!.reference };
+      mockCreate.mockResolvedValueOnce(toolCallMessage([{ id: "c2", name: "create_draft_order", input }])).mockResolvedValueOnce(textMessage("Changed."));
+      const second = await run(c);
+
+      expect(second.draftOrder?.reference).toBe(first.draftOrder?.reference);
+      const orders = await prisma.order.findMany({ where: { conversationId: c.conversationId }, include: { items: true } });
+      expect(orders).toHaveLength(1);
+      expect(orders[0].totalCents).toBe(4 * 4250000 + 8 * 350000);
+    });
+
+    it("takes one off, adds, and removes a line when the customer only says how many to change", async () => {
+      const c = await chat("Takes Off", "I need 13 headwraps and 4 lace gowns");
+      const both = { items: [{ productId: headwrapId, quantity: 13 }, { productId: gownId, quantity: 4 }] };
+      mockCreate.mockResolvedValueOnce(toolCallMessage([{ id: "r0", name: "create_draft_order", input: both }])).mockResolvedValueOnce(textMessage("Logged."));
+      const reference = (await run(c)).draftOrder!.reference;
+      const quantities = async () => {
+        const [order] = await prisma.order.findMany({ where: { conversationId: c.conversationId }, include: { items: true } });
+        return Object.fromEntries(order.items.map((x) => [x.productId, x.quantity]));
+      };
+      const say = async (body: string, id: string, productId: string, newQuantity: number) => {
+        await prisma.message.create({ data: { conversationId: c.conversationId, direction: "INBOUND", sender: "CUSTOMER", body } });
+        mockCreate.mockReset();
+        mockCreate.mockResolvedValueOnce(toolCallMessage([{ id, name: "change_order", input: { reference, productId, newQuantity } }])).mockResolvedValueOnce(textMessage("Done."));
+        await run(c);
+      };
+
+      await say("remove one of the headwraps", "r1", headwrapId, 12);
+      expect(await quantities()).toEqual({ [headwrapId]: 12, [gownId]: 4 });
+      // A number they never gave is still refused.
+      await say("ehen", "r2", headwrapId, 40);
+      expect(toolResult("r2")).toContain("Not changed");
+      // "add 5" sent as if 5 were the total is refused too.
+      await say("add 5 more headwraps", "r3", headwrapId, 5);
+      expect(toolResult("r3")).toContain("new TOTAL");
+      await say("add 5 more headwraps", "r4", headwrapId, 17);
+      expect(await quantities()).toEqual({ [headwrapId]: 17, [gownId]: 4 });
+      await say("comot the gowns", "r5", gownId, 0);
+      expect(await quantities()).toEqual({ [headwrapId]: 17 });
+    });
+
+    it("makes the model correct an invented price before anything is sent", async () => {
+      const c = await chat("Price Echo", "how much is the headwrap");
+      mockCreate
+        .mockResolvedValueOnce(toolCallMessage([{ id: "p1", name: "search_catalogue", input: { query: "ankara headwrap" } }]))
+        .mockResolvedValueOnce(textMessage("It is ₦35,000."))
+        .mockResolvedValueOnce(textMessage("It is ₦3,500."));
+      expect((await run(c)).replyText).toBe("It is ₦3,500.");
+    });
+
     it("makes the model correct a made-up stock figure before anything is sent", async () => {
       const c = await chat("Stock Echo", "I need 5 headwraps");
       mockCreate

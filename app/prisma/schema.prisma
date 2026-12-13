@@ -27,6 +27,7 @@ enum UserRole {
 enum ConversationChannel {
   WHATSAPP
   TELEGRAM
+  WEB
 }
 
 enum ConversationStatus {
@@ -111,6 +112,7 @@ enum StockMovementReason {
 model Organization {
   id                    String   @id @default(cuid())
   name                  String
+  slug                  String?  @unique
   // Last order number issued (ORD-<n>). Incremented atomically when a draft is
   // created, so concurrent drafts can never be given the same reference.
   orderSeq              Int      @default(1000)
