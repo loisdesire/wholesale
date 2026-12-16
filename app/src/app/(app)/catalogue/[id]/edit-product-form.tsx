@@ -23,8 +23,9 @@ export function EditProductForm({
   return (
     <ProductForm
       action={updateProductAction.bind(null, productId)}
-      submitLabel="Save changes"
+      submitLabel="Save product"
       defaultValues={defaultValues}
+      duplicateHref={`/catalogue/new?from=${productId}`}
     />
   );
 }

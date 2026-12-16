@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { ConversationStatus, OrderStatus, ReturnStatus } from "@prisma/client";
-import { CheckCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CornerUpLeft, MessageCircle, ShoppingBag } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { formatMoney, formatRelativeTime } from "@/lib/format";
 
@@ -34,8 +34,6 @@ export type AttentionReturn = {
   order: { reference: string; currency: string };
 };
 
-const CHANNEL_LABEL = { WHATSAPP: "WhatsApp", TELEGRAM: "Telegram", WEB: "Web chat" } as const;
-
 type TabKey = "all" | "chats" | "orders" | "returns";
 
 export function DashboardAttentionConsole({
@@ -50,135 +48,119 @@ export function DashboardAttentionConsole({
   const [tab, setTab] = useState<TabKey>("all");
   const total = conversations.length + orders.length + returns.length;
 
-  if (total === 0) {
-    return (
-      <section className="card flex items-center gap-3.5 p-5">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-status-success-bg text-status-success-fg">
-          <CheckCheck size={18} />
-        </span>
-        <div>
-          <p className="font-display text-base font-semibold text-ink">All caught up</p>
-          <p className="text-xs text-text-muted">No chats, orders, or returns waiting on your team.</p>
-        </div>
-      </section>
-    );
-  }
-
   const chatRows = conversations.map((c) => ({
     key: `c-${c.id}`,
     kind: "chats" as const,
     href: `/inbox/${c.id}`,
     name: c.customer.name ?? c.customer.phone,
-    badge: CHANNEL_LABEL[c.channel],
-    subtitle: "Waiting on a staff reply",
-    pill: "Reply due",
-    pillTone: "bg-accent-soft text-accent",
-    meta: formatRelativeTime(typeof c.lastMessageAt === "string" ? new Date(c.lastMessageAt) : c.lastMessageAt),
+    typeLabel: "Chat",
+    statusClass: "Waiting",
+    statusLabel: "Waiting for a reply",
+    time: formatRelativeTime(typeof c.lastMessageAt === "string" ? new Date(c.lastMessageAt) : c.lastMessageAt),
+    actionLabel: "Reply",
   }));
 
-  const orderRows = orders.map((o) => ({
-    key: `o-${o.id}`,
-    kind: "orders" as const,
-    href: `/orders/${o.id}`,
-    name: o.customer.name ?? o.customer.phone,
-    badge: o.reference,
-    subtitle: o.status === "DRAFT" ? "Draft order ready to confirm" : "Confirmed — awaiting payment",
-    pill: o.status === "DRAFT" ? "Confirm" : "Verify pay",
-    pillTone: o.status === "DRAFT" ? "bg-accent-soft text-accent" : "bg-status-progress-bg text-status-progress-fg",
-    meta: formatMoney(o.totalCents, o.currency),
-  }));
+  const orderRows = orders.map((o) => {
+    const isDraft = o.status === "DRAFT";
+    const isUnpaid = o.status === "CONFIRMED";
+    return {
+      key: `o-${o.id}`,
+      kind: "orders" as const,
+      href: `/orders/${o.id}`,
+      name: o.customer.name ?? o.customer.phone,
+      typeLabel: "Order",
+      statusClass: isDraft ? "Neutral" : isUnpaid ? "Payment" : "Waiting",
+      statusLabel: isDraft ? "Draft order" : isUnpaid ? "Payment pending" : "Ready to ship",
+      time: formatMoney(o.totalCents, o.currency),
+      actionLabel: isDraft ? "Confirm order" : isUnpaid ? "Send reminder" : "Ship order",
+    };
+  });
 
   const returnRows = returns.map((r) => ({
     key: `r-${r.id}`,
     kind: "returns" as const,
     href: `/orders/${r.orderId}`,
     name: r.customer.name ?? r.customer.phone,
-    badge: r.reference,
-    subtitle: r.status === "REQUESTED" ? "Return requested — needs review" : "Return open",
-    pill: "Review",
-    pillTone: "bg-status-attention-bg text-status-attention-fg",
-    meta: formatMoney(r.refundCents, r.order.currency),
+    typeLabel: "Return",
+    statusClass: "Return",
+    statusLabel: r.status === "REQUESTED" ? "Return requested" : "Return approved",
+    time: formatMoney(r.refundCents, r.order.currency),
+    actionLabel: "Review return",
   }));
 
   const allRows = [...chatRows, ...orderRows, ...returnRows];
-  const visibleRows = (
-    tab === "chats" ? chatRows : tab === "orders" ? orderRows : tab === "returns" ? returnRows : allRows
-  ).slice(0, 3);
+  const visibleRows =
+    tab === "chats" ? chatRows : tab === "orders" ? orderRows : tab === "returns" ? returnRows : allRows;
 
   const tabs: { key: TabKey; label: string; count: number }[] = [
     { key: "all", label: "All", count: total },
     { key: "chats", label: "Chats", count: conversations.length },
     { key: "orders", label: "Orders", count: orders.length },
-    ...(returns.length > 0 ? [{ key: "returns" as const, label: "Returns", count: returns.length }] : []),
+    { key: "returns", label: "Returns", count: returns.length },
   ];
 
   return (
-    <section className="card overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-        <h2 className="section-title">Needs Attention</h2>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {tabs.map((t) => {
-            const active = tab === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setTab(t.key)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  active
-                    ? "bg-accent text-white"
-                    : "border border-line bg-paper text-text-muted hover:text-ink"
-                }`}
-              >
-                {t.label} {t.count}
-              </button>
-            );
-          })}
-          {total > 3 && (
-            <Link
-              href="/operations#attention"
-              className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-accent transition-colors hover:border-accent/40 hover:bg-accent-soft"
-            >
-              View all
-            </Link>
-          )}
-        </div>
+    <section className="card queue">
+      <div className="between">
+        <h2>
+          Needs attention <em>{total}</em>
+        </h2>
+        <Link href="/operations#attention" className="link">
+          View all <ArrowRight size={15} />
+        </Link>
+      </div>
+
+      <div className="tabs">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            className={tab === t.key ? "chosen" : ""}
+            onClick={() => setTab(t.key)}
+          >
+            {t.label} <span>{t.count}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="row labels">
+        <span>Customer</span>
+        <span>Type</span>
+        <span>Status</span>
+        <span>Received</span>
+        <span>Action</span>
       </div>
 
       {visibleRows.length === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-text-muted">Nothing waiting in this tab.</p>
+        <p className="empty">Nothing pending here.</p>
       ) : (
-        <div className="divide-y divide-line">
-          {visibleRows.map((row) => (
-            <Link
-              key={row.key}
-              href={row.href}
-              className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-paper/60"
-            >
-              <div className="flex min-w-0 items-center gap-3.5">
-                <Avatar name={row.name} />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate font-medium text-ink">{row.name}</span>
-                    <span className="shrink-0 rounded-md bg-paper px-2 py-0.5 text-[11px] font-medium text-text-muted">
-                      {row.badge}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 truncate text-xs text-text-muted">{row.subtitle}</p>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-3">
-                <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${row.pillTone}`}>
-                  {row.pill}
-                </span>
-                <span className="hidden min-w-[3.5rem] text-right font-tabular text-xs text-text-muted sm:inline">
-                  {row.meta}
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
+        visibleRows.map((t) => (
+          <Link className="row" key={t.key} href={t.href}>
+            <span className="person">
+              <Avatar name={t.name} />
+              <strong>{t.name}</strong>
+            </span>
+            <span className="type">
+              {t.kind === "chats" ? (
+                <MessageCircle />
+              ) : t.kind === "orders" ? (
+                <ShoppingBag />
+              ) : (
+                <CornerUpLeft />
+              )}
+              {t.typeLabel}
+            </span>
+            <span className={"status " + t.statusClass}>
+              <i />
+              {t.statusLabel}
+            </span>
+            <span className="time">{t.time}</span>
+            <span className="action">
+              {t.actionLabel}
+              <ArrowUpRight size={14} />
+            </span>
+          </Link>
+        ))
       )}
     </section>
   );

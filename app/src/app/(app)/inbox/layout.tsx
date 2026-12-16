@@ -1,13 +1,16 @@
+import "./inbox.css";
 import { auth } from "@/lib/auth";
 import { tenantDb } from "@/lib/db";
+import { InboxMailShell } from "./inbox-mail-shell";
 import { InboxSidebar, type InboxSidebarItem } from "./inbox-sidebar";
+import { NewChatDrawer, type NewChatCustomerItem } from "./new-chat-drawer";
 
 export default async function InboxLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   const organizationId = session!.user.organizationId;
   const db = tenantDb(organizationId);
 
-  const [conversations, openCount, totalCount] = await Promise.all([
+  const [conversations, needReplyCount, totalCount, customers] = await Promise.all([
     db.conversation.findMany({
       where: { organizationId },
       include: {
@@ -26,8 +29,25 @@ export default async function InboxLayout({ children }: { children: React.ReactN
       orderBy: { lastMessageAt: "desc" },
       take: 60,
     }),
-    db.conversation.count({ where: { organizationId, status: { not: "RESOLVED" } } }),
+    db.conversation.count({
+      where: { organizationId, status: { in: ["NEW", "AWAITING_STAFF"] } },
+    }),
     db.conversation.count({ where: { organizationId } }),
+    db.customer.findMany({
+      where: { organizationId, mergedIntoId: null },
+      orderBy: { name: "asc" },
+      take: 60,
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        conversations: {
+          orderBy: { lastMessageAt: "desc" },
+          take: 1,
+          select: { id: true },
+        },
+      },
+    }),
   ]);
 
   if (totalCount === 0) {
@@ -41,6 +61,7 @@ export default async function InboxLayout({ children }: { children: React.ReactN
     channel: c.channel,
     status: c.status,
     aiPaused: c.aiPaused,
+    assignedToId: c.assignedToId,
     lastMessageAt: c.lastMessageAt.toISOString(),
     lastMessageSender: c.messages[0]?.sender ?? null,
     lastMessageBody: c.messages[0]?.body ?? null,
@@ -48,10 +69,28 @@ export default async function InboxLayout({ children }: { children: React.ReactN
     orderRefs: c.orders.map((o) => o.reference),
   }));
 
+  const drawerCustomers: NewChatCustomerItem[] = customers.map((c) => ({
+    id: c.id,
+    name: c.name ?? "Unnamed",
+    phone: c.phone,
+    conversationId: c.conversations[0]?.id ?? null,
+  }));
+
   return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[540px] overflow-hidden rounded-2xl border border-line bg-surface shadow-card md:h-[calc(100dvh-4.5rem)]">
-      <InboxSidebar conversations={sidebarItems} openCount={openCount} />
-      {children}
-    </div>
+    <>
+      <div className="heading between">
+        <div>
+          <h1>Inbox</h1>
+          <p>{needReplyCount} {needReplyCount === 1 ? "conversation needs" : "conversations need"} a reply</p>
+        </div>
+        <div className="tools">
+          <NewChatDrawer customers={drawerCustomers} />
+        </div>
+      </div>
+      <InboxMailShell>
+        <InboxSidebar conversations={sidebarItems} currentUserId={session!.user.id} />
+        {children}
+      </InboxMailShell>
+    </>
   );
 }

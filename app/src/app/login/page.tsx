@@ -28,9 +28,9 @@ export default async function LoginPage({
         </div>
 
         <div className="accessCopy">
-          <h1>Sign in</h1>
+          <h1>Welcome back</h1>
           <p>
-            Pick up open WhatsApp threads, orders, and payments with your team.
+            Sign in to manage your orders and conversations.
           </p>
           <LoginForm callbackUrl={callbackUrl} />
         </div>

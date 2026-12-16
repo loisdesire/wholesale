@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { listNotifications } from "@/lib/notifications";
+import "@/components/dispatch/preferences/preferences.css";
 import { NotificationsView, type SerializedNotification } from "./notifications-view";
 
 export const metadata = { title: "Notifications" };
@@ -21,11 +22,9 @@ export default async function NotificationsPage() {
   }));
 
   return (
-    <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="page-title">Notifications</h1>
-      </header>
-      <NotificationsView initialNotifications={initialNotifications} />
-    </div>
+    <NotificationsView
+      initialNotifications={initialNotifications}
+      isOwner={session!.user.role === "OWNER"}
+    />
   );
 }

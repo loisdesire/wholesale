@@ -1,10 +1,11 @@
-type Tone = "neutral" | "progress" | "success" | "attention";
+type Tone = "neutral" | "progress" | "success" | "attention" | "return";
 
 const TONE_CLASSES: Record<Tone, string> = {
-  neutral: "text-status-neutral-fg bg-status-neutral-bg",
-  progress: "text-status-progress-fg bg-status-progress-bg",
-  success: "text-status-success-fg bg-status-success-bg",
-  attention: "text-status-attention-fg bg-status-attention-bg",
+  neutral: "Neutral bg-[#eaecf1] text-[#485064]",
+  progress: "Waiting bg-[#eef1ff] text-[#3656d9]",
+  success: "bg-[#e3f7ed] text-[#068151]",
+  attention: "Payment bg-[#fff3df] text-[#ab6206]",
+  return: "Return bg-[#faedff] text-[#9445bb]",
 };
 
 const CONVERSATION_STATUS: Record<string, { label: string; tone: Tone }> = {
@@ -27,7 +28,7 @@ const RETURN_STATUS: Record<string, { label: string; tone: Tone }> = {
   REQUESTED: { label: "Awaiting decision", tone: "attention" },
   APPROVED: { label: "Approved", tone: "progress" },
   REJECTED: { label: "Rejected", tone: "neutral" },
-  RECEIVED: { label: "Goods received", tone: "success" },
+  RECEIVED: { label: "Goods received", tone: "return" },
 };
 
 const REFUND_STATUS: Record<string, { label: string; tone: Tone }> = {
@@ -57,9 +58,9 @@ export function SeverityBadge({ severity }: { severity: string }) {
 function Badge({ label, tone }: { label: string; tone: Tone }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${TONE_CLASSES[tone]}`}
+      className={`status inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-[9px] py-[5px] text-[12px] font-[550] ${TONE_CLASSES[tone]}`}
     >
-      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />
+      <i aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
       {label}
     </span>
   );

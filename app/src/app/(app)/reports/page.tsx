@@ -1,7 +1,7 @@
-import Link from "next/link";
-import { Download } from "lucide-react";
+import { OrderStatus } from "@prisma/client";
 import { auth } from "@/lib/auth";
-import { formatMoney } from "@/lib/format";
+import { tenantDb } from "@/lib/db";
+import { currencySymbol } from "@/lib/locale";
 import {
   dateInput,
   formatRangeLabel,
@@ -12,10 +12,25 @@ import {
   parseRange,
 } from "@/lib/reports";
 import { listReportViews } from "@/lib/report-views";
-import { SavedViews } from "./saved-views";
-import { ReportsDemandChart } from "@/components/reports-demand-chart";
+import { ReportsClient, type ReportOrderRow, type SalesBucket } from "./reports-client";
+import "./reports.css";
 
 export const metadata = { title: "Reports" };
+
+const COMMITTED: OrderStatus[] = [
+  OrderStatus.CONFIRMED,
+  OrderStatus.PAID,
+  OrderStatus.PARTIALLY_FULFILLED,
+  OrderStatus.FULFILLED,
+];
+
+function formatUtcShortDate(d: Date) {
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 export default async function ReportsPage({
   searchParams,
@@ -25,232 +40,172 @@ export default async function ReportsPage({
   const { from, to } = await searchParams;
   const session = await auth();
   const organizationId = session!.user.organizationId;
-  const range = parseRange(from, to);
-  const qs = `from=${dateInput(range.from)}&to=${dateInput(range.to)}`;
+  const now = new Date();
+  const range = parseRange(from, to, now);
+  const fromStr = dateInput(range.from);
+  const toStr = dateInput(range.to);
 
-  const [sales, demand, stockMovements, outstanding, savedViews] = await Promise.all([
-    getSalesReport(organizationId, range),
-    getProductDemand(organizationId, range),
-    getStockMovementSummary(organizationId, range),
-    getOutstandingBalances(organizationId),
-    listReportViews(organizationId),
-  ]);
+  const todayStr = dateInput(now);
+  const sevenDaysAgoStr = dateInput(new Date(now.getTime() - 7 * 86400000));
+  const thirtyDaysAgoStr = dateInput(new Date(now.getTime() - 30 * 86400000));
+
+  const periodPreset: "1" | "7" | "30" | "custom" =
+    !from && !to
+      ? "30"
+      : fromStr === todayStr && toStr === todayStr
+        ? "1"
+        : fromStr === sevenDaysAgoStr && toStr === todayStr
+          ? "7"
+          : fromStr === thirtyDaysAgoStr && toStr === todayStr
+            ? "30"
+            : "custom";
+
+  const db = tenantDb(organizationId);
+
+  const [sales, demand, stockMovements, outstanding, savedViews, ordersInPeriod] =
+    await Promise.all([
+      getSalesReport(organizationId, range),
+      getProductDemand(organizationId, range),
+      getStockMovementSummary(organizationId, range),
+      getOutstandingBalances(organizationId),
+      listReportViews(organizationId),
+      db.order.findMany({
+        where: {
+          organizationId,
+          confirmedAt: { gte: range.from, lte: range.to },
+          status: { in: COMMITTED },
+        },
+        orderBy: { confirmedAt: "desc" },
+        select: {
+          id: true,
+          reference: true,
+          status: true,
+          totalCents: true,
+          confirmedAt: true,
+          customer: { select: { id: true, name: true } },
+          payments: { select: { amountCents: true } },
+        },
+      }),
+    ]);
+
+  const topProductIds = demand.slice(0, 10).map((d) => d.productId);
+  const productThumbs = topProductIds.length
+    ? await db.product.findMany({
+        where: { organizationId, id: { in: topProductIds } },
+        select: {
+          id: true,
+          images: {
+            take: 1,
+            orderBy: { position: "asc" },
+            select: { id: true },
+          },
+        },
+      })
+    : [];
+  const imageByProductId = new Map(
+    productThumbs.map((p) => [p.id, p.images[0]?.id ?? null]),
+  );
+
+  // Build stacked bar chart buckets over [range.from .. range.to]
+  const startDayMs = Date.UTC(
+    range.from.getUTCFullYear(),
+    range.from.getUTCMonth(),
+    range.from.getUTCDate(),
+  );
+  const endDayMs = Date.UTC(
+    range.to.getUTCFullYear(),
+    range.to.getUTCMonth(),
+    range.to.getUTCDate(),
+  );
+  const numDays = Math.max(1, Math.round((endDayMs - startDayMs) / 86400000) + 1);
+  const step =
+    numDays <= 10 ? 1 : numDays <= 45 ? 5 : Math.ceil(numDays / 8);
+  const bucketCount = Math.max(1, Math.ceil(numDays / step));
+  const intervalLabel = step === 1 ? "Daily" : `${step}-day intervals`;
+
+  const buckets: SalesBucket[] = Array.from({ length: bucketCount }, (_, i) => {
+    const bStart = new Date(startDayMs + i * step * 86400000);
+    const bEnd = new Date(
+      Math.min(endDayMs, startDayMs + ((i + 1) * step - 1) * 86400000),
+    );
+    const label = formatUtcShortDate(bStart);
+    const rangeLabel =
+      step === 1 || bStart.getTime() === bEnd.getTime()
+        ? label
+        : `${label} - ${formatUtcShortDate(bEnd)}`;
+    return {
+      label,
+      rangeLabel,
+      grossCents: 0,
+      receivedCents: 0,
+      orderIds: [],
+    };
+  });
+
+  const orderRows: ReportOrderRow[] = ordersInPeriod.map((o) => {
+    const paymentSum = o.payments.reduce((s, p) => s + p.amountCents, 0);
+    const paidCents =
+      o.payments.length > 0
+        ? Math.min(o.totalCents, paymentSum)
+        : o.status === OrderStatus.CONFIRMED
+          ? 0
+          : o.totalCents;
+    const balanceCents = Math.max(0, o.totalCents - paidCents);
+
+    if (o.confirmedAt) {
+      const orderDayMs = Date.UTC(
+        o.confirmedAt.getUTCFullYear(),
+        o.confirmedAt.getUTCMonth(),
+        o.confirmedAt.getUTCDate(),
+      );
+      const dayIdx = Math.max(
+        0,
+        Math.min(numDays - 1, Math.floor((orderDayMs - startDayMs) / 86400000)),
+      );
+      const bucketIdx = Math.min(bucketCount - 1, Math.floor(dayIdx / step));
+      const b = buckets[bucketIdx];
+      b.grossCents += o.totalCents;
+      b.receivedCents += paidCents;
+      b.orderIds.push(o.id);
+    }
+
+    return {
+      id: o.id,
+      reference: o.reference,
+      customerId: o.customer.id,
+      customerName: o.customer.name ?? "Unknown",
+      totalCents: o.totalCents,
+      paidCents,
+      balanceCents,
+    };
+  });
 
   return (
-    <div className="flex flex-col gap-8">
-      <header>
-        <h1 className="page-title">Reports</h1>
-        <p className="mt-0.5 text-sm text-text-muted">{formatRangeLabel(range)}</p>
-      </header>
-
-      <form action="/reports" className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-xs text-text-muted">
-          From
-          <input name="from" type="date" defaultValue={dateInput(range.from)} className="input input-sm" />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-text-muted">
-          To
-          <input name="to" type="date" defaultValue={dateInput(range.to)} className="input input-sm" />
-        </label>
-        <button type="submit" className="btn btn-secondary">
-          Apply
-        </button>
-      </form>
-
-      <SavedViews views={savedViews} from={dateInput(range.from)} to={dateInput(range.to)} rangeLabel={formatRangeLabel(range)} />
-
-      <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="section-title">Sales summary</h2>
-          <a href={`/api/reports?report=sales&${qs}`} className="btn btn-secondary btn-sm">
-            <Download size={13} />
-            CSV
-          </a>
-        </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {[
-            { label: "Order value", value: formatMoney(sales.orderValueCents), hint: `${sales.orderCount} order${sales.orderCount === 1 ? "" : "s"} confirmed` },
-            { label: "Average order value", value: sales.averageOrderValueCents === null ? "—" : formatMoney(sales.averageOrderValueCents), hint: "Per confirmed order" },
-            { label: "Cash received", value: formatMoney(sales.cashReceivedCents), hint: "Orders marked paid in period" },
-            { label: "Refunds paid", value: formatMoney(sales.refundsPaidCents), hint: "Paid out in period" },
-            { label: "Net cash", value: formatMoney(sales.netCashCents), hint: "Cash received less refunds paid" },
-            { label: "Owed to you (now)", value: formatMoney(sales.receivablesCents), hint: "Confirmed orders not yet paid" },
-            { label: "Refunds owed (now)", value: formatMoney(sales.refundsOwedCents), hint: "Approved, not yet paid out", attention: sales.refundsOwedCents > 0 },
-            {
-              label: "Gross margin",
-              value: sales.margin ? formatMoney(sales.margin.marginCents) : "—",
-              hint: sales.margin
-                ? `Covers ${sales.margin.coveragePercent.toFixed(0)}% of period revenue (${sales.margin.linesWithCost} of ${sales.margin.lines} line${sales.margin.lines === 1 ? "" : "s"} have a cost on record)`
-                : "No product sold in this period has a cost recorded",
-            },
-          ].map((f, i) => (
-            // The first figure (order value) is the headline, so it alone gets the dark tile.
-            <div key={f.label} className={i === 0 ? "rounded-2xl bg-ink p-4 text-white shadow-card sm:p-5" : "card p-4 sm:p-5"}>
-              <p className={`text-xs font-medium ${i === 0 ? "text-white/70" : "text-text-muted"}`}>{f.label}</p>
-              <p
-                className={`mt-1.5 break-words font-display text-xl font-bold leading-tight tracking-tight sm:text-3xl ${
-                  i === 0 ? "text-gold" : f.attention ? "text-status-attention-fg" : "text-ink"
-                }`}
-              >
-                {f.value}
-              </p>
-              <p className={`mt-1.5 hidden text-xs leading-relaxed sm:block ${i === 0 ? "text-white/70" : "text-text-muted"}`}>{f.hint}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="section-title">Product demand</h2>
-          <a href={`/api/reports?report=demand&${qs}`} className="btn btn-secondary btn-sm">
-            <Download size={13} />
-            CSV
-          </a>
-        </div>
-        {demand.length === 0 ? (
-          <p className="empty">
-            No confirmed orders in this period.
-          </p>
-        ) : (
-          <>
-          <ReportsDemandChart items={demand} />
-          <div className="card overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr className="thead-row">
-                  <th className="py-2 pr-4">Product</th>
-                  <th className="py-2 pr-4 text-right">Units sold</th>
-                  <th className="py-2 pr-4 text-right">Revenue</th>
-                  <th className="py-2 pr-4 text-right">Orders</th>
-                </tr>
-              </thead>
-              <tbody>
-                {demand.map((d) => (
-                  <tr key={d.productId} className="trow">
-                    <td className="whitespace-nowrap py-3 pr-4 text-ink">
-                      <Link href={`/catalogue/${d.productId}`} className="underline-offset-2 hover:underline">
-                        {d.name}
-                      </Link>
-                      <span className="ml-2 hidden font-mono text-xs text-text-muted sm:inline">{d.sku}</span>
-                    </td>
-                    <td className="py-3 pr-4 text-right font-tabular text-ink">{d.units}</td>
-                    <td className="py-3 pr-4 text-right font-tabular font-semibold text-ink">
-                      <div className="flex items-center justify-end gap-3">
-                        {/* Share of the best seller's revenue, so the ranking reads at a glance. */}
-                        <span className="hidden h-2 w-28 overflow-hidden rounded-full bg-paper sm:block" aria-hidden="true">
-                          <span
-                            className="block h-full rounded-full bg-accent"
-                            style={{ width: `${Math.max(3, (d.revenueCents / Math.max(1, ...demand.map((x) => x.revenueCents))) * 100)}%` }}
-                          />
-                        </span>
-                        <span className="w-24">{formatMoney(d.revenueCents)}</span>
-                      </div>
-                    </td>
-                    <td className="py-3 pr-4 text-right font-tabular text-text-muted">{d.orders}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          </>
-        )}
-      </section>
-
-      <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="section-title">Stock movement</h2>
-          <a href={`/api/reports?report=stock&${qs}`} className="btn btn-secondary btn-sm">
-            <Download size={13} />
-            CSV
-          </a>
-        </div>
-        {stockMovements.length === 0 ? (
-          <p className="empty">
-            No stock movements in this period.
-          </p>
-        ) : (
-          <>
-          <ReportsDemandChart items={demand} />
-          <div className="card overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr className="thead-row">
-                  <th className="py-2 pr-4">Reason</th>
-                  <th className="py-2 pr-4 text-right">Movements</th>
-                  <th className="py-2 pr-4 text-right">Physical change</th>
-                  <th className="py-2 pr-4 text-right">Reserved change</th>
-                  <th className="py-2 pr-4 text-right">Damaged change</th>
-                </tr>
-              </thead>
-              <tbody>
-                {stockMovements.map((r) => (
-                  <tr key={r.reason} className="trow">
-                    <td className="py-3 pr-4 font-medium text-ink">{r.reason}</td>
-                    <td className="py-3 pr-4 text-right font-tabular text-text-muted">{r.movements}</td>
-                    <td className="py-3 pr-4 text-right font-tabular text-ink">{signed(r.physical)}</td>
-                    <td className="py-3 pr-4 text-right font-tabular text-ink">{signed(r.reserved)}</td>
-                    <td className="py-3 pr-4 text-right font-tabular text-ink">{signed(r.damaged)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          </>
-        )}
-      </section>
-
-      <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="section-title">Outstanding balances (now)</h2>
-          <a href={`/api/reports?report=outstanding`} className="btn btn-secondary btn-sm">
-            <Download size={13} />
-            CSV
-          </a>
-        </div>
-        {outstanding.length === 0 ? (
-          <p className="empty">
-            Everyone is settled — nobody owes, and nothing is owed.
-          </p>
-        ) : (
-          <>
-          <ReportsDemandChart items={demand} />
-          <div className="card overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr className="thead-row">
-                  <th className="py-2 pr-4">Customer</th>
-                  <th className="py-2 pr-4 text-right">Owes us</th>
-                  <th className="py-2 pr-4 text-right">We owe</th>
-                  <th className="py-2 pr-4 text-right">Net</th>
-                </tr>
-              </thead>
-              <tbody>
-                {outstanding.map((r) => (
-                  <tr key={r.customerId} className="trow">
-                    <td className="py-3 pr-4 text-ink">
-                      <Link href={`/customers/${r.customerId}`} className="underline-offset-2 hover:underline">
-                        {r.name}
-                      </Link>
-                      <span className="ml-2 hidden font-tabular text-xs text-text-muted sm:inline">{r.phone}</span>
-                    </td>
-                    <td className="py-3 pr-4 text-right font-tabular text-ink">{formatMoney(r.owesUsCents)}</td>
-                    <td className={`py-3 pr-4 text-right font-tabular ${r.weOweCents > 0 ? "text-status-attention-fg" : "text-ink"}`}>
-                      {formatMoney(r.weOweCents)}
-                    </td>
-                    <td className="py-3 pr-4 text-right font-tabular font-semibold text-ink">{formatMoney(r.netCents)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          </>
-        )}
-      </section>
-    </div>
+    <ReportsClient
+      periodPreset={periodPreset}
+      from={fromStr}
+      to={toStr}
+      todayStr={todayStr}
+      sevenDaysAgoStr={sevenDaysAgoStr}
+      thirtyDaysAgoStr={thirtyDaysAgoStr}
+      rangeLabel={formatRangeLabel(range)}
+      intervalLabel={intervalLabel}
+      currencySymbol={currencySymbol()}
+      sales={sales}
+      buckets={buckets}
+      orders={orderRows}
+      demand={demand.map((d) => ({
+        ...d,
+        imageId: imageByProductId.get(d.productId) ?? null,
+      }))}
+      outstanding={outstanding}
+      stockMovements={stockMovements}
+      savedViews={savedViews.map((v) => ({
+        id: v.id,
+        name: v.name,
+        from: v.fromDate.toISOString().slice(0, 10),
+        to: v.toDate.toISOString().slice(0, 10),
+      }))}
+    />
   );
-}
-
-function signed(n: number) {
-  return n === 0 ? "—" : n > 0 ? `+${n}` : String(n);
 }

@@ -1,11 +1,13 @@
 import Link from "next/link";
 import {
+  ArrowRight,
   BarChart3,
+  Check,
+  ChevronRight,
   Inbox,
   MessageCircle,
   PackagePlus,
   Plus,
-  RotateCcw,
   Settings,
   ShieldAlert,
   Sparkles,
@@ -29,10 +31,10 @@ import { AgentActionCards } from "@/components/agent-action-cards";
 import { getDashboardSalesSeries } from "@/lib/dashboard-sales";
 import { DashboardSalesChart } from "@/components/dashboard-sales-chart";
 
-const URGENCY_STYLE: Record<string, string> = {
-  CRITICAL: "bg-status-attention-bg text-status-attention-fg",
-  WARNING: "bg-status-progress-bg text-status-progress-fg",
-  WATCH: "bg-status-neutral-bg text-status-neutral-fg",
+const URGENCY_CLASS: Record<string, string> = {
+  CRITICAL: "Payment",
+  WARNING: "Waiting",
+  WATCH: "Neutral",
 };
 
 export const metadata = { title: "Dashboard" };
@@ -102,7 +104,12 @@ export default async function DashboardPage() {
   const countByStatus = Object.fromEntries(pipelineCounts.map((row) => [row.status, row._count._all]));
   const currency = recentOrders[0]?.currency ?? CURRENCY;
 
-  const today = new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" });
+  const today = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
@@ -112,68 +119,67 @@ export default async function DashboardPage() {
   const firstName = (session!.user.name ?? "").split(" ")[0] || "there";
   const chatPath = webChatUrl(organization?.slug ?? organizationId);
 
-  const briefRows = [
+  const briefSections = [
     {
-      label: `${attentionConversations.length} ${attentionConversations.length === 1 ? "chat needs" : "chats need"} a reply`,
-      href: "/inbox",
+      key: "Chats",
       icon: MessageCircle,
-      active: attentionConversations.length > 0,
+      count: attentionConversations.length,
+      label:
+        attentionConversations.length > 0
+          ? `${attentionConversations.length} ${attentionConversations.length === 1 ? "chat needs a reply" : "chats need replies"}`
+          : "All chats answered",
+      href: "/inbox",
+      bubbleClass: "bubble",
     },
     {
-      label: `${unpaidCount} unpaid ${unpaidCount === 1 ? "order" : "orders"} (${formatMoney(metrics.totalReceivablesCents, currency)})`,
-      href: "/orders?status=CONFIRMED",
+      key: "Payment pending",
       icon: Wallet,
-      active: unpaidCount > 0,
+      count: unpaidCount,
+      label:
+        unpaidCount > 0
+          ? `${unpaidCount} ${unpaidCount === 1 ? "unpaid order" : "unpaid orders"}`
+          : "No outstanding payments",
+      href: "/orders?status=CONFIRMED",
+      bubbleClass: "bubble b1",
     },
     {
-      label: `${toShipCount} ${toShipCount === 1 ? "order" : "orders"} ready to ship`,
-      href: "/orders?status=PAID",
+      key: "Ready to ship",
       icon: Truck,
-      active: toShipCount > 0,
-    },
-    {
-      label: `${attentionReturns.length} ${attentionReturns.length === 1 ? "return" : "returns"} awaiting review`,
-      href: "/returns",
-      icon: RotateCcw,
-      active: attentionReturns.length > 0,
+      count: toShipCount,
+      label:
+        toShipCount > 0
+          ? `${toShipCount} ${toShipCount === 1 ? "order ready to ship" : "orders ready to ship"}`
+          : "All orders shipped",
+      href: "/orders?status=PAID",
+      bubbleClass: "bubble b2",
     },
   ];
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <>
+      <div className="heading between">
         <div>
-          <h1 className="flex items-center gap-3 text-[clamp(25px,2.35vw,36px)] font-semibold leading-tight tracking-[-0.052em] text-ink">
-            <Sun size={28} className="shrink-0 fill-[#ffd560] text-[#f6a619]" />
-            <span>
-              {greeting}, {firstName}
-            </span>
+          <h1>
+            {greeting}, {firstName} <Sun className="sun" />
           </h1>
-          <p className="mt-1 text-[14px] text-text-muted">
+          <p>
             {today} · {organization?.name ?? "Your store"}
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="tools">
           <CopyChatLinkButton chatPath={chatPath} />
-          <Link href="/orders/new" className="btn btn-primary">
-            <Plus size={16} strokeWidth={2.2} />
+          <Link href="/orders/new" className="btn primary">
+            <Plus size={18} />
             New order
           </Link>
         </div>
-      </header>
+      </div>
 
-      {/* Row 1: Dispatch 1.68:1 Sales Chart + Soft-Blue Daily Brief */}
-      <section aria-label="Sales and daily brief" className="grid grid-cols-1 gap-[22px] md:grid-cols-[1.68fr_1fr]">
+      <div className="overview">
         <DashboardSalesChart periods={salesSeries} currency={currency} />
 
-        <aside className="dispatch-brief relative flex flex-col justify-between overflow-hidden p-6">
-          {/* Exact 36-path Dispatch wave graphic */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 350 135"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 h-full w-full"
-          >
+        <section className="card brief">
+          <svg className="wave" viewBox="0 0 350 135" preserveAspectRatio="none" aria-hidden="true">
             {Array.from({ length: 36 }, (_, i) => (
               <path
                 key={i}
@@ -185,49 +191,33 @@ export default async function DashboardPage() {
               />
             ))}
           </svg>
-
-          <div className="relative">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-[18px] font-semibold tracking-[-0.036em] text-ink">
-                <Sparkles size={18} className="text-accent" />
-                Daily Brief
-              </h2>
-              {pendingAgentCards.length > 0 && (
-                <span className="rounded-full bg-surface px-2.5 py-0.5 font-tabular text-[11px] font-semibold text-accent shadow-2xs">
-                  {pendingAgentCards.length} AI {pendingAgentCards.length === 1 ? "item" : "items"}
-                </span>
-              )}
-            </div>
-            <p className="mt-1 text-[13px] text-text-muted">
-              Today&apos;s cash collected:{" "}
-              <span className="font-tabular font-semibold text-ink">
-                {formatMoney(metrics.todayCashCents, currency)}
-              </span>
-            </p>
-
-            <ul className="mt-4 flex flex-col gap-2">
-              {briefRows.map(({ label, href, icon: Icon, active }) => (
-                <li key={href}>
-                  <Link
-                    href={href}
-                    className="flex items-center gap-2.5 rounded-[9px] bg-surface/80 px-3 py-2 text-[13px] font-medium text-ink transition-colors hover:bg-surface"
-                  >
-                    <Icon size={15} className={active ? "text-accent" : "text-text-muted"} />
-                    <span className="flex-1 truncate">{label}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          <h2>
+            <Sparkles fill="currentColor" size={21} />
+            AI daily brief
+          </h2>
+          <p>
+            Here’s what to focus on today. Today’s cash:{" "}
+            <b>{formatMoney(metrics.todayCashCents, currency)}</b>
+          </p>
+          <div className="suggestions">
+            {briefSections.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link key={item.key} href={item.href}>
+                  <span className={item.bubbleClass}>
+                    <Icon size={18} />
+                  </span>
+                  <strong>{item.label}</strong>
+                  {item.count > 0 ? <ChevronRight size={16} /> : <Check size={16} />}
+                </Link>
+              );
+            })}
           </div>
-
-          <div className="relative mt-4 flex items-center justify-between border-t border-[#d8e0ff] pt-3 text-[12px] text-text-muted">
-            <span>Last 7 days collected</span>
-            <span className="font-tabular font-semibold text-ink">
-              {formatMoney(metrics.weekCashCents, currency)}
-            </span>
-          </div>
-        </aside>
-      </section>
+          <Link href="/operations" className="briefLink">
+            View full brief <ArrowRight size={16} />
+          </Link>
+        </section>
+      </div>
 
       <AgentActionCards cards={pendingAgentCards} showBriefTrigger />
 
@@ -240,36 +230,30 @@ export default async function DashboardPage() {
       )}
 
       {criticalAlerts.length > 0 && (
-        <div className="flex items-start gap-2.5 rounded-[17px] border border-status-attention-fg/20 bg-status-attention-bg px-4 py-3 text-sm text-status-attention-fg">
+        <div
+          className="card padded flex items-start gap-2.5 text-[13px] text-[#ab6206]"
+          style={{ background: "#fff3df", borderColor: "#f3d8a8", marginBottom: 23 }}
+        >
           <ShieldAlert size={16} className="mt-0.5 shrink-0" />
           <div className="min-w-0 flex-1">
-            <span className="font-semibold">{criticalAlerts[0].title}.</span>{" "}
-            <span className="opacity-90">{criticalAlerts[0].detail}</span>
+            <strong>{criticalAlerts[0].title}.</strong>{" "}
+            <span>{criticalAlerts[0].detail}</span>
           </div>
         </div>
       )}
 
-      {/* Row 2: Needs Attention (capped at 3) + Quick Actions (2x2) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-8">
-          {attentionConversations.length === 0 && attentionOrders.length === 0 && attentionReturns.length === 0 ? (
-            <section className="card p-6 text-center">
-              <p className="text-sm font-medium text-ink">All caught up</p>
-              <p className="mt-1 text-xs text-text-muted">No chats, orders, or returns are waiting on you right now.</p>
-            </section>
-          ) : (
-            <DashboardAttentionConsole
-              conversations={attentionConversations}
-              orders={attentionOrders}
-              returns={attentionReturns}
-            />
-          )}
-        </div>
+      <DashboardAttentionConsole
+        conversations={attentionConversations}
+        orders={attentionOrders}
+        returns={attentionReturns}
+      />
 
-        <section className="card flex flex-col justify-between p-5 lg:col-span-4">
+      {/* Production secondary panels: Quick Actions, Recent Orders, Stock Watch */}
+      <div className="mt-[23px] grid grid-cols-1 gap-[22px] lg:grid-cols-12">
+        <section className="card padded flex flex-col justify-between lg:col-span-4">
           <div>
-            <h2 className="mb-3.5 text-[18px] font-semibold tracking-[-0.036em] text-ink">Quick Actions</h2>
-            <div className="grid grid-cols-2 gap-2.5">
+            <h2>Quick actions</h2>
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
               {[
                 { label: "Add product", href: "/catalogue/new", icon: PackagePlus },
                 { label: "Open inbox", href: "/inbox", icon: Inbox },
@@ -279,89 +263,77 @@ export default async function DashboardPage() {
                 <Link
                   key={href}
                   href={href}
-                  className="flex flex-col justify-between gap-3 rounded-[9px] border border-line bg-paper/60 p-3.5 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:bg-paper"
+                  className="flex flex-col justify-between gap-3 rounded-[11px] border border-[#e5e7ee] bg-[#f8f9fb] p-3.5 text-[13px] font-medium text-[#141927] transition-colors hover:bg-white"
                 >
-                  <Icon size={17} className="text-accent" />
+                  <Icon size={17} style={{ color: "var(--blue)" }} />
                   <span>{label}</span>
                 </Link>
               ))}
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3.5 text-xs text-text-muted">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e5e7ee] pt-3.5 text-[12px] text-[#697184]">
             <span className="flex items-center gap-1.5">
-              <span className="inline-block size-2 rounded-full bg-emerald-600" />
+              <span className="inline-block size-2 rounded-full bg-[#068151]" />
               Web chat live
             </span>
             <span className="flex items-center gap-1.5">
-              <span className={`inline-block size-2 rounded-full ${channels.telegram ? "bg-emerald-600" : "bg-line-strong"}`} />
+              <span
+                className={`inline-block size-2 rounded-full ${channels.telegram ? "bg-[#068151]" : "bg-[#cdd2dc]"}`}
+              />
               Telegram {channels.telegram ? "on" : "off"}
             </span>
           </div>
         </section>
-      </div>
 
-      {/* Row 3: Recent Orders + Stock Watch side by side */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="card overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-            <h2 className="text-[18px] font-semibold tracking-[-0.036em] text-ink">Recent Orders</h2>
-            <Link href="/orders" className="link text-xs font-medium">
-              View all
+        <section className="card padded lg:col-span-4">
+          <div className="between">
+            <h2>Recent orders</h2>
+            <Link href="/orders" className="link">
+              View all <ArrowRight size={15} />
             </Link>
           </div>
           {recentOrders.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-text-muted">No orders yet.</p>
+            <p className="empty">No orders yet.</p>
           ) : (
-            <div className="divide-y divide-line">
+            <div className="mt-2">
               {recentOrders.map((o) => (
-                <Link
-                  key={o.id}
-                  href={`/orders/${o.id}`}
-                  className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-paper/60"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-ink">{o.customer.name ?? o.customer.phone}</p>
-                    <p className="font-mono text-xs text-text-muted">{o.reference}</p>
+                <Link key={o.id} href={`/orders/${o.id}`} className="simple">
+                  <div className="min-w-0 flex-1">
+                    <strong className="block truncate text-[13.5px] text-[#141927]">
+                      {o.customer.name ?? o.customer.phone}
+                    </strong>
+                    <small className="font-mono">{o.reference}</small>
                   </div>
-                  <div className="flex shrink-0 items-center gap-4">
-                    <OrderStatusBadge status={o.status} />
-                    <span className="min-w-[5.5rem] text-right font-tabular text-sm font-semibold text-ink">
-                      {formatMoney(o.totalCents, o.currency)}
-                    </span>
-                  </div>
+                  <OrderStatusBadge status={o.status} />
+                  <span className="font-tabular text-[13px] font-[580] text-[#141927]">
+                    {formatMoney(o.totalCents, o.currency)}
+                  </span>
                 </Link>
               ))}
             </div>
           )}
         </section>
 
-        <section className="card overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-            <h2 className="text-[18px] font-semibold tracking-[-0.036em] text-ink">Stock Watch</h2>
-            <Link href="/catalogue" className="link text-xs font-medium">
-              View all
+        <section className="card padded lg:col-span-4">
+          <div className="between">
+            <h2>Stock watch</h2>
+            <Link href="/catalogue" className="link">
+              View all <ArrowRight size={15} />
             </Link>
           </div>
           {stockoutRisks.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-text-muted">All active SKUs have healthy stock.</p>
+            <p className="empty">All active SKUs have healthy stock.</p>
           ) : (
-            <div className="divide-y divide-line">
+            <div className="mt-2">
               {stockoutRisks.slice(0, 4).map((risk) => (
-                <Link
-                  key={risk.productId}
-                  href={`/catalogue/${risk.productId}`}
-                  className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-paper/60"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-ink">{risk.name}</p>
-                    {risk.variant && <p className="truncate text-xs text-text-muted">{risk.variant}</p>}
+                <Link key={risk.productId} href={`/catalogue/${risk.productId}`} className="simple">
+                  <div className="min-w-0 flex-1">
+                    <strong className="block truncate text-[13.5px] text-[#141927]">{risk.name}</strong>
+                    {risk.variant && <small className="truncate">{risk.variant}</small>}
                   </div>
-                  <span
-                    className={`shrink-0 rounded-md px-2 py-0.5 font-tabular text-xs font-semibold ${
-                      URGENCY_STYLE[risk.urgency] ?? URGENCY_STYLE.WATCH
-                    }`}
-                  >
+                  <span className={`status ${URGENCY_CLASS[risk.urgency] ?? "Neutral"}`}>
+                    <i />
                     {risk.available} left
                   </span>
                 </Link>
@@ -370,6 +342,6 @@ export default async function DashboardPage() {
           )}
         </section>
       </div>
-    </div>
+    </>
   );
 }

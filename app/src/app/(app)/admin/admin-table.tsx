@@ -6,16 +6,16 @@ import { formatDateTime } from "@/lib/format";
 import { SubscriptionStatusBadge } from "@/components/status-badge";
 import { AdminRowActions } from "./row-actions";
 import type { PlatformOrganizationOverview } from "@/lib/platform-admin";
-import { 
-  Search, 
-  Building2, 
-  Calendar, 
-  Users, 
-  ShoppingBag, 
-  Sparkles, 
-  Clock, 
+import {
+  Search,
+  Building2,
+  Calendar,
+  Users,
+  ShoppingBag,
+  Sparkles,
+  Clock,
   AlertTriangle,
-  ArrowUpDown
+  ArrowUpDown,
 } from "lucide-react";
 
 type Props = {
@@ -30,7 +30,6 @@ export function AdminTable({ overview }: Props) {
   const [sortField, setSortField] = useState<"name" | "createdAt" | "orders">("name");
   const [sortAsc, setSortAsc] = useState(true);
 
-  // Status counts
   const counts = useMemo(() => {
     return {
       ALL: overview.length,
@@ -41,7 +40,6 @@ export function AdminTable({ overview }: Props) {
     };
   }, [overview]);
 
-  // Filtered and sorted data
   const filtered = useMemo(() => {
     return overview
       .filter((org) => {
@@ -88,38 +86,36 @@ export function AdminTable({ overview }: Props) {
       const daysLeft = Math.ceil(msLeft / (24 * 60 * 60 * 1000));
       if (daysLeft < 0) {
         return (
-          <span className="inline-flex items-center gap-1 rounded bg-status-attention-bg px-1.5 py-0.5 text-xs font-medium text-status-attention-fg">
-            <AlertTriangle className="h-3 w-3" /> Trial expired
+          <span className="status Payment">
+            <AlertTriangle size={12} /> Trial expired
           </span>
         );
       }
       return (
-        <span className="inline-flex items-center gap-1 text-xs text-text-muted">
-          <Clock className="h-3 w-3 text-status-progress-fg" />
-          <span className="font-medium text-ink">{daysLeft}d runway</span>
-          <span className="text-xs text-text-muted">({formatDateTime(org.trialEndsAt).split(",")[0]})</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--muted)" }}>
+          <Clock size={12} style={{ color: "var(--blue)" }} />
+          <b style={{ color: "#141927" }}>{daysLeft}d runway</b>
+          <span>({formatDateTime(org.trialEndsAt).split(",")[0]})</span>
         </span>
       );
     }
 
     if (org.currentPeriodEnd) {
       return (
-        <span className="inline-flex items-center gap-1 text-xs text-text-muted">
-          <Calendar className="h-3 w-3 text-text-muted" />
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--muted)" }}>
+          <Calendar size={12} />
           <span>Renews {formatDateTime(org.currentPeriodEnd).split(",")[0]}</span>
         </span>
       );
     }
 
-    return <span className="text-xs text-text-muted">—</span>;
+    return <small>-</small>;
   }
 
   return (
-    <div className="card-base overflow-hidden">
-      {/* Table Toolbar */}
-      <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
-        {/* Status Filter Tabs — plain underline, not filled pills */}
-        <nav className="flex flex-wrap items-center gap-5 text-xs font-semibold">
+    <div>
+      <div className="between" style={{ marginBottom: 16, flexWrap: "wrap", gap: 12 }}>
+        <div className="segments">
           {(["ALL", "ACTIVE", "TRIALING", "PAST_DUE"] as const).map((key) => {
             const count = counts[key];
             const isActive = statusFilter === key;
@@ -132,201 +128,146 @@ export function AdminTable({ overview }: Props) {
             };
 
             return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setStatusFilter(key)}
-                className={`border-b-2 pb-0.5 transition-colors ${
-                  isActive ? "border-accent text-ink" : "border-transparent text-text-muted hover:text-ink"
-                }`}
-              >
-                {labels[key]} <span className="font-tabular font-normal">({count})</span>
+              <button key={key} type="button" aria-pressed={isActive} onClick={() => setStatusFilter(key)}>
+                {labels[key]} · {count}
               </button>
             );
           })}
-        </nav>
+        </div>
 
-        {/* Search Input */}
-        <div className="relative min-w-[220px]">
-          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+        <div style={{ position: "relative", minWidth: 230 }}>
+          <Search
+            size={15}
+            style={{
+              position: "absolute",
+              left: 11,
+              top: "50%",
+              transform: "translateY(-50%)",
+              color: "var(--muted)",
+              pointerEvents: "none",
+            }}
+          />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter organizations…"
-            className="w-full border border-line bg-surface py-2 sm:py-1.5 pl-8 pr-3 text-base sm:text-xs text-ink placeholder:text-text-muted outline-none focus:border-ink focus:ring-1 focus:ring-ink"
+            placeholder="Filter organizations..."
+            style={{ paddingLeft: 34, paddingBlock: 8, fontSize: 13 }}
           />
         </div>
       </div>
 
-      {/* Main Table */}
       {filtered.length === 0 ? (
-        <div className="p-12 text-center">
-          <Building2 className="mx-auto h-8 w-8 text-text-muted" />
-          <p className="mt-2 text-sm font-medium text-ink">No organizations match filter</p>
-          <p className="mt-1 text-xs text-text-muted">
+        <div className="empty">
+          <Building2 size={28} style={{ margin: "0 auto 8px", color: "var(--muted)" }} />
+          <b>No organizations match filter</b>
+          <small style={{ marginTop: 4 }}>
             Try adjusting your search query or switching the status filter tab above.
-          </p>
+          </small>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full table-fixed border-collapse text-sm">
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
-              <tr className="border-b border-line text-left text-xs font-medium text-text-muted">
-                <th className="w-56 px-4 py-3">
-                  <button
-                    onClick={() => toggleSort("name")}
-                    className="inline-flex items-center gap-1 hover:text-ink transition-colors"
-                  >
+              <tr style={{ borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)", background: "#fafbfc", color: "var(--muted)", fontSize: 12, textAlign: "left" }}>
+                <th style={{ padding: "11px 12px" }}>
+                  <button type="button" onClick={() => toggleSort("name")} style={{ fontWeight: 560, gap: 5 }}>
                     <span>Organization</span>
-                    <ArrowUpDown className="h-3 w-3" />
+                    <ArrowUpDown size={12} />
                   </button>
                 </th>
-                <th className="w-28 px-4 py-3">Plan</th>
-                <th className="w-28 px-4 py-3">Status</th>
-                <th className="w-44 px-4 py-3">Runway / cycle</th>
-                <th className="w-28 px-4 py-3 text-right">
-                  <span className="inline-flex items-center justify-end gap-1">
-                    <Users className="h-3 w-3" /> Seats
+                <th style={{ padding: "11px 12px" }}>Plan</th>
+                <th style={{ padding: "11px 12px" }}>Status</th>
+                <th style={{ padding: "11px 12px" }}>Runway / cycle</th>
+                <th style={{ padding: "11px 12px", textAlign: "right" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                    <Users size={12} /> Seats
                   </span>
                 </th>
-                <th className="w-32 px-4 py-3 text-right">
+                <th style={{ padding: "11px 12px", textAlign: "right" }}>
                   <button
+                    type="button"
                     onClick={() => toggleSort("orders")}
-                    className="inline-flex items-center justify-end gap-1 hover:text-ink transition-colors ml-auto"
+                    style={{ marginLeft: "auto", fontWeight: 560, gap: 5 }}
                   >
-                    <ShoppingBag className="h-3 w-3" />
+                    <ShoppingBag size={12} />
                     <span>Orders (mo)</span>
-                    <ArrowUpDown className="h-3 w-3" />
+                    <ArrowUpDown size={12} />
                   </button>
                 </th>
-                <th className="w-32 px-4 py-3 text-right">
-                  <span className="inline-flex items-center justify-end gap-1">
-                    <Sparkles className="h-3 w-3" /> AI usage
+                <th style={{ padding: "11px 12px", textAlign: "right" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                    <Sparkles size={12} /> AI usage
                   </span>
                 </th>
-                <th className="w-60 px-4 py-3 text-right sticky right-0 z-10 bg-surface border-l border-line/60">
-                  Support action
-                </th>
+                <th style={{ padding: "11px 12px", textAlign: "right" }}>Support action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody>
               {filtered.map((org) => {
                 const planLimit = PLAN_LIMITS[org.plan];
                 const seatsExceeded = org.staffSeats > planLimit.staffSeats;
                 const ordersExceeded = org.ordersThisPeriod > planLimit.ordersPerMonth;
                 const aiExceeded = org.aiRepliesThisPeriod > planLimit.aiRepliesPerMonth;
 
-                const seatsPct = Math.min(100, Math.round((org.staffSeats / planLimit.staffSeats) * 100));
-                const ordersPct = Math.min(100, Math.round((org.ordersThisPeriod / planLimit.ordersPerMonth) * 100));
-                const aiPct = Math.min(100, Math.round((org.aiRepliesThisPeriod / planLimit.aiRepliesPerMonth) * 100));
-
                 return (
-                  <tr key={org.id} className="transition-colors hover:bg-paper/20">
-                    {/* Organization Name & ID */}
-                    <td className="px-4 py-3.5 align-middle">
-                      <div className="flex flex-col">
-                        <span className="font-medium text-ink truncate" title={org.name}>
-                          {org.name}
-                        </span>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="font-mono text-xs text-text-muted select-all">
-                            {org.id.slice(0, 12)}…
-                          </span>
-                          <span className="text-xs text-text-muted">
-                            Joined {formatDateTime(org.createdAt).split(",")[0]}
-                          </span>
-                        </div>
-                      </div>
+                  <tr key={org.id} style={{ borderBottom: "1px solid var(--line)" }}>
+                    <td style={{ padding: "14px 12px" }}>
+                      <b>{org.name}</b>
+                      <small>
+                        {org.id.slice(0, 12)}... · Joined {formatDateTime(org.createdAt).split(",")[0]}
+                      </small>
                     </td>
 
-                    {/* Plan */}
-                    <td className="px-4 py-3.5 align-middle">
-                      <span className="inline-flex items-center rounded-md border border-line bg-paper/50 px-2 py-0.5 text-xs font-medium text-ink">
-                        {planLimit.label}
-                      </span>
+                    <td style={{ padding: "14px 12px" }}>
+                      <span className="status Neutral">{planLimit.label}</span>
                     </td>
 
-                    {/* Subscription Status */}
-                    <td className="px-4 py-3.5 align-middle">
+                    <td style={{ padding: "14px 12px" }}>
                       <SubscriptionStatusBadge status={org.subscriptionStatus} />
                     </td>
 
-                    {/* Runway / Period */}
-                    <td className="px-4 py-3.5 align-middle">
-                      {getRunwayLabel(org)}
-                    </td>
+                    <td style={{ padding: "14px 12px" }}>{getRunwayLabel(org)}</td>
 
-                    {/* Staff Seats Meter */}
-                    <td className="px-4 py-3.5 text-right align-middle">
-                      <div className="flex flex-col items-end">
-                        <span
-                          className={`font-tabular text-xs ${
-                            seatsExceeded ? "font-semibold text-status-attention-fg" : "text-ink"
-                          }`}
-                        >
-                          {org.staffSeats} <span className="text-text-muted font-normal">/ {planLimit.staffSeats}</span>
+                    <td style={{ padding: "14px 12px", textAlign: "right" }}>
+                      <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+                        <span className={seatsExceeded ? "owed" : undefined}>
+                          {org.staffSeats} <small style={{ display: "inline" }}>/ {planLimit.staffSeats}</small>
                         </span>
-                        <div className="mt-1 h-1.5 w-20 overflow-hidden rounded-full bg-line/60">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              seatsExceeded ? "bg-status-attention-fg" : "bg-ink/70"
-                            }`}
-                            style={{ width: `${seatsPct}%` }}
-                          />
-                        </div>
+                        <progress value={org.staffSeats} max={planLimit.staffSeats} style={{ width: 76, height: 6 }} />
                       </div>
                     </td>
 
-                    {/* Orders Meter */}
-                    <td className="px-4 py-3.5 text-right align-middle">
-                      <div className="flex flex-col items-end">
-                        <span
-                          className={`font-tabular text-xs ${
-                            ordersExceeded ? "font-semibold text-status-attention-fg" : "text-ink"
-                          }`}
-                        >
+                    <td style={{ padding: "14px 12px", textAlign: "right" }}>
+                      <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+                        <span className={ordersExceeded ? "owed" : undefined}>
                           {org.ordersThisPeriod}{" "}
-                          <span className="text-text-muted font-normal">/ {planLimit.ordersPerMonth}</span>
+                          <small style={{ display: "inline" }}>/ {planLimit.ordersPerMonth}</small>
                         </span>
-                        <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-line/60">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              ordersExceeded ? "bg-status-attention-fg" : "bg-accent/80"
-                            }`}
-                            style={{ width: `${ordersPct}%` }}
-                          />
-                        </div>
+                        <progress
+                          value={org.ordersThisPeriod}
+                          max={planLimit.ordersPerMonth}
+                          style={{ width: 88, height: 6 }}
+                        />
                       </div>
                     </td>
 
-                    {/* AI Volume Meter */}
-                    <td className="px-4 py-3.5 text-right align-middle">
-                      <div className="flex flex-col items-end">
-                        <span
-                          className={`font-tabular text-xs ${
-                            aiExceeded ? "font-semibold text-status-attention-fg" : "text-ink"
-                          }`}
-                        >
+                    <td style={{ padding: "14px 12px", textAlign: "right" }}>
+                      <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+                        <span className={aiExceeded ? "owed" : undefined}>
                           {org.aiRepliesThisPeriod}{" "}
-                          <span className="text-text-muted font-normal">/ {planLimit.aiRepliesPerMonth}</span>
+                          <small style={{ display: "inline" }}>/ {planLimit.aiRepliesPerMonth}</small>
                         </span>
-                        <div className="mt-1 h-1.5 w-20 overflow-hidden rounded-full bg-line/60">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              aiExceeded ? "bg-status-attention-fg" : "bg-status-progress-fg"
-                            }`}
-                            style={{ width: `${aiPct}%` }}
-                          />
-                        </div>
+                        <progress
+                          value={org.aiRepliesThisPeriod}
+                          max={planLimit.aiRepliesPerMonth}
+                          style={{ width: 76, height: 6 }}
+                        />
                       </div>
                     </td>
 
-                    {/* Actions Column */}
-                    <td className="px-4 py-3.5 text-right align-middle sticky right-0 z-10 bg-surface border-l border-line/60">
-                      <div className="flex justify-end">
-                        <AdminRowActions organizationId={org.id} status={org.subscriptionStatus} />
-                      </div>
+                    <td style={{ padding: "14px 12px", textAlign: "right" }}>
+                      <AdminRowActions organizationId={org.id} status={org.subscriptionStatus} />
                     </td>
                   </tr>
                 );

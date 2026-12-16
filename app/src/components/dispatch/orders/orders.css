@@ -1,0 +1,634 @@
+/* Dispatch Orders, New Order, Order Detail, and Returns styles.
+   Ported verbatim from studio_prototype/orders.css and studio_prototype/workspace.css,
+   scoped under .dx so nothing leaks outside the authenticated shell. */
+
+/* === Orders & Returns List (workspace.css) === */
+.dx .goods {
+  width: 52px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  object-fit: cover;
+  background: #f4f5fa center/306% 306%;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.dx .buyer,
+.dx .find,
+.dx .segments,
+.dx .stats > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dx .buyer {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.dx .buyer small,
+.dx .record small {
+  margin-top: 4px;
+}
+.dx .segments {
+  gap: 4px;
+  overflow: auto;
+  scrollbar-width: none;
+  flex-wrap: wrap;
+}
+.dx .segments button,
+.dx .segments a {
+  font-size: 13px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-weight: 540;
+  color: var(--muted);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dx .segments button:hover,
+.dx .segments a:hover {
+  background: #f6f7fb;
+}
+.dx .segments button[aria-pressed="true"],
+.dx .segments a[aria-current="true"] {
+  color: var(--blue);
+  background: #edf0ff;
+}
+.dx .find {
+  padding: 10px 12px;
+  background: #fafbfc;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  min-width: 0;
+  font-size: 13px;
+}
+.dx .find input {
+  border: none;
+  outline: none;
+  width: 100%;
+  min-width: 0;
+  background: none;
+  color: #151a2a;
+}
+.dx .find:focus-within {
+  outline: 2px solid var(--blue);
+}
+.dx .stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 22px 0;
+  margin-bottom: 22px;
+}
+.dx .stats > div {
+  padding: 0 8%;
+  gap: 15px;
+}
+.dx .stats > div + div {
+  border-left: 1px solid var(--line);
+}
+.dx .stats strong {
+  display: block;
+  font-size: clamp(19px, 1.9vw, 27px);
+  margin-top: 4px;
+  letter-spacing: -0.04em;
+}
+.dx .stats .bubble {
+  height: 42px;
+  width: 42px;
+  border-radius: 13px;
+}
+.dx .records {
+  overflow: hidden;
+}
+.dx .records > .between {
+  padding: 22px 24px 15px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dx .records .segments {
+  padding: 0 24px 18px;
+}
+.dx .record {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.25fr 1.25fr 1fr 0.75fr 16px;
+  border-top: 1px solid var(--line);
+  align-items: center;
+  gap: 14px;
+  padding: 18px 24px;
+  text-align: left;
+  font-size: 13px;
+  color: inherit;
+}
+.dx .record.recordSelectable {
+  grid-template-columns: 24px 1.25fr 1.25fr 1fr 0.75fr 16px;
+}
+.dx .record:not(.recordLabels):hover {
+  background: #fbfcff;
+}
+.dx .record > :nth-child(4),
+.dx .record.recordSelectable > :nth-child(5) {
+  text-align: right;
+}
+.dx .record .status {
+  white-space: nowrap;
+}
+.dx .recordLabels {
+  padding-block: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  background: #fafbfc;
+}
+.dx .record > svg {
+  color: #949cab;
+}
+
+/* === Order Detail, Builder, Print (orders.css) === */
+.dx .orderUI,
+.dx .orderStack,
+.dx .orderUI section.card {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.dx .orderUI section.card {
+  padding: 24px;
+  gap: 18px;
+}
+.dx .orderBack {
+  font-size: 13px;
+  color: var(--muted);
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.dx .orderBack:hover {
+  color: var(--ink);
+}
+.dx .orderTitle,
+.dx .orderUI .tools {
+  flex-wrap: wrap;
+}
+.dx .orderTitle h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dx .orderGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(285px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.dx .orderUI h2 svg {
+  width: 20px;
+  color: var(--blue);
+}
+.dx .orderUI .buyer svg {
+  margin-left: auto;
+}
+.dx .orderUI .card h2 {
+  font-size: 17px;
+}
+.dx .orderUI .orderTrack.card {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 24px 30px;
+}
+.dx .orderTrack div,
+.dx .orderTrack span,
+.dx .orderEvent,
+.dx .lineIdentity,
+.dx .orderUI .verify {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dx .orderTrack div {
+  font-weight: 550;
+  color: #9299a9;
+  font-size: 13px;
+}
+.dx .orderTrack div:not(:last-child) {
+  flex: 1;
+}
+.dx .orderTrack div:not(:last-child):after {
+  content: "";
+  height: 2px;
+  background: #edf0f6;
+  flex: 1;
+  margin: 0 14px 0 4px;
+}
+.dx .orderTrack div:has(+ .reached):after {
+  background: #adbaff;
+}
+.dx .orderTrack span {
+  height: 30px;
+  width: 30px;
+  justify-content: center;
+  border-radius: 100%;
+  background: #eff1f6;
+}
+.dx .orderTrack .reached {
+  color: var(--blue);
+}
+.dx .orderTrack .reached span {
+  background: var(--blue);
+  color: white;
+}
+.dx .billRow {
+  gap: 15px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.dx .lineIdentity {
+  flex: 1;
+  min-width: 0;
+}
+.dx .lineIdentity b {
+  font-size: 14px;
+}
+.dx .orderUI small {
+  margin-top: 4px;
+}
+.dx .billRow > span {
+  color: #626a80;
+}
+.dx .orderUI .billRow > b {
+  min-width: 80px;
+  text-align: right;
+}
+.dx .orderSum {
+  font-weight: 560;
+}
+.dx .orderSum strong {
+  font-size: 23px;
+  letter-spacing: -0.046em;
+}
+.dx .payMeter {
+  background: #f4f6ff;
+  padding: 15px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.dx .payMeter progress {
+  width: 100%;
+  margin-top: 11px;
+  display: block;
+  height: 8px;
+  appearance: none;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  accent-color: var(--blue);
+}
+.dx .payMeter progress::-webkit-progress-bar {
+  background: #dfe4f8;
+}
+.dx .payMeter progress::-webkit-progress-value {
+  background: var(--blue);
+}
+.dx .orderEvent {
+  color: #505a71;
+  font-size: 13px;
+  position: relative;
+  gap: 14px;
+  padding-left: 4px;
+  align-items: flex-start;
+}
+.dx .orderEvent:before {
+  content: "";
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  margin-top: 6px;
+  background: #97a4c2;
+  box-shadow: 0 0 0 4px #f0f3f9;
+}
+.dx .orderEvent:nth-child(2):before {
+  background: var(--blue);
+  box-shadow: 0 0 0 4px #e3e8ff;
+}
+.dx .orderEvent:not(:last-child):after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 16px;
+  height: calc(100% + 6px);
+  width: 1px;
+  background: var(--line);
+}
+.dx .cancelOrder {
+  justify-self: center;
+  color: #b43442;
+  font-size: 13px;
+}
+.dx .orderUI .danger,
+.dx .orderUI .btn-danger {
+  border-color: #b43442;
+  background: #b43442;
+  color: white;
+}
+.dx .orderUI :is(select, input:not([type="checkbox"]):not([type="radio"]), textarea) {
+  background: white;
+  border: 1px solid #dbe0eb;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 420;
+  padding: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.dx .orderUI label {
+  font-size: 13px;
+  font-weight: 550;
+  display: grid;
+  gap: 6px;
+}
+.dx .orderUI .verify input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+.dx .buildLine {
+  display: grid;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+.dx .lineFields {
+  display: grid;
+  grid-template-columns: 1.25fr 0.65fr 1fr;
+  gap: 12px;
+}
+.dx .buildLine .goods {
+  width: 45px;
+}
+.dx .buildLine label,
+.dx .orderUI form,
+.dx .orderUI form label,
+.dx .orderUI .between > * {
+  min-width: 0;
+}
+.dx .orderUI form,
+.dx .orderUI label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dx .orderUI input:focus,
+.dx .orderUI select:focus,
+.dx .orderUI textarea:focus {
+  outline: 2px solid var(--blue);
+}
+.dx .overviewOrder {
+  position: sticky;
+  top: 24px;
+}
+.dx .orderUI .overviewOrder .between {
+  font-size: 13px;
+}
+.dx .orderUI .overviewOrder .orderSum {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.dx .orderUI [role="alert"] {
+  color: #a62d32;
+}
+.dx .orderUI .paper,
+.dx .docTools {
+  width: min(760px, 100%);
+  margin: auto;
+}
+.dx .orderUI .paper.card {
+  padding: 6%;
+  min-height: 690px;
+  gap: 24px;
+}
+.dx .paper .between:first-child {
+  padding-bottom: 20px;
+  border-bottom: 2px solid var(--blue);
+  color: var(--blue);
+}
+.dx .paper h3,
+.dx .paper p {
+  margin: 0;
+}
+.dx .orderUI {
+  overflow-wrap: anywhere;
+}
+.dx .orderUI .status {
+  white-space: nowrap;
+}
+.dx .printOnly {
+  display: none;
+}
+
+@media (max-width: 1120px) {
+  .dx .record {
+    padding: 16px;
+    gap: 9px;
+  }
+  .dx .stats > div {
+    padding: 0 6%;
+  }
+}
+
+@media (max-width: 1100px) {
+  .dx .orderGrid {
+    grid-template-columns: minmax(0, 1.55fr) minmax(255px, 1fr);
+    gap: 14px;
+  }
+  .dx .orderUI section.card {
+    padding: 18px;
+  }
+  .dx .orderUI .billRow {
+    flex-wrap: wrap;
+  }
+  .dx .billRow .lineIdentity {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 800px) {
+  .dx .stats > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .dx .stats {
+    padding: 16px 0;
+  }
+  .dx .stats .bubble {
+    width: 32px;
+    height: 32px;
+  }
+  .dx .stats strong {
+    font-size: clamp(14px, 3vw, 19px);
+  }
+  .dx .stats small {
+    font-size: 11px;
+  }
+  .dx .record {
+    grid-template-columns: 1fr auto;
+    gap: 11px 5px;
+  }
+  .dx .record.recordSelectable {
+    grid-template-columns: 24px 1fr auto;
+    gap: 8px 10px;
+    align-items: start;
+  }
+  .dx .recordLabels,
+  .dx .record > svg {
+    display: none;
+  }
+  .dx .record.recordSelectable > :nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+    margin-top: 2px;
+  }
+  .dx .record.recordSelectable > :nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 13px;
+    color: #141927;
+  }
+  .dx .record.recordSelectable > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    font-size: 12px;
+  }
+  .dx .record.recordSelectable > :nth-child(4) {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    font-size: 12px;
+  }
+  .dx .record.recordSelectable > :nth-child(5) {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+    text-align: right;
+  }
+  .dx .records .record {
+    overflow-wrap: anywhere;
+  }
+  .dx .records > .between {
+    padding: 18px 16px;
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .dx .records .segments {
+    padding: 0 12px 14px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+@media (max-width: 780px) {
+  .dx .orderGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dx .orderTitle {
+    gap: 18px;
+  }
+  .dx .orderUI .orderTrack.card {
+    padding: 16px 8px;
+    justify-content: space-between;
+  }
+  .dx .orderTrack div {
+    font-size: 11px;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .dx .orderTrack div:last-child {
+    flex: 1;
+  }
+  .dx .orderTrack div:not(:last-child):after {
+    display: none;
+  }
+  .dx .orderUI .tools {
+    gap: 8px;
+  }
+  .dx .orderUI .btn {
+    font-size: 12px;
+    padding-inline: 11px;
+  }
+  .dx .lineFields {
+    gap: 6px;
+    grid-template-columns: 1fr 0.63fr 1fr;
+  }
+  .dx .lineFields input {
+    padding: 10px 5px;
+  }
+  .dx .orderUI .lineFields label {
+    font-size: 12px;
+  }
+  .dx .orderUI .paper.card {
+    padding: 20px;
+  }
+  .dx .orderUI .goods {
+    width: 43px;
+  }
+  .dx .orderUI .orderSum strong {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 520px) {
+  .dx .stats > div {
+    padding: 0 9px;
+  }
+  .dx .stats small {
+    min-height: 33px;
+  }
+  .dx .segments button,
+  .dx .segments a {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+  .dx .records .buyer .avatar {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+@media print {
+  body:has(.dx .paper) {
+    background: white;
+  }
+  body:has(.dx .paper) .dx > aside,
+  body:has(.dx .paper) .dx > div > header,
+  body:has(.dx .paper) .docTools,
+  body:has(.dx .paper) .no-print,
+  body:has(.dx .paper) .orderUI > :not(.paper) {
+    display: none !important;
+  }
+  body:has(.dx .paper) .dx main {
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+  .dx .orderUI .printOnly.paper {
+    display: grid !important;
+  }
+  .dx .orderUI .paper.card {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    width: 100%;
+  }
+  .dx .paper .billRow {
+    break-inside: avoid;
+  }
+}

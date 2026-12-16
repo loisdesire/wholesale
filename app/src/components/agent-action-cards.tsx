@@ -7,11 +7,11 @@ import type { ActionCardRecord } from "@/lib/agents/action-cards";
 import { approveAgentCardAction, dismissAgentCardAction, runDeskBriefAction } from "@/app/(app)/agent-actions";
 
 const TYPE_BADGE: Record<ActionCardRecord["type"], { label: string; cls: string }> = {
-  VERIFY_RECEIPT: { label: "Receipt Check", cls: "bg-status-progress-bg text-status-progress-fg" },
-  PAYMENT_REMINDER: { label: "Payment Nudge", cls: "bg-accent-soft text-accent" },
-  CONFIRM_DRAFT_ORDER: { label: "Draft Order", cls: "bg-accent-soft text-accent" },
-  CATALOGUE_INGEST: { label: "Catalogue Batch", cls: "bg-status-done-bg text-status-done-fg" },
-  LOW_STOCK_ALERT: { label: "Low Stock", cls: "bg-status-attention-bg text-status-attention-fg" },
+  VERIFY_RECEIPT: { label: "Receipt Check", cls: "Waiting" },
+  PAYMENT_REMINDER: { label: "Payment Nudge", cls: "Payment" },
+  CONFIRM_DRAFT_ORDER: { label: "Draft Order", cls: "Waiting" },
+  CATALOGUE_INGEST: { label: "Catalogue Batch", cls: "" },
+  LOW_STOCK_ALERT: { label: "Low Stock", cls: "Payment" },
 };
 
 const APPROVE_LABEL: Record<ActionCardRecord["type"], string> = {
@@ -60,7 +60,9 @@ export function AgentActionCards({
     setFeedback(null);
     startTransition(async () => {
       const res = await runDeskBriefAction();
-      setFeedback(`${res.briefText}${res.cardsCreated > 0 ? ` (${res.cardsCreated} new action card${res.cardsCreated === 1 ? "" : "s"})` : ""}`);
+      setFeedback(
+        `${res.briefText}${res.cardsCreated > 0 ? ` (${res.cardsCreated} new action card${res.cardsCreated === 1 ? "" : "s"})` : ""}`,
+      );
     });
   };
 
@@ -68,39 +70,38 @@ export function AgentActionCards({
     <section
       className={
         compact
-          ? "border-b border-line bg-accent-soft/35 px-4 py-3 sm:px-5"
-          : "card flex flex-col gap-3 p-5"
+          ? "border-b border-[#e5e7ee] bg-[#edf0ff]/45 px-4 py-3 sm:px-5"
+          : "card padded flex flex-col gap-3"
       }
+      style={compact ? undefined : { marginBottom: 23 }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Sparkles size={15} className="text-accent" />
-          <h2 className="text-sm font-semibold text-ink">
-            AI Agent Desk {cards.length > 0 ? `(${cards.length} pending)` : ""}
-          </h2>
-        </div>
+      <div className="between" style={{ flexWrap: "wrap" }}>
+        <h2>
+          <Sparkles size={18} style={{ color: "var(--blue)" }} />
+          AI agent desk {cards.length > 0 && <em>{cards.length} pending</em>}
+        </h2>
 
         {showBriefTrigger && (
           <button
             type="button"
             disabled={pending}
             onClick={onRunBrief}
-            className="btn btn-secondary btn-sm"
+            className="btn btn-sm"
           >
-            <Sparkles size={13} />
+            <Sparkles size={14} />
             {pending && !busyId ? "Scanning..." : "Run AI Desk Check"}
           </button>
         )}
       </div>
 
       {feedback && (
-        <p className="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-medium text-ink">
+        <p className="rounded-[9px] border border-[#e5e7ee] bg-[#f7f8fa] px-3 py-2 text-[13px] font-medium text-[#141927]">
           {feedback}
         </p>
       )}
 
       {cards.length === 0 ? (
-        <p className="text-xs text-text-muted">
+        <p className="text-[13px]">
           No pending agent proposals. Click &ldquo;Run AI Desk Check&rdquo; to scan unpaid orders, stale drafts, and low stock.
         </p>
       ) : (
@@ -114,58 +115,59 @@ export function AgentActionCards({
             return (
               <li
                 key={card.id}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-surface p-3.5 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-3 rounded-[11px] border border-[#e5e7ee] bg-white p-3.5 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${badge.cls}`}>
+                    <span className={`status ${badge.cls}`}>
+                      <i aria-hidden="true" />
                       {badge.label}
                     </span>
-                    <p className="text-sm font-semibold text-ink">{card.title}</p>
+                    <strong className="text-[14px] text-[#141927]">{card.title}</strong>
                   </div>
-                  <p className="mt-1 text-xs text-text-muted">{card.summary}</p>
+                  <p className="mt-1 text-[13px]">{card.summary}</p>
                   {warnings.length > 0 && (
                     <div className="mt-1.5 flex flex-col gap-1">
                       {warnings.map((w, idx) => (
-                        <p key={idx} className="inline-flex items-center gap-1 text-xs font-medium text-status-attention-fg">
+                        <p key={idx} className="inline-flex items-center gap-1 text-[12px] font-medium text-[#ab6206]">
                           <AlertTriangle size={12} className="shrink-0" />
                           {w}
                         </p>
                       ))}
                     </div>
                   )}
-                  <div className="mt-1.5 flex flex-wrap gap-3 text-[11px]">
+                  <div className="mt-2 flex flex-wrap gap-3 text-[12px]">
                     {card.orderId && (
-                      <Link href={`/orders/${card.orderId}`} className="font-medium text-accent hover:underline">
+                      <Link href={`/orders/${card.orderId}`} className="link">
                         View order
                       </Link>
                     )}
                     {card.conversationId && !compact && (
-                      <Link href={`/inbox/${card.conversationId}`} className="font-medium text-accent hover:underline">
+                      <Link href={`/inbox/${card.conversationId}`} className="link">
                         Open chat
                       </Link>
                     )}
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="tools shrink-0">
                   <button
                     type="button"
                     disabled={pending}
                     onClick={() => onApprove(card.id)}
-                    className="btn btn-primary btn-sm"
+                    className="btn primary btn-sm"
                   >
-                    <Check size={13} />
+                    <Check size={14} />
                     {isBusy ? "Working..." : APPROVE_LABEL[card.type]}
                   </button>
                   <button
                     type="button"
                     disabled={pending}
                     onClick={() => onDismiss(card.id)}
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-sm"
                     aria-label="Dismiss action card"
                   >
-                    <X size={13} />
+                    <X size={14} />
                     Dismiss
                   </button>
                 </div>

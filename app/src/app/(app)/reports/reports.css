@@ -1,0 +1,582 @@
+/* Scoped under .dx (authenticated shell root in app/src/app/(app)/layout.tsx) */
+
+.dx .reports .heading,
+.dx .reports .tools,
+.dx .detailReport > .between,
+.dx .workload > .between {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dx .reports .tools label.btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dx .reports select {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.dx .reports .btn[aria-pressed="true"] {
+  color: var(--blue);
+}
+
+.dx .reports .segments {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: auto;
+  scrollbar-width: none;
+  flex-wrap: wrap;
+}
+
+.dx .reports .segments button,
+.dx .reports .segments a.segLink {
+  font-size: 13px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-weight: 540;
+  color: var(--muted);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dx .reports .segments button:hover,
+.dx .reports .segments a.segLink:hover {
+  background: #f6f7fb;
+}
+
+.dx .reports .segments button[aria-pressed="true"],
+.dx .reports .segments a.segLink[aria-current="page"] {
+  color: var(--blue);
+  background: #edf0ff;
+}
+
+.dx .reports .savedViews {
+  margin: -8px 0 18px;
+  gap: 10px;
+}
+
+.dx .reports .savedViewPill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 2px 4px 2px 2px;
+  gap: 2px;
+}
+
+.dx .reports .savedViewPill[data-active="true"] {
+  background: #edf0ff;
+  border-color: #d6deff;
+}
+
+.dx .reports .savedViewPill[data-active="true"] a {
+  color: var(--blue);
+}
+
+.dx .reports .savedViewPill a {
+  font-size: 13px;
+  padding: 6px 8px;
+  font-weight: 540;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.dx .reports .savedViewPill a:hover {
+  color: var(--ink);
+}
+
+.dx .reports .savedViewPill button {
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.dx .reports .savedViewPill button:hover {
+  background: #f2f4f9;
+  color: #b43442;
+}
+
+.dx .reports .saveViewBar,
+.dx .reports .customRangeBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: -6px 0 18px;
+  padding: 14px 18px;
+}
+
+.dx .reports .customRangeBar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dx .reports .saveViewBar input[type="text"],
+.dx .reports .customRangeBar input[type="date"] {
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fafbfc;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.dx .reportMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.dx .reportMetrics section {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 8%;
+}
+
+.dx .reportMetrics .bubble {
+  height: 40px;
+  width: 40px;
+  border-radius: 12px;
+}
+
+.dx .reportMetrics .b1 {
+  color: #8747cd;
+  background: #f4edff;
+}
+
+.dx .reportMetrics .b3 {
+  color: #b46a08;
+  background: #fff2db;
+}
+
+.dx .reportMetrics strong {
+  display: block;
+  font-size: clamp(20px, 1.85vw, 28px);
+  font-weight: 640;
+  letter-spacing: -0.05em;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.dx .reportSubMetrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  padding: 16px 22px;
+  margin-bottom: 22px;
+}
+
+.dx .reportSubMetrics > div {
+  min-width: 0;
+}
+
+.dx .reportSubMetrics > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+}
+
+.dx .reportSubMetrics small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dx .reportSubMetrics strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 630;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dx .reportSubMetrics .owed {
+  color: #b43442;
+}
+
+.dx .reportSubMetrics .subHint {
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.dx .reports .overview {
+  grid-template-columns: minmax(0, 1.6fr) minmax(350px, 1fr);
+}
+
+.dx .trend {
+  display: flex;
+  flex-direction: column;
+  min-height: 360px;
+}
+
+.dx .plotKey,
+.dx .plotKey span {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+  gap: 18px;
+  margin-top: 14px;
+}
+
+.dx .plotKey span {
+  margin: 0;
+  gap: 7px;
+}
+
+.dx .plotKey span:before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--blue);
+}
+
+.dx .plotKey span + span:before,
+.dx .salesPlot .bar {
+  background: #b4c1ff;
+}
+
+.dx .salesPlot {
+  margin: 29px 0 32px 53px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+}
+
+.dx .salesPlot .rule {
+  border-top: 1px dashed var(--line);
+  position: relative;
+}
+
+.dx .salesPlot .rule small {
+  position: absolute;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+  font-size: 11px;
+}
+
+.dx .salesPlot .bars {
+  display: flex;
+  position: absolute;
+  inset: 0;
+}
+
+.dx .salesPlot button {
+  flex: 1;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  opacity: 1;
+}
+
+.dx .salesPlot .bar {
+  width: min(55%, 46px);
+  display: flex;
+  align-items: flex-end;
+  border-radius: 7px 7px 0 0;
+  overflow: hidden;
+}
+
+.dx .salesPlot .bar span {
+  background: linear-gradient(#506aff, var(--blue));
+  width: 100%;
+}
+
+.dx .salesPlot button:is(:hover, :focus-visible, [aria-pressed="true"]) .bar {
+  outline: 2px solid #8292ff;
+  outline-offset: 2px;
+}
+
+.dx .salesPlot button small {
+  position: absolute;
+  top: calc(100% + 11px);
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.dx .plotTip {
+  display: none;
+  position: absolute;
+  background: #141927;
+  color: white;
+  top: -28px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.dx .salesPlot button:enabled:is(:hover, :focus-visible) .plotTip {
+  display: block;
+}
+
+.dx .salesPlot button:nth-child(-n + 2) .plotTip {
+  left: 0;
+}
+
+.dx .salesPlot button:nth-last-child(-n + 2) .plotTip {
+  right: 0;
+}
+
+.dx .noSales {
+  margin: auto;
+  position: absolute;
+  inset: 40% 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.dx .best > .between {
+  margin-bottom: 12px;
+}
+
+.dx .ranked {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  text-align: left;
+  font-weight: 560;
+  font-size: 13px;
+}
+
+.dx .ranked + .ranked,
+.dx .workRow,
+.dx .detailReport tr {
+  border-top: 1px solid var(--line);
+}
+
+.dx .goods {
+  width: 52px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  object-fit: cover;
+  background: #f4f5fa center/306% 306%;
+  border-radius: 10px;
+  color: var(--muted);
+}
+
+.dx .ranked .goods {
+  height: 39px;
+  width: 39px;
+  border-radius: 9px;
+  flex: none;
+  object-fit: cover;
+}
+
+.dx .ranked > span:nth-child(2) {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.dx .ranked small,
+.dx .workRow small {
+  display: block;
+  margin-top: 3px;
+}
+
+.dx .detailReport {
+  overflow: hidden;
+}
+
+.dx .detailReport > .between {
+  padding: 16px 22px;
+}
+
+.dx .reportScroll {
+  overflow: auto;
+}
+
+.dx .detailReport table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.dx .detailReport :is(td, th) {
+  padding: 16px 24px;
+}
+
+.dx .detailReport :is(td, th):nth-child(-n + 2) {
+  text-align: left;
+}
+
+.dx .detailReport th {
+  background: #fafbfd;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  padding-block: 12px;
+}
+
+.dx .detailReport td:last-child {
+  font-weight: 600;
+}
+
+.dx .workload {
+  margin-bottom: 22px;
+}
+
+.dx .workload .segments {
+  margin: 16px 0;
+}
+
+.dx .workRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+  padding: 13px 0;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.dx .workRow > button,
+.dx .workRow > b:first-child,
+.dx .workRow > .goods + b {
+  flex: 1;
+  text-align: left;
+  font-weight: 560;
+}
+
+.dx .workRow select {
+  height: 34px;
+  max-width: 190px;
+}
+
+@media (max-width: 1180px) {
+  .dx .reportMetrics {
+    gap: 10px;
+  }
+  .dx .reportMetrics section {
+    gap: 9px;
+    padding: 17px 12px;
+  }
+  .dx .reportMetrics .bubble {
+    height: 30px;
+    width: 30px;
+  }
+  .dx .reports .overview {
+    grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  }
+  .dx .reports .padded {
+    padding: 18px;
+  }
+  .dx .ranked {
+    gap: 8px;
+  }
+  .dx .salesPlot {
+    margin-left: 43px;
+  }
+}
+
+@media (max-width: 850px), (min-width: 971px) and (max-width: 1050px) {
+  .dx .reportMetrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dx .reportSubMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dx .reportSubMetrics > div + div {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .dx .reports .overview {
+    grid-template-columns: 1fr;
+  }
+  .dx .trend {
+    min-height: 310px;
+  }
+}
+
+@media (max-width: 540px) {
+  .dx .reports .tools {
+    gap: 6px;
+    width: 100%;
+  }
+  .dx .reports .tools .btn {
+    font-size: 12px;
+    gap: 5px;
+    padding-inline: 8px;
+    flex: auto;
+  }
+  .dx .reports .segments button {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+  .dx .reportMetrics .bubble {
+    width: 26px;
+    height: 26px;
+  }
+  .dx .reportMetrics .bubble svg {
+    width: 16px;
+  }
+  .dx .reportMetrics section {
+    padding: 12px 9px;
+    gap: 6px;
+  }
+  .dx .reportMetrics small {
+    font-size: 11px;
+  }
+  .dx .reportMetrics strong {
+    font-size: 17px;
+  }
+  .dx .salesPlot button small {
+    font-size: 10px;
+    white-space: normal;
+    width: 27px;
+  }
+  .dx .salesPlot {
+    margin-bottom: 42px;
+  }
+  .dx .detailReport > .between {
+    padding: 12px;
+  }
+  .dx .detailReport :is(td, th) {
+    padding: 13px;
+  }
+  .dx .workRow > button {
+    min-width: 70%;
+  }
+  .dx .workload.padded {
+    padding: 15px;
+  }
+  .dx .workRow select {
+    margin-left: auto;
+  }
+  .dx .reports .btn svg {
+    width: 15px;
+  }
+}

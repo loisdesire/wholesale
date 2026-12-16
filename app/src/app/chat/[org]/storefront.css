@@ -1,0 +1,786 @@
+/* Scoped Dispatch Storefront Styles (ported from studio_prototype/storefront.css) */
+.boutique {
+  --blue: #304fff;
+  --line: #e5e7ee;
+  --muted: #697184;
+  background: white;
+  color: #10152a;
+  min-height: 100dvh;
+  font-family: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+}
+.boutique *,
+.boutique *::before,
+.boutique *::after {
+  box-sizing: border-box;
+}
+.boutique button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.boutique button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.boutique h1,
+.boutique h2,
+.boutique p {
+  margin: 0;
+}
+.boutique small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 440;
+}
+.boutique .between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.boutique .goods {
+  width: 52px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  object-fit: cover;
+  background: #f4f5fa;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.boutique .bubble {
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  width: 33px;
+  height: 33px;
+  background: #e8edff;
+  color: var(--blue);
+  flex: none;
+}
+.boutique .buyWidth {
+  width: min(90%, 1320px);
+  margin: auto;
+}
+.boutique .buyerNav {
+  border-bottom: 1px solid var(--line);
+  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.boutique .buyerNav .buyWidth,
+.boutique .buyerSearch,
+.boutique .buyFilters,
+.boutique .sortStyles,
+.boutique .buyStep,
+.boutique .styleOptions,
+.boutique .storeFoot,
+.boutique .bagLine,
+.boutique .eyebrow {
+  display: flex;
+  align-items: center;
+}
+.boutique .buyerNav .buyWidth {
+  height: 82px;
+  gap: 26px;
+}
+.boutique button > svg,
+.boutique .buyerSearch svg {
+  width: 20px;
+  height: 20px;
+}
+.boutique .merchant {
+  font-weight: 720;
+  font-size: 22px;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+  text-align: left;
+  max-width: 32%;
+  gap: 11px;
+}
+.boutique .merchant > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 13px;
+  width: 41px;
+  height: 41px;
+  background: var(--blue);
+  color: white;
+}
+.boutique .merchant svg {
+  width: 23px;
+}
+.boutique .buyerSearch {
+  margin: auto;
+  width: min(36%, 470px);
+  padding: 0 17px;
+  background: #f6f7fa;
+  border: 1px solid #edf0f4;
+  height: 44px;
+  gap: 10px;
+  border-radius: 24px;
+  color: var(--muted);
+}
+.boutique .buyerSearch input {
+  background: none;
+  font-size: 14px;
+  color: #141927;
+  outline: 0;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  padding: 0;
+}
+.boutique .buyerSearch:focus-within {
+  outline: 2px solid var(--blue);
+}
+.boutique .savedNav,
+.boutique .openBag {
+  font-weight: 550;
+  font-size: 14px;
+}
+.boutique .savedNav[aria-pressed="true"],
+.boutique .saveStyle[aria-pressed="true"] {
+  color: var(--blue);
+}
+.boutique .openBag,
+.boutique .chatFab,
+.boutique .heroCopy button,
+.boutique .buyAction {
+  background: var(--blue);
+  border-radius: 40px;
+  height: 44px;
+  padding: 0 20px;
+  color: white;
+  font-weight: 560;
+  justify-content: center;
+}
+.boutique .openBag b {
+  background: white;
+  color: var(--blue);
+  border-radius: 99px;
+  min-width: 20px;
+  padding: 3px 5px;
+  font-size: 11px;
+  text-align: center;
+}
+.boutique :is(.openBag, .heroCopy button, .buyAction):hover:not(:disabled) {
+  color: white;
+  background: #1633de;
+}
+.boutique .buyHero {
+  background: linear-gradient(100deg, #ebefff, #c8d8fe 60%);
+  border-radius: 24px;
+  position: relative;
+  overflow: hidden;
+  margin-top: 28px;
+  min-height: clamp(298px, 26vw, 382px);
+  display: flex;
+  align-items: center;
+}
+.boutique .fashionImage {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 78%;
+  background: url("/styles.webp") top right/cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 36%);
+}
+.boutique .heroCopy {
+  position: relative;
+  padding: 36px 5%;
+  width: 64%;
+}
+.boutique .eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.135em;
+  text-transform: uppercase;
+  color: #2645df;
+  gap: 10px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.boutique .eyebrow:before {
+  content: "";
+  width: 28px;
+  height: 2px;
+  background: currentColor;
+}
+.boutique .heroCopy h1 {
+  font-size: clamp(38px, 4.45vw, 67px);
+  line-height: 1.035;
+  font-weight: 670;
+  letter-spacing: -0.064em;
+  margin: 18px 0 27px;
+  display: block;
+}
+.boutique .heroCopy button {
+  gap: 16px;
+  height: 46px;
+  padding: 0 22px;
+}
+.boutique .heroCopy button svg {
+  width: 17px;
+}
+.boutique .browseStyles {
+  padding: 38px 0 54px;
+  scroll-margin-top: 80px;
+}
+.boutique .browseStyles h2 {
+  display: flex;
+  align-items: center;
+  font-size: clamp(23px, 2.1vw, 32px);
+  letter-spacing: -0.05em;
+  gap: 12px;
+  font-weight: 650;
+}
+.boutique .browseStyles h2 small {
+  background: #f1f3f7;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.boutique .sortStyles {
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.boutique .sortStyles svg {
+  width: 16px;
+  height: 16px;
+}
+.boutique .sortStyles select {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding-right: 4px;
+  font: inherit;
+  color: inherit;
+  outline: 0;
+}
+.boutique .buyFilters {
+  gap: 9px;
+  margin: 20px 0 24px;
+  white-space: nowrap;
+  overflow: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+.boutique .buyFilters button,
+.boutique .styleOptions button {
+  background: #f5f6f8;
+  border-radius: 24px;
+  justify-content: center;
+  padding: 10px 19px;
+  font-size: 13px;
+  font-weight: 530;
+}
+.boutique .buyFilters button[aria-pressed="true"],
+.boutique .styleOptions button[aria-pressed="true"] {
+  background: #11162b;
+  color: white;
+}
+.boutique .buyFilters label {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.boutique .buyFilters input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+.boutique .styleGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px 22px;
+}
+.boutique .styleCard,
+.boutique .detailPhoto {
+  position: relative;
+  min-width: 0;
+}
+.boutique .styleCard .goods,
+.boutique .detailPhoto .goods {
+  width: 100%;
+  height: auto;
+  border-radius: 17px;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.boutique .openStyle {
+  display: grid;
+  grid-template-columns: 100%;
+  text-align: left;
+  gap: 5px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.boutique .openStyle strong {
+  font-size: 16px;
+  margin-top: 10px;
+  letter-spacing: -0.035em;
+  font-weight: 620;
+}
+.boutique .openStyle small {
+  font-size: 13px;
+}
+.boutique .openStyle:hover .goods {
+  filter: brightness(0.96);
+}
+.boutique .styleCard .between {
+  margin-top: 8px;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 34px;
+  font-size: 16px;
+}
+.boutique .saveStyle,
+.boutique .addStyle {
+  border-radius: 50%;
+  background: white;
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+}
+.boutique .saveStyle {
+  position: absolute;
+  right: 13px;
+  top: 13px;
+  box-shadow: 0 2px 8px #1519250c;
+}
+.boutique .saveStyle svg {
+  width: 18px;
+}
+.boutique .addStyle,
+.boutique .inBag {
+  background: #edf1ff;
+  color: var(--blue);
+}
+.boutique .inBag {
+  font-size: 12px;
+  padding: 6px 11px;
+  border-radius: 20px;
+  gap: 4px;
+  font-weight: 560;
+}
+.boutique .inBag svg {
+  width: 14px;
+}
+.boutique .chatFab {
+  position: fixed;
+  bottom: 28px;
+  right: 3.5%;
+  height: 50px;
+  box-shadow: 0 6px 22px #15265c36;
+  z-index: 2;
+  background: #11162b;
+}
+.boutique .chatFab:hover {
+  color: white;
+  background: #242d50;
+}
+.boutique .chatFab svg {
+  color: #daff45;
+}
+.boutique .storeFoot {
+  border-top: 1px solid var(--line);
+  padding: 28px 0 100px;
+  color: var(--muted);
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.boutique .noStyles {
+  padding: 46px 0;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.boutique .link {
+  color: var(--blue);
+  font-weight: 560;
+}
+body:has(.buySheet[open]) {
+  overflow: hidden;
+}
+.boutique .buySheet {
+  border: 0;
+  background: white;
+  margin: 0 0 0 auto;
+  max-height: none;
+  max-width: 100%;
+  width: 458px;
+  height: 100dvh;
+  color: inherit;
+  padding: 0 26px 28px;
+  overflow-wrap: anywhere;
+}
+.boutique .buySheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.boutique .buySheet > * {
+  flex: none;
+  min-width: 0;
+}
+.boutique .buySheet::backdrop {
+  background: #0c142f66;
+}
+.boutique .sheetTitle {
+  position: sticky;
+  top: 0;
+  background: white;
+  padding: 24px 0 18px;
+  border-bottom: 1px solid var(--line);
+  z-index: 1;
+}
+.boutique .sheetTitle button {
+  padding: 7px;
+  background: #f5f6fa;
+  border-radius: 50%;
+}
+.boutique .buySheet h2 {
+  font-size: 22px;
+  letter-spacing: -0.045em;
+  font-weight: 650;
+}
+.boutique .unitPrice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 20px;
+}
+.boutique .styleOptions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.boutique .buyStep {
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  width: fit-content;
+  gap: 4px;
+}
+.boutique .buyStep button {
+  height: 36px;
+  width: 36px;
+  justify-content: center;
+}
+.boutique .buyStep b {
+  min-width: 24px;
+  text-align: center;
+}
+.boutique .buyStep svg,
+.boutique .bagLine button svg {
+  width: 16px;
+}
+.boutique .buyAction {
+  height: 48px;
+  width: 100%;
+}
+.boutique .buyLink {
+  color: var(--blue);
+  font-weight: 560;
+  justify-content: center;
+  padding: 5px;
+  width: 100%;
+}
+.boutique .bagLine {
+  gap: 15px;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 18px;
+}
+.boutique .bagLine .goods {
+  width: 70px;
+}
+.boutique .bagLine small {
+  margin: 6px 0 9px;
+}
+.boutique .bagLine > div:last-child {
+  margin-left: auto;
+  display: grid;
+  justify-items: end;
+  gap: 14px;
+}
+.boutique .bagLine > div:last-child button {
+  color: #727991;
+  padding: 6px;
+}
+.boutique .buySheet form {
+  display: grid;
+  gap: 14px;
+}
+.boutique .buySheet label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 560;
+}
+.boutique .buySheet label input,
+.boutique .buySheet label textarea {
+  width: 100%;
+  border: 1px solid #dbe0eb;
+  border-radius: 9px;
+  padding: 12px;
+  font: inherit;
+  font-weight: 430;
+  color: #141927;
+  background: white;
+}
+.boutique .buySheet label textarea {
+  min-height: 82px;
+  resize: vertical;
+}
+.boutique .quoteDone {
+  background: #eff3ff;
+  border-radius: 16px;
+  padding: 22px;
+}
+.boutique .quoteDone svg {
+  margin-bottom: 10px;
+  color: var(--blue);
+}
+.boutique .buySheet .buyerThread {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.boutique .buyerThread > * {
+  flex: none;
+}
+.boutique .buyerThread .botBubble {
+  background: #f5f6fa;
+  border-radius: 14px;
+  padding: 14px;
+  color: inherit;
+  margin: 0;
+  max-width: 88%;
+  align-self: flex-start;
+}
+.boutique .buyerThread .userBubble {
+  align-self: flex-end;
+  background: var(--blue);
+  color: white;
+  border-radius: 14px;
+  padding: 14px;
+  max-width: 84%;
+}
+.boutique .buyerThread .userBubble a {
+  color: white;
+  text-decoration: underline;
+}
+.boutique .buyerThread .botBubble a {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.boutique .buySheet .buyerSearch {
+  width: 100%;
+}
+@media (max-width: 980px) {
+  .boutique .buyWidth {
+    width: 93%;
+  }
+  .boutique .buyerNav .buyWidth {
+    gap: 15px;
+  }
+  .boutique .merchant {
+    font-size: 18px;
+  }
+  .boutique .styleGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px 15px;
+  }
+  .boutique .buyHero {
+    min-height: 250px;
+  }
+  .boutique .heroCopy {
+    padding: 26px 4%;
+  }
+  .boutique .heroCopy h1 {
+    font-size: 4.8vw;
+  }
+  .boutique .fashionImage {
+    width: 80%;
+  }
+  .boutique .buyFilters button {
+    padding: 10px 15px;
+  }
+}
+@media (max-width: 730px) {
+  .boutique .buyerNav .buyWidth {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 12px;
+    padding: 12px 0;
+  }
+  .boutique .buyerSearch {
+    width: 100%;
+    order: 4;
+    height: 39px;
+  }
+  .boutique .merchant {
+    max-width: none;
+    flex: 1;
+    gap: 7px;
+  }
+  .boutique .merchant > span {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .boutique .merchant svg {
+    width: 18px;
+  }
+  .boutique .savedNav span,
+  .boutique .openBag span,
+  .boutique .chatFab span {
+    display: none;
+  }
+  .boutique .openBag {
+    padding: 0 11px;
+    gap: 6px;
+    height: 37px;
+  }
+  .boutique .buyHero {
+    margin-top: 16px;
+    min-height: 0;
+    border-radius: 18px;
+  }
+  .boutique .heroCopy h1 {
+    font-size: 5.3vw;
+    margin: 13px 0 20px;
+  }
+  .boutique .eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+  }
+  .boutique .eyebrow:before {
+    width: 12px;
+  }
+  .boutique .heroCopy button {
+    font-size: 12px;
+    height: 36px;
+    padding: 0 13px;
+    gap: 8px;
+  }
+  .boutique .browseStyles {
+    padding-top: 25px;
+    scroll-margin-top: 112px;
+  }
+  .boutique .styleGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 23px 13px;
+  }
+  .boutique .styleCard .goods {
+    border-radius: 13px;
+  }
+  .boutique .styleCard .saveStyle {
+    width: 31px;
+    height: 31px;
+    right: 9px;
+    top: 9px;
+  }
+  .boutique .openStyle strong,
+  .boutique .styleCard .between {
+    font-size: 14px;
+  }
+  .boutique .chatFab {
+    height: 48px;
+    width: 48px;
+    bottom: 20px;
+  }
+  .boutique .sortStyles {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .boutique .buyFilters {
+    margin: 14px 0 17px;
+  }
+  .boutique .buyFilters button {
+    font-size: 12px;
+  }
+  .boutique .buySheet {
+    padding-inline: 18px;
+  }
+  .boutique .browseStyles h2 {
+    font-size: 20px;
+    gap: 6px;
+  }
+  .boutique .browseStyles h2 small {
+    padding: 3px 6px;
+  }
+  .boutique .sortStyles select {
+    max-width: 96px;
+  }
+}
+@media (max-width: 520px) {
+  .boutique .buyHero {
+    background: linear-gradient(130deg, #e9eeff, #ceddff);
+  }
+  .boutique .fashionImage {
+    width: 100%;
+    background-size: auto 100%;
+    background-position: 88% top;
+    mask-image: linear-gradient(90deg, transparent 25%, #000 62%);
+  }
+  .boutique .heroCopy {
+    padding: 22px 4%;
+    width: 55%;
+  }
+  .boutique .heroCopy h1 {
+    font-size: 6.8vw;
+  }
+  .boutique .eyebrow {
+    display: none;
+  }
+  .boutique .styleCard .between {
+    margin-top: 5px;
+  }
+  .boutique .openStyle small {
+    font-size: 12px;
+  }
+  .boutique .buyFilters {
+    gap: 6px;
+  }
+  .boutique .merchant {
+    font-size: 16px;
+  }
+  .boutique .buySheet .bagLine {
+    gap: 9px;
+  }
+  .boutique .bagLine .goods {
+    width: 50px;
+  }
+  .boutique .inBag {
+    padding: 4px 6px;
+  }
+  .boutique .buyerNav .buyWidth {
+    gap: 9px;
+  }
+  .boutique .sortStyles svg {
+    display: none;
+  }
+}

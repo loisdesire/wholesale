@@ -12,58 +12,57 @@ export function ReconciliationPanel() {
   );
 
   return (
-    <div className="flex flex-col gap-3">
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <form action={formAction}>
-        <button
-          type="submit"
-          disabled={pending}
-          className="btn btn-secondary"
-        >
-          {pending ? "Checking against Paystack…" : "Run reconciliation (last 30 days)"}
-        </button>
+        <div>
+          <button type="submit" disabled={pending} className="btn">
+            {pending ? "Checking against Paystack..." : "Compare charges (last 30 days)"}
+          </button>
+        </div>
       </form>
-      {state.error && <p className="text-sm text-status-attention-fg">{state.error}</p>}
+      {state.error && (
+        <p className="owed" role="alert">
+          {state.error}
+        </p>
+      )}
       {state.result && (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-text-muted">
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <p>
             Checked {state.result.paystackTransactionsChecked} successful Paystack transaction
             {state.result.paystackTransactionsChecked === 1 ? "" : "s"} from the last {state.result.sinceDays} days
-            across the platform, {state.result.matchingThisOrganization} of which belong to this organization.
+            across the platform, {state.result.matchingThisOrganization} of which belong to this organization. This
+            check is read-only.
           </p>
           {state.result.discrepancies.length === 0 ? (
             <p className="empty">
-              No discrepancies — everything Paystack says it charged matches what&apos;s recorded here.
+              No discrepancies. Everything Paystack says it charged matches what is recorded here.
             </p>
           ) : (
-            <div className="rounded-2xl ring-2 ring-status-attention-fg/25">
-              <div className="card overflow-x-auto">
-                <table className="table">
-                  <thead>
-                    <tr className="thead-row">
-                      <th className="px-4 py-2">Reference</th>
-                      <th className="px-4 py-2">Issue</th>
-                      <th className="px-4 py-2 text-right">Paystack</th>
-                      <th className="px-4 py-2 text-right">Recorded here</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {state.result.discrepancies.map((d) => (
-                      <tr key={d.reference} className="trow">
-                        <td className="px-4 py-3 font-tabular text-xs text-ink">{d.reference}</td>
-                        <td className="px-4 py-3 text-xs text-text-muted">
-                          {d.kind === "MISSING_LOCALLY" ? d.note : "Paystack and our own record disagree on the amount."}
-                        </td>
-                        <td className="px-4 py-3 text-right font-tabular text-ink">
-                          {formatMoney(d.kind === "MISSING_LOCALLY" ? d.amountCents : d.paystackAmountCents)}
-                        </td>
-                        <td className="px-4 py-3 text-right font-tabular text-ink">
-                          {d.kind === "MISSING_LOCALLY" ? "— nothing recorded" : formatMoney(d.recordedAmountCents)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+            <div>
+              {state.result.discrepancies.map((d) => (
+                <div className="paymentLine" key={d.reference}>
+                  <span>
+                    <b>{d.reference}</b>
+                    <small>
+                      {d.kind === "MISSING_LOCALLY"
+                        ? d.note
+                        : "Paystack and our own record disagree on the amount."}
+                    </small>
+                  </span>
+                  <span>
+                    Paystack:{" "}
+                    {formatMoney(d.kind === "MISSING_LOCALLY" ? d.amountCents : d.paystackAmountCents)}
+                  </span>
+                  <b>
+                    {d.kind === "MISSING_LOCALLY"
+                      ? "Nothing recorded"
+                      : formatMoney(d.recordedAmountCents)}
+                  </b>
+                  <span className="owed">
+                    {d.kind === "MISSING_LOCALLY" ? "Missing record" : "Amount mismatch"}
+                  </span>
+                </div>
+              ))}
             </div>
           )}
         </div>

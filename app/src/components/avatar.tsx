@@ -5,7 +5,7 @@ const PALETTE = [
   "bg-[#dcf6e7] text-[#08774a]",
   "bg-[#fff0d1] text-[#8f5200]",
   "bg-[#fde7e4] text-[#b3261e]",
-  "bg-[#e9e4ff] text-[#5b34c9]",
+  "bg-[#f1eaff] text-[#734bc4]",
   "bg-[#d9f3f7] text-[#0b6c7d]",
   "bg-[#fbe3f1] text-[#a61e6e]",
 ];
@@ -13,7 +13,7 @@ const PALETTE = [
 const SIZES = {
   xs: "h-6 w-6 text-[10px]",
   sm: "h-8 w-8 text-xs",
-  md: "h-9 w-9 text-[13px]",
+  md: "h-[35px] w-[35px] text-[12px]",
   lg: "h-12 w-12 text-base",
   xl: "h-16 w-16 text-xl",
   // Product thumbnail stand-in: same footprint as a product photo.
@@ -41,7 +41,9 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 select-none items-center justify-center font-semibold ${SIZES[size]} ${tone} ${
+      className={`inline-grid shrink-0 select-none place-items-center font-[590] ${
+        size === "md" && shape === "circle" ? "avatar" : ""
+      } ${SIZES[size]} ${tone} ${
         shape === "square" ? "rounded-[10px]" : shape === "tile" ? "rounded-lg" : "rounded-full"
       }`}
     >

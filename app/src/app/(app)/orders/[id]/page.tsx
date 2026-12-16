@@ -1,18 +1,33 @@
 import Link from "next/link";
-import { ensurePublicToken } from "@/lib/order-tracking";
-import { TrackingLink } from "./tracking-link";
 import { notFound } from "next/navigation";
+import {
+  ArrowLeft,
+  ChevronRight,
+  Clock3,
+  MessageCircle,
+  Package,
+  RotateCcw,
+  Truck,
+  Wallet,
+} from "lucide-react";
 import { auth } from "@/lib/auth";
 import { tenantDb } from "@/lib/db";
+import { ensurePublicToken } from "@/lib/order-tracking";
 import { getStockByProduct } from "@/lib/stock";
 import { formatDateTime, formatMoney } from "@/lib/format";
-import { OrderStepper } from "@/components/order-stepper";
-import { RefundStatusBadge, ReturnStatusBadge } from "@/components/status-badge";
 import { getReturnableQuantities } from "@/lib/returns";
 import { findDuplicateOrders } from "@/lib/orders";
 import { listOrganizationMembers } from "@/lib/membership";
+import { Avatar } from "@/components/avatar";
+import { OrderStepper } from "@/components/order-stepper";
+import {
+  OrderStatusBadge,
+  RefundStatusBadge,
+  ReturnStatusBadge,
+} from "@/components/status-badge";
 import { AssigneeControl } from "@/components/assignee-control";
 import { PrintButton } from "@/components/print-button";
+import { ProductPhoto } from "@/components/dispatch/orders/product-photo";
 import { removeOrderItemAction } from "../actions";
 import { OrderActions } from "./order-actions";
 import { OrderDetailsForm, QuantityForm } from "./order-edit-forms";
@@ -20,15 +35,18 @@ import { CloseShortForm, ShipForm } from "./fulfilment-ui";
 import { AmendOrderForm } from "./amend-ui";
 import { AddItemForm } from "./add-item-form";
 import { RequestReturnForm, ReturnActions } from "./returns-ui";
+import { TrackingLink } from "./tracking-link";
+import { PaymentLinkButton } from "./payment-link-button";
+import "@/components/dispatch/orders/orders.css";
 
 const AUDIT_ACTION_LABEL: Record<string, string> = {
   ORDER_DRAFTED: "Order drafted",
   ORDER_CONFIRMED: "Order confirmed, stock reserved",
   PAYMENT_MARKED_PAID: "Marked as paid",
   PAYMENT_RECORDED: "Payment recorded",
-  ORDER_FULFILLED: "Fully shipped — order fulfilled",
+  ORDER_FULFILLED: "Fully shipped · order fulfilled",
   ORDER_PARTIALLY_SHIPPED: "Part of the order shipped",
-  ORDER_CLOSED_SHORT: "Closed short — unshipped items refunded",
+  ORDER_CLOSED_SHORT: "Closed short · unshipped items refunded",
   ORDER_AMENDED: "Order amended",
   ORDER_CANCELLED: "Order cancelled",
   ORDER_ITEM_QUANTITY_CHANGED: "Item quantity changed",
@@ -41,33 +59,66 @@ const AUDIT_ACTION_LABEL: Record<string, string> = {
   REFUND_REQUESTED_PROVIDER: "Refund requested from the payment provider",
   SHIP_NOTICE_SENT: "Shipping message sent to the customer",
   SHIP_NOTICE_SKIPPED: "No shipping message sent (no chat with this customer)",
-  SHIP_NOTICE_FAILED: "Shipping message could not be sent — send the status link by hand",
+  SHIP_NOTICE_FAILED:
+    "Shipping message could not be sent · send the status link by hand",
 };
 
 export const metadata = { title: "Order" };
 
-export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function OrderDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
   const session = await auth();
   const organizationId = session!.user.organizationId;
   const db = tenantDb(organizationId);
 
-  const order = await db.order.findFirst({
-    where: { id, organizationId },
-    include: {
-      customer: { include: { addresses: { orderBy: { createdAt: "asc" } } } },
-      conversation: true,
-      items: { include: { product: true }, orderBy: { createdAt: "asc" } },
-      payments: { include: { recordedBy: true }, orderBy: { createdAt: "asc" } },
-    },
-  });
+  const [order, org] = await Promise.all([
+    db.order.findFirst({
+      where: { id, organizationId },
+      include: {
+        customer: { include: { addresses: { orderBy: { createdAt: "asc" } } } },
+        conversation: true,
+        items: {
+          include: {
+            product: {
+              include: {
+                images: {
+                  select: { id: true },
+                  orderBy: { position: "asc" },
+                  take: 1,
+                },
+              },
+            },
+          },
+          orderBy: { createdAt: "asc" },
+        },
+        payments: {
+          include: { recordedBy: true },
+          orderBy: { createdAt: "asc" },
+        },
+      },
+    }),
+    db.organization.findUnique({
+      where: { id: organizationId },
+      select: { name: true },
+    }),
+  ]);
   if (!order) notFound();
 
   const paidCents = order.payments.reduce((sum, p) => sum + p.amountCents, 0);
+  const balanceCents =
+    order.status === "DRAFT" || order.status === "CANCELLED"
+      ? 0
+      : Math.max(0, order.totalCents - paidCents);
 
   const isOwner = session!.user.role === "OWNER";
   const duplicates =
-    order.status === "DRAFT" ? await findDuplicateOrders(organizationId, order.id, db) : [];
+    order.status === "DRAFT"
+      ? await findDuplicateOrders(organizationId, order.id, db)
+      : [];
   const [returns, returnable] = await Promise.all([
     db.orderReturn.findMany({
       where: { orderId: order.id, organizationId },
@@ -93,7 +144,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 
   const shipments = await db.shipment.findMany({
     where: { orderId: order.id, organizationId },
-    include: { items: { include: { orderItem: { include: { product: true } } } } },
+    include: {
+      items: { include: { orderItem: { include: { product: true } } } },
+    },
     orderBy: { createdAt: "asc" },
   });
   const trackingPath =
@@ -101,7 +154,14 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       ? `/track/${organizationId}/${await ensurePublicToken(organizationId, order.id)}`
       : null;
   const shippedByItem = new Map<string, number>();
-  for (const sh of shipments) for (const it of sh.items) shippedByItem.set(it.orderItemId, (shippedByItem.get(it.orderItemId) ?? 0) + it.quantity);
+  for (const sh of shipments) {
+    for (const it of sh.items) {
+      shippedByItem.set(
+        it.orderItemId,
+        (shippedByItem.get(it.orderItemId) ?? 0) + it.quantity,
+      );
+    }
+  }
   const shipLines = order.items.map((item) => ({
     orderItemId: item.id,
     label: `${item.product.name}${item.variantLabel ? ` (${item.variantLabel})` : ""}`,
@@ -110,12 +170,18 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     shipped: shippedByItem.get(item.id) ?? 0,
     unit: item.product.unit,
   }));
-  const unshippedUnits = shipLines.reduce((sum, l) => sum + (l.ordered - l.shipped), 0);
-  const unshippedValue = order.items.reduce(
-    (sum, item) => sum + (item.quantity - (shippedByItem.get(item.id) ?? 0)) * item.unitPriceCents,
-    0
+  const unshippedUnits = shipLines.reduce(
+    (sum, l) => sum + (l.ordered - l.shipped),
+    0,
   );
-  const canShip = order.status === "PAID" || order.status === "PARTIALLY_FULFILLED";
+  const unshippedValue = order.items.reduce(
+    (sum, item) =>
+      sum +
+      (item.quantity - (shippedByItem.get(item.id) ?? 0)) * item.unitPriceCents,
+    0,
+  );
+  const canShip =
+    order.status === "PAID" || order.status === "PARTIALLY_FULFILLED";
 
   const [auditLog, activeProducts, stockMap, members] = await Promise.all([
     db.auditLog.findMany({
@@ -124,9 +190,14 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       orderBy: { createdAt: "asc" },
     }),
     order.status === "DRAFT" || order.status === "CONFIRMED"
-      ? db.product.findMany({ where: { organizationId, active: true }, orderBy: { name: "asc" } })
+      ? db.product.findMany({
+          where: { organizationId, active: true },
+          orderBy: { name: "asc" },
+        })
       : Promise.resolve([]),
-    order.status === "DRAFT" ? getStockByProduct(organizationId, db) : Promise.resolve(new Map()),
+    order.status === "DRAFT"
+      ? getStockByProduct(organizationId, db)
+      : Promise.resolve(new Map()),
     listOrganizationMembers(organizationId),
   ]);
 
@@ -143,402 +214,456 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   });
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Who, how much, where it is in its journey, and the next step — in that order. */}
-      <header className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <Link href="/orders" className="back-link self-start">
-            ← Orders
-          </Link>
-          <PrintButton label="Print invoice" />
-        </div>
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="page-title truncate">
-              <Link href={`/customers/${order.customer.id}`} className="underline-offset-4 hover:underline">
-                {order.customer.name ?? "Unnamed"}
-              </Link>
-            </h1>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-text-muted">
-              <span className="font-mono text-xs">{order.reference}</span>
-              <span className="font-tabular">{order.customer.phone}</span>
-              {order.conversation && (
-                <Link href={`/inbox/${order.conversation.id}`} className="link">
-                  Chat
-                </Link>
-              )}
-            </p>
-          </div>
-          <p className="shrink-0 font-display text-2xl font-bold tracking-tight text-ink sm:text-4xl">
-            {formatMoney(order.totalCents, order.currency)}
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <OrderStepper status={order.status} />
-          <div className="flex shrink-0 items-center gap-2 text-sm text-text-muted">
-            Assigned to
-            <AssigneeControl
-              kind="order"
-              id={order.id}
-              currentAssigneeId={order.assignedToId}
-              members={members}
+    <div className="orderUI">
+      <Link href="/orders" className="orderBack">
+        <ArrowLeft size={16} />
+        All orders
+      </Link>
+
+      <div className="between orderTitle">
+        <h1>
+          {order.reference}
+          <OrderStatusBadge status={order.status} />
+        </h1>
+        <div className="tools">
+          <PrintButton label="Invoice" />
+          {["DRAFT", "CONFIRMED", "PAID", "PARTIALLY_FULFILLED"].includes(
+            order.status,
+          ) && (
+            <OrderActions
+              orderId={order.id}
+              status={order.status}
               isOwner={isOwner}
-              currentUserId={session!.user.id}
+              duplicateOf={duplicates.map((d) => d.reference)}
             />
-          </div>
-        </div>
-        {["DRAFT", "CONFIRMED", "PAID", "PARTIALLY_FULFILLED"].includes(order.status) && (
-          <OrderActions
-            orderId={order.id}
-            status={order.status}
-            isOwner={isOwner}
-            duplicateOf={duplicates.map((d) => d.reference)}
-          />
-        )}
-      </header>
-
-      <div className="rail-layout">
-        <div>
-      <section>
-        <h2 className="section-title mb-3">Items</h2>
-        <div className="card overflow-hidden">
-          <ul className="divide-y divide-line md:hidden">
-            {order.items.map((item) => (
-              <li key={item.id} className="flex flex-col gap-2 px-4 py-3 text-sm">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-medium text-ink">{item.product.name}</p>
-                    <p className="text-xs text-text-muted">
-                      {item.variantLabel ? `${item.variantLabel} · ` : ""}
-                      {item.quantity} × {formatMoney(item.unitPriceCents, order.currency)}
-                    </p>
-                  </div>
-                  <p className="shrink-0 font-tabular font-semibold text-ink">
-                    {formatMoney(item.unitPriceCents * item.quantity, order.currency)}
-                  </p>
-                </div>
-                {order.status === "DRAFT" && (
-                  <div className="flex items-center justify-between gap-3">
-                    <QuantityForm orderId={order.id} orderItemId={item.id} quantity={item.quantity} moq={item.product.moq} />
-                    <form action={removeOrderItemAction.bind(null, order.id, item.id)}>
-                      <button type="submit" className="text-xs text-status-attention-fg hover:underline">
-                        Remove
-                      </button>
-                    </form>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className="hidden overflow-x-auto md:block">
-            <table className="table">
-              <thead>
-                <tr className="thead-row">
-                  <th className="px-4 py-2">Product</th>
-                  <th className="px-4 py-2 text-right">Qty</th>
-                  <th className="px-4 py-2 text-right">Unit price</th>
-                  <th className="px-4 py-2 text-right">Line total</th>
-                  {order.status === "DRAFT" && <th className="px-4 py-2" />}
-                </tr>
-              </thead>
-              <tbody>
-                {order.items.map((item) => (
-                  <tr key={item.id} className="trow">
-                    <td className="px-4 py-3 text-ink">
-                      {item.product.name}
-                      {item.variantLabel ? ` (${item.variantLabel})` : ""}
-                      <span className="ml-2 font-mono text-xs text-text-muted">{item.product.sku}</span>
-                    </td>
-                    <td className="px-4 py-3 text-right font-tabular text-ink">
-                      {order.status === "DRAFT" ? (
-                        <QuantityForm
-                          orderId={order.id}
-                          orderItemId={item.id}
-                          quantity={item.quantity}
-                          moq={item.product.moq}
-                        />
-                      ) : (
-                        item.quantity
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right font-tabular text-text-muted">
-                      {formatMoney(item.unitPriceCents, order.currency)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-tabular text-ink">
-                      {formatMoney(item.unitPriceCents * item.quantity, order.currency)}
-                    </td>
-                    {order.status === "DRAFT" && (
-                      <td className="px-4 py-3 text-right">
-                        <form action={removeOrderItemAction.bind(null, order.id, item.id)}>
-                          <button type="submit" className="text-xs text-status-attention-fg hover:underline">
-                            Remove
-                          </button>
-                        </form>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="flex items-center justify-between border-t border-line bg-paper/60 px-[1.125rem] py-3.5">
-            <span className="text-sm font-semibold text-ink">Total</span>
-            <span className="font-tabular text-base font-bold text-ink">
-              {formatMoney(order.totalCents, order.currency)}
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {order.status === "DRAFT" && (
-        <section>
-          <h2 className="section-title mb-3">Add a product</h2>
-          <AddItemForm orderId={order.id} products={productOptions} />
-        </section>
-      )}
-
-      {order.status === "CONFIRMED" && (
-        <details className="disclosure card p-5">
-          <summary>Change quantities or add a product</summary>
-          <AmendOrderForm
-            orderId={order.id}
-            lines={order.items.map((item) => ({
-              orderItemId: item.id,
-              label: `${item.product.name}${item.variantLabel ? ` (${item.variantLabel})` : ""}`,
-              sku: item.product.sku,
-              quantity: item.quantity,
-              moq: item.product.moq,
-            }))}
-            products={activeProducts.map((p) => {
-              const variant = p.variantAttributes as Record<string, string> | null;
-              return { id: p.id, label: `${p.name}${variant ? ` (${Object.values(variant).join(" / ")})` : ""}` };
-            })}
-          />
-        </details>
-      )}
-
-      {(canShip || shipments.length > 0) && (
-        <section className="flex flex-col gap-4">
-          <h2 className="section-title">Shipping</h2>
-
-          {canShip && <ShipForm orderId={order.id} lines={shipLines} />}
-          {trackingPath && <TrackingLink path={trackingPath} />}
-
-          {order.status === "PARTIALLY_FULFILLED" &&
-            (isOwner ? (
-              <CloseShortForm
-                orderId={order.id}
-                unshippedLabel={`${unshippedUnits} unit${unshippedUnits === 1 ? "" : "s"}, ${formatMoney(unshippedValue, order.currency)}`}
-              />
-            ) : (
-              <p className="text-sm text-text-muted">Closing the rest of the order short means a refund — only an owner can do it.</p>
-            ))}
-
-          {shipments.length > 0 && (
-            <div className="card divide-y divide-line">
-              {shipments.map((sh) => (
-                <div key={sh.id} className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
-                  <div>
-                    <p className="font-tabular text-ink">{sh.reference}</p>
-                    <p className="mt-1 text-text-muted">
-                      {sh.items
-                        .map((it) => `${it.quantity} × ${it.orderItem.product.name}${it.orderItem.variantLabel ? ` (${it.orderItem.variantLabel})` : ""}`)
-                        .join(", ")}
-                    </p>
-                  </div>
-                  <div className="text-right text-xs text-text-muted">
-                    <p>{formatDateTime(sh.createdAt)}</p>
-                    {(sh.carrier || sh.trackingReference) && (
-                      <p className="mt-1">
-                        {sh.carrier ?? ""}
-                        {sh.carrier && sh.trackingReference ? " · " : ""}
-                        <span className="font-tabular">{sh.trackingReference ?? ""}</span>
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
           )}
-        </section>
-      )}
+        </div>
+      </div>
 
-      {(returns.length > 0 || canRequestReturn) && (
-        <section className="flex flex-col gap-4">
-          <h2 className="section-title">Returns &amp; refunds</h2>
+      <OrderStepper status={order.status} />
 
-          {returns.map((ret) => (
-            <div key={ret.id} className="flex flex-col gap-4 card p-5">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-tabular text-sm font-medium text-ink">{ret.reference}</p>
-                  <p className="mt-1 text-sm text-text-muted">
-                    {ret.reason} · requested by {ret.requestedBy?.name ?? "—"} · {formatDateTime(ret.createdAt)}
-                  </p>
-                </div>
-                <div className="flex flex-col items-end gap-2">
-                  <p className="font-tabular text-lg font-medium text-ink">
-                    {formatMoney(ret.refundCents, order.currency)}
-                  </p>
-                  {ret.refundCents < ret.valueCents && (
-                    <p className="text-xs text-text-muted">
-                      partial — goods worth {formatMoney(ret.valueCents, order.currency)}
-                    </p>
+      <div className="orderGrid">
+        <div className="orderStack">
+          <section className="card">
+            <h2>
+              <Package />
+              Order items <em>{order.items.length}</em>
+            </h2>
+            {order.items.map((item) => {
+              const shipped = shippedByItem.get(item.id) ?? 0;
+              return (
+                <div className="between billRow" key={item.id}>
+                  <div className="lineIdentity">
+                    <ProductPhoto
+                      imageId={item.product.images[0]?.id}
+                      name={item.product.name}
+                    />
+                    <div>
+                      <b>{item.product.name}</b>
+                      <small>
+                        {item.product.sku}
+                        {item.variantLabel ? ` · ${item.variantLabel}` : ""}
+                      </small>
+                    </div>
+                  </div>
+                  <span>
+                    {item.quantity} ×{" "}
+                    {formatMoney(item.unitPriceCents, order.currency)}
+                    {shipped > 0 && <small>{shipped} shipped</small>}
+                  </span>
+                  <b>
+                    {formatMoney(
+                      item.unitPriceCents * item.quantity,
+                      order.currency,
+                    )}
+                  </b>
+                  {order.status === "DRAFT" && (
+                    <div className="flex w-full items-center justify-end gap-3 pt-1">
+                      <QuantityForm
+                        orderId={order.id}
+                        orderItemId={item.id}
+                        quantity={item.quantity}
+                        moq={item.product.moq}
+                      />
+                      <form
+                        action={removeOrderItemAction.bind(
+                          null,
+                          order.id,
+                          item.id,
+                        )}
+                      >
+                        <button
+                          type="submit"
+                          className="text-xs text-[#b43442] hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </form>
+                    </div>
                   )}
-                  <div className="flex gap-2">
-                    {ret.kind === "RETURN" && <ReturnStatusBadge status={ret.status} />}
-                    {ret.status !== "REJECTED" && ret.status !== "REQUESTED" && (
-                      <RefundStatusBadge status={ret.refundStatus} />
-                    )}
-                  </div>
                 </div>
-              </div>
-
-              <ul className="divide-y divide-line text-sm">
-                {ret.items.map((item) => (
-                  <li key={item.id} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-center sm:justify-between">
-                    <span className="text-ink">
-                      {item.quantity} × {item.orderItem.product.name}
-                      {item.orderItem.variantLabel ? ` (${item.orderItem.variantLabel})` : ""}
-                    </span>
-                    <span className="text-xs text-text-muted">
-                      {ret.kind !== "RETURN" ? "Not shipped" : item.condition === "DAMAGED" ? "Damaged" : "Resellable"} ·{" "}
-                      {formatMoney(item.quantity * item.orderItem.unitPriceCents, order.currency)} at the order price
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              {ret.decidedAt && (
-                <p className="text-xs text-text-muted">
-                  {ret.status === "REJECTED" ? "Rejected" : "Approved"} by {ret.decidedBy?.name ?? "—"} ·{" "}
-                  {formatDateTime(ret.decidedAt)}
-                  {ret.decisionNote ? ` · “${ret.decisionNote}”` : ""}
-                </p>
-              )}
-              {ret.refundedAt && (
-                <p className="text-xs text-text-muted">
-                  Refund paid {formatDateTime(ret.refundedAt)}
-                  {ret.refundNote ? ` · ${ret.refundNote}` : ""}
-                </p>
-              )}
-
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <ReturnActions
-                  returnId={ret.id}
-                  status={ret.status}
-                  refundStatus={ret.refundStatus}
-                  isOwner={isOwner}
-                  valueNaira={ret.valueCents / 100}
-                />
-                <div className="flex items-center gap-2 text-xs text-text-muted">
-                  Assigned to
-                  <AssigneeControl
-                    kind="return"
-                    id={ret.id}
-                    currentAssigneeId={ret.assignedToId}
-                    members={members}
-                    isOwner={isOwner}
-                    currentUserId={session!.user.id}
-                  />
-                </div>
-              </div>
+              );
+            })}
+            <div className="between orderSum">
+              Order total
+              <strong>{formatMoney(order.totalCents, order.currency)}</strong>
             </div>
-          ))}
 
-          {canRequestReturn && (
-            <details className="disclosure card p-5">
-              <summary>Request a return</summary>
-              <RequestReturnForm orderId={order.id} lines={returnableLines} />
-            </details>
-          )}
-        </section>
-      )}
+            {order.status === "DRAFT" && (
+              <AddItemForm orderId={order.id} products={productOptions} />
+            )}
 
-        </div>
+            {order.status === "CONFIRMED" && (
+              <details className="disclosure">
+                <summary>Change quantities or add a product</summary>
+                <AmendOrderForm
+                  orderId={order.id}
+                  lines={order.items.map((item) => ({
+                    orderItemId: item.id,
+                    label: `${item.product.name}${item.variantLabel ? ` (${item.variantLabel})` : ""}`,
+                    sku: item.product.sku,
+                    quantity: item.quantity,
+                    moq: item.product.moq,
+                  }))}
+                  products={activeProducts.map((p) => {
+                    const variant = p.variantAttributes as Record<
+                      string,
+                      string
+                    > | null;
+                    return {
+                      id: p.id,
+                      label: `${p.name}${variant ? ` (${Object.values(variant).join(" / ")})` : ""}`,
+                    };
+                  })}
+                />
+              </details>
+            )}
+          </section>
 
-        <aside>
-      {order.status !== "DRAFT" && (
-        <section>
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="section-title">Payments</h2>
-            <p className="font-tabular text-sm font-medium text-ink">
-              {formatMoney(paidCents, order.currency)} of {formatMoney(order.totalCents, order.currency)}
-              {paidCents > order.totalCents && (
-                <span className="ml-2 rounded-full bg-status-attention-bg px-2 py-0.5 text-xs font-medium text-status-attention-fg">
-                  Overpaid by {formatMoney(paidCents - order.totalCents, order.currency)}
-                </span>
-              )}
-            </p>
-          </div>
-          <div className="mb-3 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
-            <div
-              className={`h-full rounded-full ${paidCents >= order.totalCents ? "bg-status-success-fg" : "bg-accent"}`}
-              style={{ width: `${order.totalCents > 0 ? Math.min(100, Math.round((paidCents / order.totalCents) * 100)) : 0}%` }}
-            />
-          </div>
-          {order.payments.length === 0 ? (
-            <p className="text-sm text-text-muted">Nothing paid yet.</p>
-          ) : (
-            <ul className="card divide-y divide-line">
-              {order.payments.map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                  <div className="min-w-0">
-                    <p className="font-medium text-ink">{p.method === "PROVIDER" ? "Paystack" : "Cash / transfer"}</p>
-                    <p className="truncate text-xs text-text-muted">
-                      {formatDateTime(p.createdAt)} · {p.recordedBy?.name ?? (p.method === "PROVIDER" ? "Verified automatically" : "—")}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-tabular font-semibold text-ink">{formatMoney(p.amountCents, p.currency)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      <details className="disclosure card p-5">
-        <summary>
-          <span className="min-w-0">
-            Delivery
-            <span className="block truncate text-sm font-normal text-text-muted">
-              {order.deliveryAddress ?? "No address yet"}
-            </span>
-          </span>
-        </summary>
-        <OrderDetailsForm
-          orderId={order.id}
-          notes={order.notes}
-          deliveryAddress={order.deliveryAddress}
-          dueAt={order.dueAt}
-          addressOptions={order.customer.addresses}
-          editable={order.status !== "FULFILLED" && order.status !== "CANCELLED"}
-        />
-      </details>
-
-      <section>
-        <h2 className="section-title mb-3">History</h2>
-        {auditLog.length === 0 ? (
-          <p className="text-sm text-text-muted">No history yet.</p>
-        ) : (
-          <ol className="card relative flex flex-col gap-0 px-5 py-4">
-            {auditLog.map((entry, i) => (
-              <li key={entry.id} className="relative flex gap-3.5 pb-4 text-sm last:pb-0">
-                {i < auditLog.length - 1 && <span aria-hidden="true" className="absolute left-[5px] top-4 h-full w-px bg-line" />}
-                <span aria-hidden="true" className={`relative mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full border-2 ${i === 0 ? "border-accent bg-accent" : "border-line-strong bg-surface"}`} />
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="font-medium text-ink">{AUDIT_ACTION_LABEL[entry.action] ?? entry.action}</span>
-                  <span className="shrink-0 text-xs text-text-muted">
-                    {entry.actor?.name ?? "System"} · {formatDateTime(entry.createdAt)}
+          {order.status !== "DRAFT" && (
+            <section className="card">
+              <h2>
+                <Wallet />
+                Payments
+              </h2>
+              <div className="payMeter">
+                <div className="between">
+                  <b>{formatMoney(paidCents, order.currency)} paid</b>
+                  <span>
+                    {formatMoney(balanceCents, order.currency)} due
+                    {paidCents > order.totalCents && (
+                      <span className="ml-2 rounded-full bg-[#fff3df] px-2 py-0.5 text-xs font-medium text-[#ab6206]">
+                        Overpaid by{" "}
+                        {formatMoney(
+                          paidCents - order.totalCents,
+                          order.currency,
+                        )}
+                      </span>
+                    )}
                   </span>
                 </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-        </aside>
+                <progress
+                  max={Math.max(1, order.totalCents)}
+                  value={Math.min(paidCents, order.totalCents)}
+                />
+              </div>
+              {order.payments.length === 0 ? (
+                <small>Nothing paid yet.</small>
+              ) : (
+                order.payments.map((p) => (
+                  <div key={p.id} className="between">
+                    <span>
+                      {p.method === "PROVIDER"
+                        ? "Paystack"
+                        : "Cash / transfer"}
+                      <small>
+                        {formatDateTime(p.createdAt)} ·{" "}
+                        {p.recordedBy?.name ??
+                          (p.method === "PROVIDER"
+                            ? "Verified automatically"
+                            : "-")}
+                      </small>
+                    </span>
+                    <b>{formatMoney(p.amountCents, p.currency)}</b>
+                  </div>
+                ))
+              )}
+              {order.status === "CONFIRMED" && (
+                <div className="tools">
+                  <PaymentLinkButton orderId={order.id} />
+                </div>
+              )}
+            </section>
+          )}
+
+          {(canShip || shipments.length > 0) && (
+            <section className="card">
+              <h2>
+                <Truck />
+                Shipments
+              </h2>
+              {canShip && <ShipForm orderId={order.id} lines={shipLines} />}
+              {trackingPath && <TrackingLink path={trackingPath} />}
+              {order.status === "PARTIALLY_FULFILLED" &&
+                (isOwner ? (
+                  <CloseShortForm
+                    orderId={order.id}
+                    unshippedLabel={`${unshippedUnits} unit${unshippedUnits === 1 ? "" : "s"}, ${formatMoney(unshippedValue, order.currency)}`}
+                  />
+                ) : (
+                  <small>
+                    Closing the rest of the order short means a refund · only an
+                    owner can do it.
+                  </small>
+                ))}
+              {shipments.map((sh) => (
+                <div key={sh.id} className="border-t border-[#e5e7ee] pt-3">
+                  <b>
+                    {sh.reference}
+                    {(sh.carrier || sh.trackingReference) && (
+                      <>
+                        {" · "}
+                        {sh.carrier ?? ""}
+                        {sh.carrier && sh.trackingReference ? " · " : ""}
+                        {sh.trackingReference ?? ""}
+                      </>
+                    )}
+                  </b>
+                  <p className="mt-1 text-[13px] text-[#505a71]">
+                    {sh.items
+                      .map(
+                        (it) =>
+                          `${it.quantity} × ${it.orderItem.product.name}${it.orderItem.variantLabel ? ` (${it.orderItem.variantLabel})` : ""}`,
+                      )
+                      .join(", ")}
+                  </p>
+                  <small>{formatDateTime(sh.createdAt)}</small>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {(returns.length > 0 || canRequestReturn) && (
+            <section className="card">
+              <h2>
+                <RotateCcw />
+                Returns &amp; refunds
+              </h2>
+              {returns.map((ret) => (
+                <div
+                  key={ret.id}
+                  className="flex flex-col gap-3 border-b border-[#e5e7ee] pb-4 last:border-b-0 last:pb-0"
+                >
+                  <div className="between">
+                    <div>
+                      <b>{ret.reference}</b>
+                      <small>
+                        {ret.reason} · requested by{" "}
+                        {ret.requestedBy?.name ?? "-"} ·{" "}
+                        {formatDateTime(ret.createdAt)}
+                      </small>
+                    </div>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <b>{formatMoney(ret.refundCents, order.currency)}</b>
+                      <div className="flex flex-wrap gap-1.5">
+                        {ret.kind === "RETURN" && (
+                          <ReturnStatusBadge status={ret.status} />
+                        )}
+                        {ret.status !== "REJECTED" &&
+                          ret.status !== "REQUESTED" && (
+                            <RefundStatusBadge status={ret.refundStatus} />
+                          )}
+                      </div>
+                    </div>
+                  </div>
+                  <ul className="divide-y divide-[#e5e7ee] text-[13px]">
+                    {ret.items.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex flex-wrap items-center justify-between gap-2 py-2"
+                      >
+                        <span>
+                          {item.quantity} × {item.orderItem.product.name}
+                          {item.orderItem.variantLabel
+                            ? ` (${item.orderItem.variantLabel})`
+                            : ""}
+                        </span>
+                        <small>
+                          {ret.kind !== "RETURN"
+                            ? "Not shipped"
+                            : item.condition === "DAMAGED"
+                              ? "Damaged"
+                              : "Resellable"}{" "}
+                          ·{" "}
+                          {formatMoney(
+                            item.quantity * item.orderItem.unitPriceCents,
+                            order.currency,
+                          )}
+                        </small>
+                      </li>
+                    ))}
+                  </ul>
+                  {ret.decidedAt && (
+                    <small>
+                      {ret.status === "REJECTED" ? "Rejected" : "Approved"} by{" "}
+                      {ret.decidedBy?.name ?? "-"} ·{" "}
+                      {formatDateTime(ret.decidedAt)}
+                      {ret.decisionNote ? ` · "${ret.decisionNote}"` : ""}
+                    </small>
+                  )}
+                  {ret.refundedAt && (
+                    <small>
+                      Refund paid {formatDateTime(ret.refundedAt)}
+                      {ret.refundNote ? ` · ${ret.refundNote}` : ""}
+                    </small>
+                  )}
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <ReturnActions
+                      returnId={ret.id}
+                      status={ret.status}
+                      refundStatus={ret.refundStatus}
+                      isOwner={isOwner}
+                      valueNaira={ret.valueCents / 100}
+                    />
+                    <div className="flex items-center gap-2 text-xs text-[#697184]">
+                      Assigned to
+                      <AssigneeControl
+                        kind="return"
+                        id={ret.id}
+                        currentAssigneeId={ret.assignedToId}
+                        members={members}
+                        isOwner={isOwner}
+                        currentUserId={session!.user.id}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {canRequestReturn && (
+                <details className="disclosure">
+                  <summary>Request a return</summary>
+                  <RequestReturnForm
+                    orderId={order.id}
+                    lines={returnableLines}
+                  />
+                </details>
+              )}
+            </section>
+          )}
+        </div>
+
+        <div className="orderStack">
+          <section className="card">
+            <h2>Customer</h2>
+            <Link href={`/customers/${order.customer.id}`} className="buyer">
+              <Avatar name={order.customer.name ?? order.customer.phone} />
+              <b>
+                {order.customer.name ?? "Unnamed"}
+                <small>{order.customer.phone}</small>
+              </b>
+              <ChevronRight size={16} />
+            </Link>
+            {order.conversation && (
+              <Link
+                href={`/inbox/${order.conversation.id}`}
+                className="btn"
+              >
+                <MessageCircle size={16} />
+                Open conversation
+              </Link>
+            )}
+            <div className="between">
+              <b>Assigned to</b>
+              <AssigneeControl
+                kind="order"
+                id={order.id}
+                currentAssigneeId={order.assignedToId}
+                members={members}
+                isOwner={isOwner}
+                currentUserId={session!.user.id}
+              />
+            </div>
+            <div className="between">
+              <b>Delivery details</b>
+            </div>
+            <small>{order.deliveryAddress || "No address added"}</small>
+            {order.notes && (
+              <p className="text-[13px] text-[#505a71]">{order.notes}</p>
+            )}
+            <details className="disclosure">
+              <summary>Edit delivery details</summary>
+              <OrderDetailsForm
+                orderId={order.id}
+                notes={order.notes}
+                deliveryAddress={order.deliveryAddress}
+                dueAt={order.dueAt}
+                addressOptions={order.customer.addresses}
+                editable={
+                  order.status !== "FULFILLED" && order.status !== "CANCELLED"
+                }
+              />
+            </details>
+          </section>
+
+          <section className="card">
+            <h2>
+              <Clock3 />
+              Order activity
+            </h2>
+            {auditLog.length === 0 ? (
+              <small>No history yet.</small>
+            ) : (
+              auditLog.map((entry) => (
+                <div key={entry.id} className="orderEvent">
+                  <span>
+                    {AUDIT_ACTION_LABEL[entry.action] ?? entry.action}
+                    <small>
+                      {entry.actor?.name ?? "System"} ·{" "}
+                      {formatDateTime(entry.createdAt)}
+                    </small>
+                  </span>
+                </div>
+              ))
+            )}
+          </section>
+        </div>
       </div>
+
+      <section className="card paper printOnly" aria-hidden="true">
+        <div className="between">
+          <h2>{org?.name ?? "Dispatch"}</h2>
+          <strong>INVOICE</strong>
+        </div>
+        <h1>Invoice</h1>
+        <p>
+          {order.reference} · {formatDateTime(order.createdAt)}
+        </p>
+        <h3>{order.customer.name ?? order.customer.phone}</h3>
+        {order.deliveryAddress && <p>{order.deliveryAddress}</p>}
+        {order.items.map((item) => (
+          <div className="between billRow" key={item.id}>
+            <span>
+              {item.product.name}
+              {item.variantLabel ? ` · ${item.variantLabel}` : ""}
+              <small>
+                {item.quantity} ×{" "}
+                {formatMoney(item.unitPriceCents, order.currency)}
+              </small>
+            </span>
+            {formatMoney(item.unitPriceCents * item.quantity, order.currency)}
+          </div>
+        ))}
+        <div className="between">
+          Order total<b>{formatMoney(order.totalCents, order.currency)}</b>
+        </div>
+        <div className="between">
+          Received<b>{formatMoney(paidCents, order.currency)}</b>
+        </div>
+        <div className="between orderSum">
+          Balance due
+          <strong>{formatMoney(balanceCents, order.currency)}</strong>
+        </div>
+      </section>
     </div>
   );
 }

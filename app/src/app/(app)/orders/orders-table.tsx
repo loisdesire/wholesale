@@ -5,10 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { formatDateTime, formatMoney } from "@/lib/format";
-import { channelLabel } from "@/lib/channel-labels";
 import { OrderStatusBadge } from "@/components/status-badge";
 import { Avatar } from "@/components/avatar";
-import { applyBulkAssignAction, previewBulkAssignAction, type BulkAssignOutcome } from "../operations/actions";
+import {
+  applyBulkAssignAction,
+  previewBulkAssignAction,
+  type BulkAssignOutcome,
+} from "../operations/actions";
 import { confirmOrderAction, markPaidAction } from "./actions";
 
 export type OrderRow = {
@@ -26,7 +29,6 @@ export type OrderRow = {
   assignedToName: string | null;
 };
 
-/** Spacious 5-column Stitch Orders table with 1-click Confirm / Mark paid quick actions and owner bulk-assign. */
 export function OrdersTable({
   orders,
   members,
@@ -55,13 +57,17 @@ export function OrdersTable({
     setPreview(null);
   };
   const toggleAll = () => {
-    setSelected((prev) => (prev.size === orders.length ? new Set() : new Set(orders.map((o) => o.id))));
+    setSelected((prev) =>
+      prev.size === orders.length ? new Set() : new Set(orders.map((o) => o.id)),
+    );
     setPreview(null);
   };
 
   const runPreview = () =>
     startTransition(async () => {
-      setPreview(await previewBulkAssignAction([...selected], assigneeId || null));
+      setPreview(
+        await previewBulkAssignAction([...selected], assigneeId || null),
+      );
     });
   const apply = () =>
     startTransition(async () => {
@@ -94,17 +100,22 @@ export function OrdersTable({
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <>
       {actionError && (
-        <div role="alert" className="rounded-xl border border-status-attention-fg/30 bg-status-attention-bg px-4 py-2.5 text-sm text-status-attention-fg">
+        <div
+          role="alert"
+          className="mx-6 mb-3 rounded-[9px] border border-[#f5d0d5] bg-[#fff5f6] px-4 py-2.5 text-[13px] text-[#a62d32]"
+        >
           {actionError}
         </div>
       )}
 
       {canBulkAssign && selected.size > 0 && (
-        <div className="card flex flex-col gap-3 border-accent/40 bg-accent-soft p-3">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-ink">{selected.size} selected</span>
+        <div className="mx-6 mb-4 flex flex-col gap-3 rounded-[12px] border border-[#d6deff] bg-[#f4f6ff] p-3">
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+            <span className="font-medium text-[#141927]">
+              {selected.size} selected
+            </span>
             <select
               aria-label="Assign selected orders to"
               value={assigneeId}
@@ -121,22 +132,33 @@ export function OrdersTable({
                 </option>
               ))}
             </select>
-            <button type="button" onClick={runPreview} disabled={pending} className="btn btn-secondary btn-sm">
+            <button
+              type="button"
+              onClick={runPreview}
+              disabled={pending}
+              className="btn btn-sm"
+            >
               Preview
             </button>
-            <button type="button" onClick={apply} disabled={pending} className="btn btn-primary btn-sm">
+            <button
+              type="button"
+              onClick={apply}
+              disabled={pending}
+              className="btn primary btn-sm"
+            >
               Apply
             </button>
           </div>
           {preview && (
-            <div className="rounded-lg bg-surface p-2.5 text-xs">
-              <p className="font-medium text-ink">
+            <div className="rounded-[9px] bg-white p-2.5 text-xs">
+              <p className="font-medium text-[#141927]">
                 {okCount} will update, {preview.length - okCount} skipped
               </p>
-              <ul className="mt-1 flex flex-col gap-0.5 text-text-muted">
+              <ul className="mt-1 flex flex-col gap-0.5 text-[#697184]">
                 {preview.map((r) => (
                   <li key={r.orderId}>
-                    {r.reference ?? r.orderId}: {r.ok ? "will update" : r.reason}
+                    {r.reference ?? r.orderId}:{" "}
+                    {r.ok ? "will update" : r.reason}
                   </li>
                 ))}
               </ul>
@@ -145,134 +167,101 @@ export function OrdersTable({
         </div>
       )}
 
-      {/* Mobile list */}
-      <ul className="card divide-y divide-line overflow-hidden md:hidden">
-        {orders.map((o) => (
-          <li key={o.id}>
-            <Link href={`/orders/${o.id}`} className="mrow">
-              <Avatar name={o.customerName ?? o.customerPhone} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium text-ink">{o.customerName ?? "Unnamed"}</span>
-                <span className="block truncate text-xs text-text-muted">
-                  <span className="font-mono">{o.reference}</span> · {o.units} units
-                  {o.firstItemName ? ` · ${o.firstItemName}` : ""}
-                </span>
-              </span>
-              <span className="flex shrink-0 flex-col items-end gap-1">
-                <span className="font-tabular font-semibold text-ink">{formatMoney(o.totalCents, o.currency)}</span>
-                <OrderStatusBadge status={o.status} />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-
-      {/* Desktop 5-column spacious table */}
-      <div className="card hidden overflow-x-auto md:block">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-line text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-              {canBulkAssign && (
-                <th className="w-10 py-3.5 pl-4 pr-2">
-                  <input
-                    type="checkbox"
-                    checked={selected.size === orders.length && orders.length > 0}
-                    onChange={toggleAll}
-                    aria-label="Select all"
-                  />
-                </th>
-              )}
-              <th className={`py-3.5 pr-4 ${canBulkAssign ? "" : "pl-5"}`}>Order &amp; Date</th>
-              <th className="py-3.5 pr-4">Buyer</th>
-              <th className="py-3.5 pr-4">Items</th>
-              <th className="py-3.5 pr-4">Status</th>
-              <th className="py-3.5 pl-4 pr-5 text-right">Total &amp; Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {orders.map((o) => {
-              const isBusy = pending && busyOrderId === o.id;
-              return (
-                <tr key={o.id} className="transition-colors hover:bg-paper/60">
-                  {canBulkAssign && (
-                    <td className="py-4 pl-4 pr-2">
-                      <input
-                        type="checkbox"
-                        checked={selected.has(o.id)}
-                        onChange={() => toggle(o.id)}
-                        aria-label={`Select ${o.reference}`}
-                      />
-                    </td>
-                  )}
-                  <td className={`py-4 pr-4 ${canBulkAssign ? "" : "pl-5"}`}>
-                    <Link
-                      href={`/orders/${o.id}`}
-                      className="font-mono text-[13px] font-semibold text-ink underline-offset-4 hover:text-accent hover:underline"
-                    >
-                      {o.reference}
-                    </Link>
-                    <p className="mt-0.5 text-xs text-text-muted">{formatDateTime(o.createdAt)}</p>
-                  </td>
-                  <td className="py-4 pr-4">
-                    <div className="flex items-center gap-2.5">
-                      <Avatar name={o.customerName ?? o.customerPhone} size="sm" />
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-ink">{o.customerName ?? "Unnamed"}</p>
-                        <p className="text-xs text-text-muted">
-                          {o.channel ? channelLabel(o.channel) : o.customerPhone}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-4 pr-4 text-sm text-ink">
-                    <span>
-                      {o.units} {o.units === 1 ? "unit" : "units"}
-                    </span>
-                    {o.firstItemName && <span className="text-text-muted"> · {o.firstItemName}</span>}
-                  </td>
-                  <td className="py-4 pr-4">
-                    <OrderStatusBadge status={o.status} />
-                  </td>
-                  <td className="py-4 pl-4 pr-5">
-                    <div className="flex items-center justify-end gap-3">
-                      <span className="font-tabular font-semibold text-ink">
-                        {formatMoney(o.totalCents, o.currency)}
-                      </span>
-                      {o.status === "DRAFT" ? (
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() => handleQuickConfirm(o.id)}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          {isBusy ? "Confirming..." : "Confirm"}
-                        </button>
-                      ) : o.status === "CONFIRMED" ? (
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() => handleQuickMarkPaid(o.id)}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          {isBusy ? "Saving..." : "Mark paid"}
-                        </button>
-                      ) : (
-                        <Link
-                          href={`/orders/${o.id}`}
-                          aria-label={`Open ${o.reference}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-paper hover:text-ink"
-                        >
-                          <ChevronRight size={16} />
-                        </Link>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <div
+        className={`record recordLabels ${canBulkAssign ? "recordSelectable" : ""}`}
+      >
+        {canBulkAssign && (
+          <input
+            type="checkbox"
+            checked={selected.size === orders.length && orders.length > 0}
+            onChange={toggleAll}
+            aria-label="Select all"
+            className="h-4 w-4 accent-[#304fff]"
+          />
+        )}
+        <span>Customer</span>
+        <span>Order</span>
+        <span>Status</span>
+        <span>Amount</span>
       </div>
-    </div>
+
+      {orders.map((o) => {
+        const isBusy = pending && busyOrderId === o.id;
+        return (
+          <div
+            key={o.id}
+            role="link"
+            tabIndex={0}
+            onClick={() => router.push(`/orders/${o.id}`)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                router.push(`/orders/${o.id}`);
+              }
+            }}
+            className={`record cursor-pointer ${canBulkAssign ? "recordSelectable" : ""}`}
+          >
+            {canBulkAssign && (
+              <input
+                type="checkbox"
+                checked={selected.has(o.id)}
+                onClick={(e) => e.stopPropagation()}
+                onChange={() => toggle(o.id)}
+                aria-label={`Select ${o.reference}`}
+                className="h-4 w-4 accent-[#304fff]"
+              />
+            )}
+            <span className="buyer">
+              <Avatar name={o.customerName ?? o.customerPhone} />
+              <span>
+                <b>{o.customerName ?? "Unnamed"}</b>
+                <small>{formatDateTime(o.createdAt)}</small>
+              </span>
+            </span>
+            <span>
+              <Link
+                href={`/orders/${o.id}`}
+                onClick={(e) => e.stopPropagation()}
+                className="font-medium hover:underline"
+              >
+                {o.reference}
+              </Link>
+              <small>
+                {o.units} {o.units === 1 ? "unit" : "units"}
+                {o.firstItemName ? ` · ${o.firstItemName}` : ""}
+              </small>
+            </span>
+            <OrderStatusBadge status={o.status} />
+            <div
+              className="flex flex-col items-end gap-1.5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <b>{formatMoney(o.totalCents, o.currency)}</b>
+              {o.status === "DRAFT" && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => handleQuickConfirm(o.id)}
+                  className="btn btn-sm"
+                >
+                  {isBusy ? "Confirming..." : "Confirm"}
+                </button>
+              )}
+              {o.status === "CONFIRMED" && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => handleQuickMarkPaid(o.id)}
+                  className="btn btn-sm"
+                >
+                  {isBusy ? "Saving..." : "Mark paid"}
+                </button>
+              )}
+            </div>
+            <ChevronRight size={16} />
+          </div>
+        );
+      })}
+    </>
   );
 }

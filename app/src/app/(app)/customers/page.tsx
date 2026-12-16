@@ -1,25 +1,100 @@
 import Link from "next/link";
-import { Plus, Search } from "lucide-react";
+import { OrderStatus } from "@prisma/client";
+import {
+  ChevronRight,
+  Plus,
+  RotateCcw,
+  Search,
+  ShoppingBag,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { auth } from "@/lib/auth";
-import { tenantDb } from "@/lib/db";
 import { getCustomerBalances } from "@/lib/balances";
-import { customerMatch } from "@/lib/search";
-import { formatMoney } from "@/lib/format";
+import { tenantDb } from "@/lib/db";
+import { formatMoney, formatRelativeTime } from "@/lib/format";
+import { phonesLookRelated } from "@/lib/phone";
+import { CustomerSortSelect, ExportCustomersButton } from "./customer-directory-controls";
+import "./customers.css";
 
 const PAGE_SIZE = 50;
+const COMMITTED_STATUSES = [
+  OrderStatus.CONFIRMED,
+  OrderStatus.PAID,
+  OrderStatus.PARTIALLY_FULFILLED,
+  OrderStatus.FULFILLED,
+];
+
 const FILTERS = [
-  { value: undefined, label: "All" },
+  { value: undefined, label: "All customers" },
+  { value: "repeat", label: "Repeat buyers" },
   { value: "owes", label: "Owes us" },
-  { value: "owed", label: "We owe them" },
+  { value: "owed", label: "We owe" },
+  { value: "dupes", label: "Possible duplicates" },
 ] as const;
 
+type FilterValue = (typeof FILTERS)[number]["value"];
+type SortValue = "recent" | "value" | "name";
+
 export const metadata = { title: "Customers" };
+
+function findDuplicateIds(
+  customers: { id: string; phoneKey: string; email: string | null; name: string | null }[]
+): Set<string> {
+  const dupeIds = new Set<string>();
+  const byEmail = new Map<string, string[]>();
+  const byName = new Map<string, string[]>();
+  const byPhoneSuffix = new Map<string, { id: string; phoneKey: string }[]>();
+
+  for (const c of customers) {
+    if (c.email) {
+      const key = c.email.trim().toLowerCase();
+      const arr = byEmail.get(key) ?? [];
+      arr.push(c.id);
+      byEmail.set(key, arr);
+    }
+    if (c.name) {
+      const key = c.name.trim().toLowerCase();
+      if (key) {
+        const arr = byName.get(key) ?? [];
+        arr.push(c.id);
+        byName.set(key, arr);
+      }
+    }
+    if (c.phoneKey.length >= 9) {
+      const suffix = c.phoneKey.slice(-9);
+      const arr = byPhoneSuffix.get(suffix) ?? [];
+      arr.push({ id: c.id, phoneKey: c.phoneKey });
+      byPhoneSuffix.set(suffix, arr);
+    }
+  }
+
+  for (const ids of byEmail.values()) {
+    if (ids.length > 1) ids.forEach((id) => dupeIds.add(id));
+  }
+  for (const ids of byName.values()) {
+    if (ids.length > 1) ids.forEach((id) => dupeIds.add(id));
+  }
+  for (const group of byPhoneSuffix.values()) {
+    if (group.length > 1) {
+      for (let i = 0; i < group.length; i++) {
+        for (let j = i + 1; j < group.length; j++) {
+          if (phonesLookRelated(group[i].phoneKey, group[j].phoneKey)) {
+            dupeIds.add(group[i].id);
+            dupeIds.add(group[j].id);
+          }
+        }
+      }
+    }
+  }
+  return dupeIds;
+}
 
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; filter?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; filter?: string; sort?: string; page?: string }>;
 }) {
   const params = await searchParams;
   const session = await auth();
@@ -27,196 +102,304 @@ export default async function CustomersPage({
   const db = tenantDb(organizationId);
 
   const q = params.q?.trim() || undefined;
-  const filter = params.filter === "owes" || params.filter === "owed" ? params.filter : undefined;
+  const filter: FilterValue =
+    params.filter === "repeat" ||
+    params.filter === "owes" ||
+    params.filter === "owed" ||
+    params.filter === "dupes"
+      ? params.filter
+      : undefined;
+  const sort: SortValue =
+    params.sort === "value" || params.sort === "name" ? params.sort : "recent";
   const page = Math.max(1, Number(params.page) || 1);
 
-  // Balances are summed from orders and refunds, so a balance filter first asks
-  // which customers have the balance, then loads just those.
-  const balances = await getCustomerBalances(organizationId);
-  const idsForFilter =
-    filter === "owes"
-      ? [...balances].filter(([, b]) => b.outstandingCents > 0).map(([id]) => id)
-      : filter === "owed"
-        ? [...balances].filter(([, b]) => b.refundDueCents > 0).map(([id]) => id)
-        : undefined;
-
-  const where = {
-    organizationId,
-    mergedIntoId: null,
-    ...(idsForFilter ? { id: { in: idsForFilter } } : {}),
-    ...(q ? customerMatch(q) : {}),
-  };
-  const [customers, totalCount] = await Promise.all([
+  const [balances, allCustomers, orderStats, conversationStats] = await Promise.all([
+    getCustomerBalances(organizationId),
     db.customer.findMany({
-      where,
-      include: { _count: { select: { orders: true, conversations: true } } },
-      orderBy: { name: "asc" },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
+      where: { organizationId, mergedIntoId: null },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        phoneKey: true,
+        email: true,
+        notes: true,
+        createdAt: true,
+        _count: { select: { orders: true, conversations: true } },
+      },
     }),
-    db.customer.count({ where }),
+    db.order.groupBy({
+      by: ["customerId"],
+      where: { organizationId, status: { in: COMMITTED_STATUSES } },
+      _count: { _all: true },
+      _sum: { totalCents: true },
+      _max: { createdAt: true },
+    }),
+    db.conversation.groupBy({
+      by: ["customerId"],
+      where: { organizationId },
+      _max: { lastMessageAt: true },
+    }),
   ]);
+
+  const orderMap = new Map(
+    orderStats.map((r) => [
+      r.customerId,
+      {
+        count: r._count._all,
+        valueCents: r._sum.totalCents ?? 0,
+        lastOrderAt: r._max.createdAt,
+      },
+    ])
+  );
+  const convMap = new Map(
+    conversationStats.map((r) => [r.customerId, r._max.lastMessageAt])
+  );
+  const duplicateIds = findDuplicateIds(allCustomers);
+
+  let totalDueCents = 0;
+  let totalRefundCents = 0;
+  let repeatBuyersCount = 0;
+
+  const enriched = allCustomers.map((c) => {
+    const bal = balances.get(c.id);
+    const dueCents = bal?.outstandingCents ?? 0;
+    const refundCents = bal?.refundDueCents ?? 0;
+    const ord = orderMap.get(c.id);
+    const orderCount = ord?.count ?? 0;
+    const orderValueCents = ord?.valueCents ?? 0;
+
+    totalDueCents += dueCents;
+    totalRefundCents += refundCents;
+    if (orderCount > 1) repeatBuyersCount++;
+
+    const lastOrderAt = ord?.lastOrderAt ?? null;
+    const lastChatAt = convMap.get(c.id) ?? null;
+    const lastActivity =
+      lastOrderAt && lastChatAt
+        ? lastOrderAt > lastChatAt
+          ? lastOrderAt
+          : lastChatAt
+        : lastOrderAt ?? lastChatAt ?? c.createdAt;
+
+    return {
+      ...c,
+      orderCount,
+      orderValueCents,
+      dueCents,
+      refundCents,
+      lastActivity,
+      isDuplicate: duplicateIds.has(c.id),
+    };
+  });
+
+  const qLower = q?.toLowerCase();
+  const filtered = enriched.filter((c) => {
+    if (qLower) {
+      const hay = [c.name ?? "", c.phone, c.email ?? "", c.notes ?? ""]
+        .join(" ")
+        .toLowerCase();
+      if (!hay.includes(qLower)) return false;
+    }
+    if (filter === "repeat") return c.orderCount > 1;
+    if (filter === "owes") return c.dueCents > 0;
+    if (filter === "owed") return c.refundCents > 0;
+    if (filter === "dupes") return c.isDuplicate;
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    if (sort === "value") return b.orderValueCents - a.orderValueCents;
+    if (sort === "name") return (a.name ?? a.phone).localeCompare(b.name ?? b.phone);
+    return b.lastActivity.getTime() - a.lastActivity.getTime();
+  });
+
+  const totalCount = filtered.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const exportRows = filtered.map((c) => ({
+    Customer: c.name ?? "Unnamed",
+    Phone: c.phone,
+    Email: c.email ?? "",
+    Orders: c.orderCount,
+    Value: c.orderValueCents / 100,
+    Outstanding: c.dueCents / 100,
+    Refunds: c.refundCents / 100,
+  }));
+
   const link = (overrides: Record<string, string | undefined>) => {
     const next = new URLSearchParams();
-    for (const [key, value] of Object.entries({ q, filter, ...overrides })) if (value) next.set(key, value);
+    for (const [key, value] of Object.entries({
+      q,
+      filter,
+      sort: sort === "recent" ? undefined : sort,
+      ...overrides,
+    })) {
+      if (value) next.set(key, value);
+    }
     const qs = next.toString();
     return qs ? `/customers?${qs}` : "/customers";
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="page-head">
-        <h1 className="page-title">Customers</h1>
-        <Link href="/customers/new" className="btn btn-primary">
-          <Plus size={16} strokeWidth={2.4} />
-          New customer
-        </Link>
-      </header>
-
-      <div className="flex flex-col gap-3">
-        <form action="/customers" className="relative max-w-md">
-          {filter && <input type="hidden" name="filter" value={filter} />}
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-          <input
-            name="q"
-            type="search"
-            defaultValue={q}
-            placeholder="Search customers"
-            aria-label="Search customers by name, phone, email or notes"
-            className="input w-full pl-9"
-          />
-        </form>
-        <nav aria-label="Filter by balance" className="chip-row">
-          {FILTERS.map((f) => {
-            const active = filter === f.value;
-            return (
-              <Link
-                key={f.label}
-                href={link({ filter: f.value, page: undefined })}
-                aria-current={active ? "true" : undefined}
-                className={`chip ${active ? "chip-active" : ""}`}
-              >
-                {f.label}
-              </Link>
-            );
-          })}
-          {(q || filter) && (
-            <Link href="/customers" className="link self-center pl-1 text-xs">
-              Clear
-            </Link>
-          )}
-        </nav>
+    <div className="crm">
+      <div className="between heading">
+        <div>
+          <h1>Customers</h1>
+          <p>Manage your buyers, balances and relationships.</p>
+        </div>
+        <div className="tools">
+          <ExportCustomersButton rows={exportRows} />
+          <Link href="/customers/new" className="btn primary">
+            <Plus />
+            New customer
+          </Link>
+        </div>
       </div>
 
-      {customers.length === 0 ? (
-        <p className="empty">
-          {q || filter ? "No customers match." : "No customers yet."}
-        </p>
-      ) : (
-        <>
-        {/* Phone: who they are, and money only when there is some. */}
-        <ul className="card divide-y divide-line overflow-hidden md:hidden">
-          {customers.map((c) => {
-            const owes = balances.get(c.id)?.outstandingCents ?? 0;
-            const weOwe = balances.get(c.id)?.refundDueCents ?? 0;
-            return (
-              <li key={c.id}>
-                <Link href={`/customers/${c.id}`} className="mrow">
-                  <Avatar name={c.name ?? c.phone} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-ink">{c.name ?? "Unnamed"}</span>
-                    <span className="block truncate font-tabular text-xs text-text-muted">{c.phone}</span>
-                  </span>
-                  <span className="flex shrink-0 flex-col items-end gap-0.5 text-xs">
-                    {owes > 0 && (
-                      <span className="text-text-muted">
-                        Owes <span className="font-tabular text-sm font-semibold text-ink">{formatMoney(owes)}</span>
-                      </span>
-                    )}
-                    {weOwe > 0 && (
-                      <span className="text-status-attention-fg">
-                        You owe <span className="font-tabular text-sm font-semibold">{formatMoney(weOwe)}</span>
-                      </span>
-                    )}
-                    {owes <= 0 && weOwe <= 0 && (
-                      <span className="text-text-muted">
-                        {c._count.orders} order{c._count.orders === 1 ? "" : "s"}
-                      </span>
-                    )}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="card hidden overflow-x-auto md:block">
-          <table className="table">
-            <thead>
-              <tr className="thead-row">
-                <th className="py-2 pr-4">Customer</th>
-                <th className="py-2 pr-4">Notes</th>
-                <th className="py-2 pr-4 text-right">Chats</th>
-                <th className="py-2 pr-4 text-right">Orders</th>
-                <th className="py-2 pr-4 text-right">Owes us</th>
-                <th className="py-2 pr-4 text-right">We owe</th>
-              </tr>
-            </thead>
-            <tbody>
-              {customers.map((c) => {
-                const owes = balances.get(c.id)?.outstandingCents ?? 0;
-                const weOwe = balances.get(c.id)?.refundDueCents ?? 0;
-                return (
-                  <tr key={c.id} className="trow">
-                    <td className="py-2.5 pr-4">
-                      <Link href={`/customers/${c.id}`} className="group flex items-center gap-3">
-                        <Avatar name={c.name ?? c.phone} />
-                        <span className="min-w-0">
-                          <span className="block whitespace-nowrap font-medium text-ink underline-offset-4 group-hover:text-accent group-hover:underline">
-                            {c.name ?? "Unnamed"}
-                          </span>
-                          <span className="block whitespace-nowrap font-tabular text-xs text-text-muted">{c.phone}</span>
-                        </span>
-                      </Link>
-                    </td>
-                    <td className="max-w-xs truncate py-2.5 pr-4 text-text-muted">{c.notes ?? "—"}</td>
-                    <td className="py-2.5 pr-4 text-right font-tabular text-text-muted">{c._count.conversations}</td>
-                    <td className="py-2.5 pr-4 text-right font-tabular text-text-muted">{c._count.orders}</td>
-                    {/* A zero balance is the normal case, so it recedes; only real money gets weight. */}
-                    <td className={`whitespace-nowrap py-2.5 pr-4 text-right font-tabular ${owes > 0 ? "font-semibold text-ink" : "text-text-muted/60"}`}>
-                      {owes > 0 ? formatMoney(owes) : "—"}
-                    </td>
-                    <td
-                      className={`whitespace-nowrap py-2.5 pr-4 text-right font-tabular ${
-                        weOwe > 0 ? "font-semibold text-status-attention-fg" : "text-text-muted/60"
-                      }`}
-                    >
-                      {weOwe > 0 ? formatMoney(weOwe) : "—"}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      <div className="crmMetrics card">
+        <div>
+          <span className="bubble b0">
+            <Users size={20} />
+          </span>
+          <div>
+            <small>Total customers</small>
+            <b>{allCustomers.length}</b>
+          </div>
         </div>
-        </>
-      )}
+        <div>
+          <span className="bubble b1">
+            <ShoppingBag size={20} />
+          </span>
+          <div>
+            <small>Repeat buyers</small>
+            <b>{repeatBuyersCount}</b>
+          </div>
+        </div>
+        <div>
+          <span className="bubble b2">
+            <Wallet size={20} />
+          </span>
+          <div>
+            <small>Owed to you</small>
+            <b>{formatMoney(totalDueCents)}</b>
+          </div>
+        </div>
+        <div>
+          <span className="bubble b3">
+            <RotateCcw size={20} />
+          </span>
+          <div>
+            <small>Refunds due</small>
+            <b>{formatMoney(totalRefundCents)}</b>
+          </div>
+        </div>
+      </div>
+
+      <section className="card directory">
+        <div className="between">
+          <h2>
+            Customer directory <em>{totalCount}</em>
+          </h2>
+          <form action="/customers" className="find">
+            {filter && <input type="hidden" name="filter" value={filter} />}
+            {sort !== "recent" && <input type="hidden" name="sort" value={sort} />}
+            <Search size={16} />
+            <input
+              name="q"
+              type="search"
+              defaultValue={q}
+              aria-label="Search customers"
+              placeholder="Name, phone, email or notes"
+            />
+          </form>
+        </div>
+        <div className="between">
+          <div className="segments" role="navigation" aria-label="Filter by balance">
+            {FILTERS.map((f) => {
+              const active = filter === f.value;
+              return (
+                <Link
+                  key={f.label}
+                  href={link({ filter: f.value, page: undefined })}
+                  aria-current={active ? "true" : undefined}
+                >
+                  {f.label}
+                </Link>
+              );
+            })}
+          </div>
+          <div className="tools">
+            <CustomerSortSelect sort={sort} q={q} filter={filter} />
+          </div>
+        </div>
+
+        <div className="buyerRow buyerLabels">
+          <span>Customer</span>
+          <span>Tier</span>
+          <span>Orders</span>
+          <span>Order value</span>
+          <span>Balance</span>
+          <span>Last activity</span>
+        </div>
+
+        {paged.map((c) => {
+          const tier =
+            c.orderCount > 1
+              ? { label: "Repeat", cls: "Wholesale" }
+              : c.orderCount === 1
+                ? { label: "Buyer", cls: "Boutique" }
+                : { label: "New", cls: "" };
+          return (
+            <Link key={c.id} href={`/customers/${c.id}`} className="buyerRow">
+              <span className="crmPerson">
+                <Avatar name={c.name ?? c.phone} />
+                <span>
+                  <b>{c.name ?? "Unnamed"}</b>
+                  <small>{c.phone}</small>
+                </span>
+              </span>
+              <span className={`crmTag ${tier.cls}`}>{tier.label}</span>
+              <span>{c.orderCount}</span>
+              <b>{formatMoney(c.orderValueCents)}</b>
+              <span>
+                {c.dueCents > 0 && (
+                  <small className="owed">{formatMoney(c.dueCents)} due</small>
+                )}
+                {c.dueCents === 0 && c.refundCents > 0 && (
+                  <small className="owed">{formatMoney(c.refundCents)} refund</small>
+                )}
+                {c.dueCents === 0 && c.refundCents === 0 && <small>Settled</small>}
+              </span>
+              <small>{formatRelativeTime(c.lastActivity)}</small>
+              <ChevronRight size={15} />
+            </Link>
+          );
+        })}
+
+        {paged.length === 0 && (
+          <p className="empty">
+            {q || filter ? "No customers match your filters." : "No customers yet."}
+          </p>
+        )}
+      </section>
 
       {totalPages > 1 && (
-        <nav aria-label="Pagination" className="flex items-center justify-between text-sm">
+        <nav aria-label="Pagination" className="crmPagination">
           {page > 1 ? (
-            <Link href={link({ page: String(page - 1) })} className="text-ink underline-offset-2 hover:underline">
-              ← Previous
+            <Link href={link({ page: String(page - 1) })} className="link">
+              Previous
             </Link>
           ) : (
             <span />
           )}
-          <span className="text-xs text-text-muted">
+          <small>
             Page {page} of {totalPages}
-          </span>
+          </small>
           {page < totalPages ? (
-            <Link href={link({ page: String(page + 1) })} className="text-ink underline-offset-2 hover:underline">
-              Next →
+            <Link href={link({ page: String(page + 1) })} className="link">
+              Next
             </Link>
           ) : (
             <span />

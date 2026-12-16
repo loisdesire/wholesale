@@ -1,10 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, ArrowLeftRight } from "lucide-react";
+import { Avatar } from "@/components/avatar";
 import { auth } from "@/lib/auth";
+import { previewMerge } from "@/lib/customer-merge";
+import { findPossibleDuplicates } from "@/lib/customers";
 import { tenantDb } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
-import { previewMerge } from "@/lib/customer-merge";
-import { MergeForm } from "./merge-form";
+import { CompareWithSelect, MergeForm } from "./merge-form";
+import "../../customers.css";
+
+export const metadata = { title: "Merge customers" };
 
 export default async function MergePage({
   params,
@@ -20,27 +26,61 @@ export default async function MergePage({
   const db = tenantDb(organizationId);
 
   const back = (
-    <Link href={`/customers/${id}`} className="back-link">
-      ← Back to customer
+    <Link href={`/customers/${id}`} className="orderBack">
+      <ArrowLeft size={16} />
+      Back to customer
     </Link>
   );
 
   if (session!.user.role !== "OWNER") {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="crm">
         {back}
-        <p className="text-sm text-text-muted">Merging customers changes history, so only an owner can do it.</p>
+        <section className="card padded mergePanel">
+          <p>
+            Merging customers changes history, so only an owner can do it.
+          </p>
+        </section>
       </div>
     );
   }
 
-  const [thisCustomer, otherCustomer] = await Promise.all([
+  const [thisCustomer, otherCustomers, duplicates] = await Promise.all([
     db.customer.findFirst({ where: { id, organizationId } }),
-    otherId ? db.customer.findFirst({ where: { id: otherId, organizationId } }) : null,
+    db.customer.findMany({
+      where: { organizationId, id: { not: id }, mergedIntoId: null },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, phone: true },
+    }),
+    findPossibleDuplicates(organizationId, id).catch(() => []),
   ]);
-  if (!thisCustomer || !otherCustomer) notFound();
+  if (!thisCustomer) notFound();
 
-  // By default the customer whose page you came from is the one that is kept.
+  const resolvedOtherId =
+    otherId ?? duplicates[0]?.customer.id ?? otherCustomers[0]?.id;
+
+  if (!resolvedOtherId) {
+    return (
+      <div className="crm">
+        {back}
+        <section className="card padded mergePanel">
+          <h2>Review duplicate</h2>
+          <p>No eligible profiles to merge with.</p>
+          <div className="tools">
+            <Link href={`/customers/${id}`} className="btn">
+              Back to customer
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  const otherCustomer = await db.customer.findFirst({
+    where: { id: resolvedOtherId, organizationId },
+  });
+  if (!otherCustomer) notFound();
+
   const keepOther = keep === otherCustomer.id;
   const target = keepOther ? otherCustomer : thisCustomer;
   const source = keepOther ? thisCustomer : otherCustomer;
@@ -49,118 +89,135 @@ export default async function MergePage({
   let plan: Awaited<ReturnType<typeof previewMerge>> | null = null;
   let error: string | null = null;
   try {
-    plan = await previewMerge(organizationId, source.id, target.id, { id: session!.user.id, role: session!.user.role });
+    plan = await previewMerge(organizationId, source.id, target.id, {
+      id: session!.user.id,
+      role: session!.user.role,
+    });
   } catch (err) {
     error = err instanceof Error ? err.message : "Could not preview this merge.";
   }
 
-  const swapHref = `/customers/${id}/merge?with=${otherCustomer.id}&keep=${keepOther ? thisCustomer.id : otherCustomer.id}`;
+  const swapHref = `/customers/${id}/merge?with=${otherCustomer.id}&keep=${
+    keepOther ? thisCustomer.id : otherCustomer.id
+  }`;
+
+  const compareOptions = otherCustomers.some((c) => c.id === otherCustomer.id)
+    ? otherCustomers
+    : [
+        {
+          id: otherCustomer.id,
+          name: otherCustomer.name,
+          phone: otherCustomer.phone,
+        },
+        ...otherCustomers,
+      ];
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
-      <header>
-        {back}
-        <h1 className="mt-2 page-title">Merge customers</h1>
-        <p className="mt-1 text-sm text-text-muted">Nothing is deleted. A merge can be undone.</p>
-      </header>
+    <div className="crm">
+      {back}
+      <div className="between heading" style={{ marginBottom: 22 }}>
+        <div>
+          <h1>Merge customers</h1>
+          <p>Nothing is deleted. A merge can be undone.</p>
+        </div>
+      </div>
 
-      {error ? (
-        <p role="alert" className="text-sm text-status-attention-fg">
-          {error}
-        </p>
-      ) : (
-        plan && (
-          <>
-            <section className="grid gap-4 md:grid-cols-2">
-              <div className="card p-5">
-                <p className="text-xs font-medium text-status-success-fg">Kept</p>
-                <p className="mt-1 text-ink">{label(target)}</p>
-                <p className="font-tabular text-sm text-text-muted">{target.phone}</p>
-              </div>
-              <div className="card p-5">
-                <p className="text-xs font-medium text-status-attention-fg">Merged in and archived</p>
-                <p className="mt-1 text-ink">{label(source)}</p>
-                <p className="font-tabular text-sm text-text-muted">{source.phone}</p>
-              </div>
-            </section>
-            <p className="text-sm">
-              <Link href={swapHref} className="link">
-                Keep {label(source)} instead
-              </Link>
-            </p>
+      <section className="card padded mergePanel">
+        <h2>Review duplicate</h2>
 
-            <section>
-              <h2 className="section-title mb-2">What moves to {label(target)}</h2>
-              <ul className="card divide-y divide-line text-sm">
-                <li className="flex justify-between px-4 py-3">
-                  <span className="text-ink">Orders</span>
-                  <span className="font-tabular text-text-muted">
-                    {plan.orders.length === 0 ? "none" : plan.orders.map((o) => o.reference).join(", ")}
-                  </span>
-                </li>
-                <li className="flex justify-between px-4 py-3">
-                  <span className="text-ink">Conversations</span>
-                  <span className="font-tabular text-text-muted">{plan.conversationIds.length}</span>
-                </li>
-                <li className="flex justify-between px-4 py-3">
-                  <span className="text-ink">Returns &amp; refunds</span>
-                  <span className="font-tabular text-text-muted">{plan.returnIds.length}</span>
-                </li>
-                <li className="flex justify-between px-4 py-3">
-                  <span className="text-ink">Delivery addresses</span>
-                  <span className="text-text-muted">
-                    {plan.addressesToMove.length} moving
-                    {plan.addressesAlreadyOnTarget.length > 0 && `, ${plan.addressesAlreadyOnTarget.length} already on the kept record`}
-                  </span>
-                </li>
-                <li className="flex justify-between px-4 py-3">
-                  <span className="text-ink">Agreed prices</span>
-                  <span className="text-text-muted">
-                    {plan.pricesToMove.length} moving
-                    {plan.priceConflicts.length > 0 && `, ${plan.priceConflicts.length} in conflict`}
-                  </span>
-                </li>
-                {Object.keys(plan.fieldChanges).length > 0 && (
-                  <li className="flex justify-between px-4 py-3">
-                    <span className="text-ink">Details</span>
-                    <span className="text-text-muted">
-                      {[
-                        plan.fieldChanges.name && `name set to “${plan.fieldChanges.name}”`,
-                        plan.fieldChanges.email && `email set to ${plan.fieldChanges.email}`,
-                        plan.fieldChanges.notesAppended && "notes appended",
-                      ]
-                        .filter(Boolean)
-                        .join("; ")}
+        <CompareWithSelect
+          customerId={id}
+          selectedId={otherCustomer.id}
+          options={compareOptions.map((c) => ({
+            id: c.id,
+            label: `${c.name ?? "Unnamed"} · ${c.phone}`,
+          }))}
+        />
+
+        {error ? (
+          <p role="alert" className="owed">
+            {error}
+          </p>
+        ) : (
+          plan && (
+            <>
+              <div className="between">
+                <div>
+                  <small>Keep</small>
+                  <span className="crmPerson">
+                    <Avatar name={label(target)} />
+                    <span>
+                      <b>{label(target)}</b>
+                      <small>{target.phone}</small>
                     </span>
-                  </li>
-                )}
-              </ul>
+                  </span>
+                </div>
+                <Link
+                  href={swapHref}
+                  className="btn"
+                  aria-label="Swap profiles"
+                  title="Swap profiles"
+                >
+                  <ArrowLeftRight />
+                </Link>
+                <div>
+                  <small>Archive</small>
+                  <span className="crmPerson">
+                    <Avatar name={label(source)} />
+                    <span>
+                      <b>{label(source)}</b>
+                      <small>{source.phone}</small>
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              <p>
+                {plan.orders.length} orders, {plan.returnIds.length} returns,{" "}
+                {plan.conversationIds.length} conversations and{" "}
+                {plan.addressesToMove.length} addresses will move to{" "}
+                {label(target)}. Original contact details and notes will be
+                archived. You can undo this from their profile.
+              </p>
+
               {plan.priceConflicts.length > 0 && (
-                <ul className="mt-2 text-sm text-text-muted">
-                  {plan.priceConflicts.map((c) => (
-                    <li key={c.productId}>
-                      {c.sku}: {label(target)}&apos;s {formatMoney(c.targetPriceCents)} is kept; {formatMoney(c.sourcePriceCents)} stays on the archived record.
-                    </li>
-                  ))}
-                </ul>
+                <div className="privateNote" style={{ margin: 0 }}>
+                  <b>Agreed price conflicts</b>
+                  <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                    {plan.priceConflicts.map((c) => (
+                      <li key={c.productId}>
+                        {c.sku}: {label(target)}&apos;s{" "}
+                        {formatMoney(c.targetPriceCents)} is kept;{" "}
+                        {formatMoney(c.sourcePriceCents)} stays on the archived
+                        record.
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
-            </section>
 
-            {plan.warnings.length > 0 && (
-              <section className="rounded-xl border border-status-attention-fg/20 bg-status-attention-bg px-4 py-3 text-sm">
-                <h2 className="font-medium text-status-attention-fg">Check before merging</h2>
-                <ul className="mt-1 list-disc pl-5 text-text-muted">
-                  {plan.warnings.map((w) => (
-                    <li key={w}>{w}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
+              {plan.warnings.length > 0 && (
+                <div className="privateNote" style={{ margin: 0 }}>
+                  <b>Check before merging</b>
+                  <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                    {plan.warnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
-            <MergeForm sourceId={source.id} targetId={target.id} sourceLabel={label(source)} targetLabel={label(target)} />
-          </>
-        )
-      )}
+              <MergeForm
+                cancelHref={`/customers/${id}`}
+                sourceId={source.id}
+                targetId={target.id}
+                sourceLabel={label(source)}
+                targetLabel={label(target)}
+              />
+            </>
+          )
+        )}
+      </section>
     </div>
   );
 }

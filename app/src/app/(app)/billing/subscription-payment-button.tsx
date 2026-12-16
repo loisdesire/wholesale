@@ -5,6 +5,7 @@ import type { Plan } from "@prisma/client";
 import { getSubscriptionPaymentLinkAction, type SubscriptionLinkState } from "./actions";
 import { PLAN_LIMITS } from "@/lib/plans";
 import { formatMoney } from "@/lib/format";
+import { ArrowUpRight } from "lucide-react";
 
 /** Starts a Paystack payment for one period of the selected plan and shows the hosted page link. */
 export function SubscriptionPaymentButton({ currentPlan }: { currentPlan: Plan }) {
@@ -15,42 +16,44 @@ export function SubscriptionPaymentButton({ currentPlan }: { currentPlan: Plan }
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="plan-select" className="text-sm text-text-muted">
-          Pay for
+    <form action={formAction} style={{ marginTop: 20 }}>
+      <div className="tools" style={{ marginTop: 0 }}>
+        <label htmlFor="plan-select" style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+          <span style={{ fontSize: 13, color: "var(--muted)", whiteSpace: "nowrap" }}>Pay for</span>
+          <select
+            id="plan-select"
+            value={plan}
+            onChange={(e) => setPlan(e.target.value as Plan)}
+            style={{ width: "auto" }}
+          >
+            {(Object.keys(PLAN_LIMITS) as Plan[]).map((p) => (
+              <option key={p} value={p}>
+                {PLAN_LIMITS[p].label} ({formatMoney(PLAN_LIMITS[p].monthlyFeeCents)}/mo)
+              </option>
+            ))}
+          </select>
         </label>
-        <select
-          id="plan-select"
-          value={plan}
-          onChange={(e) => setPlan(e.target.value as Plan)}
-          className="input input-sm"
-        >
-          {(Object.keys(PLAN_LIMITS) as Plan[]).map((p) => (
-            <option key={p} value={p}>
-              {PLAN_LIMITS[p].label} — {formatMoney(PLAN_LIMITS[p].monthlyFeeCents)}/mo
-            </option>
-          ))}
-        </select>
-        <button
-          type="submit"
-          disabled={pending}
-          className="btn btn-primary"
-        >
-          {pending ? "Starting…" : "Get payment link"}
+        <button type="submit" disabled={pending} className="btn primary">
+          {pending ? "Starting..." : "Get Paystack link"}
         </button>
       </div>
-      {state.error && <p className="text-sm text-status-attention-fg">{state.error}</p>}
+      {state.error && (
+        <p className="owed" role="alert" style={{ marginTop: 10, fontSize: 13 }}>
+          {state.error}
+        </p>
+      )}
       {state.authorizationUrl && (
-        <div className="flex flex-col gap-1 card p-3">
-          <p className="text-xs text-text-muted">Pay this to activate/renew — it covers one 30-day period:</p>
+        <div className="seatInfo" style={{ marginTop: 14 }}>
+          <small>Pay this to activate or renew. It covers one 30-day period:</small>
           <a
             href={state.authorizationUrl}
             target="_blank"
             rel="noreferrer"
-            className="break-all font-tabular text-sm text-ink underline underline-offset-2 hover:text-ink-2"
+            className="link"
+            style={{ wordBreak: "break-all" }}
           >
             {state.authorizationUrl}
+            <ArrowUpRight size={15} />
           </a>
         </div>
       )}

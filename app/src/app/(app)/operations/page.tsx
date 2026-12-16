@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight, ArrowUpRight, SlidersHorizontal } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { auth } from "@/lib/auth";
 import { getAttentionItems, getOperationalMetrics, getOutOfStockProducts } from "@/lib/operations";
@@ -7,6 +8,7 @@ import { listOrganizationMembers } from "@/lib/membership";
 import { formatMoney } from "@/lib/format";
 import { SeverityBadge } from "@/components/status-badge";
 import { AssigneeControl } from "@/components/assignee-control";
+import "@/components/dispatch/management/management.css";
 
 export const metadata = { title: "Operations" };
 
@@ -21,12 +23,13 @@ export default async function OperationsPage({
   const isOwner = session!.user.role === "OWNER";
   const range = parseRange(from, to);
 
-  const [{ items: attention, truncated: attentionTruncated }, { metrics, workload }, outOfStock, members] = await Promise.all([
-    getAttentionItems(organizationId),
-    getOperationalMetrics(organizationId, range),
-    getOutOfStockProducts(organizationId),
-    listOrganizationMembers(organizationId),
-  ]);
+  const [{ items: attention, truncated: attentionTruncated }, { metrics, workload }, outOfStock, members] =
+    await Promise.all([
+      getAttentionItems(organizationId),
+      getOperationalMetrics(organizationId, range),
+      getOutOfStockProducts(organizationId),
+      listOrganizationMembers(organizationId),
+    ]);
 
   const rangeLink = (overrides: Record<string, string>) => {
     const next = new URLSearchParams({ from: dateInput(range.from), to: dateInput(range.to), ...overrides });
@@ -34,136 +37,167 @@ export default async function OperationsPage({
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      <header className="page-head">
-        <h1 className="page-title">Operations</h1>
-        <div className="flex items-center gap-2">
+    <div className="admin">
+      <div className="heading between">
+        <div>
+          <h1>Operations</h1>
+          <p>Overdue work, operational metrics, and team workload.</p>
+        </div>
+        <div className="tools" style={{ marginTop: 0 }}>
           {isOwner && (
-            <Link href="/operations/settings" className="btn btn-secondary">
-              Thresholds
+            <Link href="/operations/settings" className="btn">
+              <SlidersHorizontal size={16} />
+              Alert thresholds
             </Link>
           )}
-          <Link href="/reports" className="btn btn-secondary">
+          <Link href="/reports" className="btn">
             Reports
+            <ArrowUpRight size={16} />
           </Link>
         </div>
-      </header>
+      </div>
 
       {outOfStock.length > 0 && (
-        <section className="rounded-xl border border-status-attention-fg/20 bg-status-attention-bg px-4 py-3 text-sm">
-          <p className="font-medium text-status-attention-fg">
-            {outOfStock.length} active product{outOfStock.length === 1 ? " is" : "s are"} out of stock
-          </p>
-          <p className="mt-1 text-text-muted">
+        <section
+          className="card padded"
+          style={{ background: "#fff8eb", borderColor: "#f3d8a8", marginBottom: 22 }}
+        >
+          <div className="between">
+            <b className="owed">
+              {outOfStock.length} active product{outOfStock.length === 1 ? " is" : "s are"} out of stock
+            </b>
+            <Link href="/catalogue" className="link">
+              Review the catalogue
+              <ArrowRight size={14} />
+            </Link>
+          </div>
+          <p style={{ marginTop: 6 }}>
             {outOfStock
               .slice(0, 8)
               .map((p) => `${p.name} (${p.sku})`)
               .join(", ")}
-            {outOfStock.length > 8 ? `, and ${outOfStock.length - 8} more` : ""} —{" "}
-            <Link href="/catalogue" className="font-medium text-ink underline underline-offset-2">
-              review the catalogue
-            </Link>
-            .
+            {outOfStock.length > 8 ? `, and ${outOfStock.length - 8} more` : ""}.
           </p>
         </section>
       )}
 
-      <section id="attention">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="section-title">
-            Needs attention {attention.length > 0 && <span className="text-text-muted">({attention.length})</span>}
+      <section id="attention" className="card padded workload">
+        <div className="between">
+          <h2>
+            Needs attention {attention.length > 0 && <em>{attention.length}</em>}
           </h2>
+          {isOwner && (
+            <Link href="/operations/settings" className="link">
+              <SlidersHorizontal size={15} />
+              Alert thresholds
+            </Link>
+          )}
         </div>
+
         {attentionTruncated && (
-          <p className="mb-3 rounded-xl border border-status-attention-fg/20 bg-status-attention-bg px-3 py-2 text-xs text-status-attention-fg">
-            At least one category below has more overdue items than fit here — some aren&apos;t shown. Clear the ones
-            you see and check back, rather than assuming this is everything.
-          </p>
+          <div className="seatInfo" style={{ marginTop: 14, background: "#fff3df" }}>
+            <small className="owed">
+              At least one category below has more overdue items than fit here, so some are not shown. Clear the ones
+              you see and check back.
+            </small>
+          </div>
         )}
+
         {attention.length === 0 ? (
-          <p className="empty">
-            Nothing is overdue right now.
-          </p>
+          <p className="empty">Nothing is overdue right now.</p>
         ) : (
-          <div className="card divide-y divide-line overflow-hidden">
+          <div style={{ marginTop: 14 }}>
             {attention.map((item) => (
-              <div key={item.key} className="relative flex flex-col gap-3 px-5 py-3.5 text-sm sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <SeverityBadge severity={item.severity} />
-                    <Link href={item.href} className="font-semibold text-ink underline-offset-4 hover:text-accent hover:underline">
-                      {item.reference}
-                    </Link>
-                    {item.customer && <span className="text-text-muted">{item.customer}</span>}
-                  </div>
-                  <ul className="mt-1.5 flex flex-col gap-0.5 text-[13px] text-text-muted">
-                    {item.reasons.map((r) => (
-                      <li key={r}>{r}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-2">
-                  {item.amountCents !== null && (
-                    <span className="font-tabular font-semibold text-ink">{formatMoney(item.amountCents)}</span>
-                  )}
-                  <AssigneeControl
-                    kind={item.kind}
-                    id={item.id}
-                    currentAssigneeId={item.assignee?.id ?? null}
-                    members={members}
-                    isOwner={isOwner}
-                    currentUserId={session!.user.id}
-                  />
-                </div>
+              <div key={item.key} className="workRow">
+                <SeverityBadge severity={item.severity} />
+                <Link href={item.href} className="workLink">
+                  <b>
+                    {item.reference}
+                    {item.customer ? ` · ${item.customer}` : ""}
+                  </b>
+                  <small>{item.reasons.join(" · ")}</small>
+                </Link>
+                {item.amountCents !== null && <b>{formatMoney(item.amountCents)}</b>}
+                <AssigneeControl
+                  kind={item.kind}
+                  id={item.id}
+                  currentAssigneeId={item.assignee?.id ?? null}
+                  members={members}
+                  isOwner={isOwner}
+                  currentUserId={session!.user.id}
+                />
               </div>
             ))}
           </div>
         )}
       </section>
 
-      <section>
-        <h2 className="section-title mb-3">Performance · {formatRangeLabel(range)}</h2>
-        <div className="chip-row">
-          {[
-            { label: "7 days", days: 7 },
-            { label: "30 days", days: 30 },
-            { label: "90 days", days: 90 },
-          ].map((p) => {
-            const to = new Date();
-            const from = new Date(to.getTime() - p.days * 24 * 60 * 60 * 1000);
-            return (
-              <Link key={p.label} href={rangeLink({ from: dateInput(from), to: dateInput(to) })} className="chip">
-                {p.label}
-              </Link>
-            );
-          })}
-          <details className="relative">
-            <summary className="chip cursor-pointer list-none [&::-webkit-details-marker]:hidden">Custom</summary>
-            <form action="/operations" className="absolute left-0 z-10 mt-1.5 flex items-end gap-2 rounded-xl border border-line bg-surface p-3 shadow-pop max-md:fixed max-md:inset-x-4 max-md:left-4">
-              <label className="flex flex-col gap-1 text-xs text-text-muted">
-                From
-                <input name="from" type="date" defaultValue={dateInput(range.from)} className="input input-sm" />
-              </label>
-              <label className="flex flex-col gap-1 text-xs text-text-muted">
-                To
-                <input name="to" type="date" defaultValue={dateInput(range.to)} className="input input-sm" />
-              </label>
-              <button type="submit" className="btn btn-primary btn-sm">
-                Apply
-              </button>
-            </form>
-          </details>
+      <section className="card padded workload">
+        <div className="between">
+          <h2>Performance · {formatRangeLabel(range)}</h2>
+          <div className="segments" style={{ margin: 0 }}>
+            {[
+              { label: "7 days", days: 7 },
+              { label: "30 days", days: 30 },
+              { label: "90 days", days: 90 },
+            ].map((p) => {
+              const toDate = new Date();
+              const fromDate = new Date(toDate.getTime() - p.days * 24 * 60 * 60 * 1000);
+              return (
+                <Link
+                  key={p.label}
+                  href={rangeLink({ from: dateInput(fromDate), to: dateInput(toDate) })}
+                  className="btn btn-sm"
+                >
+                  {p.label}
+                </Link>
+              );
+            })}
+            <details style={{ position: "relative" }}>
+              <summary className="btn btn-sm" style={{ listStyle: "none" }}>
+                Custom
+              </summary>
+              <form
+                action="/operations"
+                className="card padded"
+                style={{
+                  position: "absolute",
+                  right: 0,
+                  top: "calc(100% + 6px)",
+                  zIndex: 10,
+                  display: "flex",
+                  alignItems: "flex-end",
+                  gap: 10,
+                  minWidth: 320,
+                  boxShadow: "0 10px 30px #14192718",
+                }}
+              >
+                <label style={{ flex: 1 }}>
+                  <small>From</small>
+                  <input name="from" type="date" defaultValue={dateInput(range.from)} />
+                </label>
+                <label style={{ flex: 1 }}>
+                  <small>To</small>
+                  <input name="to" type="date" defaultValue={dateInput(range.to)} />
+                </label>
+                <button type="submit" className="btn primary btn-sm">
+                  Apply
+                </button>
+              </form>
+            </details>
+          </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div className="opsMetrics">
           {metrics.map((m) => (
-            <div key={m.key} className="card flex flex-col p-4 sm:p-5">
-              <p className="text-xs font-medium text-text-muted">{m.label}</p>
-              <p className="mt-1.5 font-display text-3xl font-bold leading-none tracking-tight text-ink sm:text-4xl">{m.value}</p>
-              <p className="mt-2.5 hidden text-xs leading-relaxed text-text-muted sm:block">{m.detail}</p>
+            <div key={m.key} className="card opsMetricCard">
+              <small>{m.label}</small>
+              <strong className="opsMetricVal">{m.value}</strong>
+              <small>{m.detail}</small>
               {m.href && (
-                <Link href={m.href} className="link mt-auto inline-block pt-3 text-xs">
-                  See records →
+                <Link href={m.href} className="link" style={{ marginTop: "auto", paddingTop: 6 }}>
+                  See records
+                  <ArrowRight size={14} />
                 </Link>
               )}
             </div>
@@ -171,48 +205,77 @@ export default async function OperationsPage({
         </div>
       </section>
 
-      <section>
-        <h2 className="section-title mb-3">Workload</h2>
+      <section className="card padded workload">
+        <div className="between">
+          <h2>Workload</h2>
+          <small>Open orders, returns, and conversations per teammate</small>
+        </div>
+
         {workload.length === 0 ? (
-          <p className="text-sm text-text-muted">No team members yet.</p>
+          <p className="empty">No team members yet.</p>
         ) : (
-          // Workload as bars, not a grid of numbers: who is carrying the most is visible before
-          // any figure is read. Bars share one scale (the busiest person = full width).
-          <div className="card divide-y divide-line">
+          <div style={{ marginTop: 14 }}>
             {workload.map((w) => {
               const total = w.openOrders + w.openReturns + w.openConversations;
-              const max = Math.max(1, ...workload.map((x) => x.openOrders + x.openReturns + x.openConversations));
+              const max = Math.max(
+                1,
+                ...workload.map((x) => x.openOrders + x.openReturns + x.openConversations)
+              );
               return (
-                <div key={w.userId} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
-                  <div className="flex items-center gap-3 sm:w-56 sm:shrink-0">
-                    <Avatar name={w.name} />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-ink">{w.name}</p>
-                      <p className="text-xs text-text-muted">{w.role === "OWNER" ? "Owner" : "Staff"}</p>
-                    </div>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex h-2.5 overflow-hidden rounded-full bg-paper" aria-hidden="true">
-                      <div className="flex h-full gap-0.5" style={{ width: `${(total / max) * 100}%` }}>
-                        {w.openOrders > 0 && <span className="rounded-full bg-accent" style={{ flexGrow: w.openOrders, flexBasis: 0 }} />}
-                        {w.openReturns > 0 && <span className="rounded-full bg-[#f0a41c]" style={{ flexGrow: w.openReturns, flexBasis: 0 }} />}
-                        {w.openConversations > 0 && <span className="rounded-full bg-[#18a66a]" style={{ flexGrow: w.openConversations, flexBasis: 0 }} />}
+                <div key={w.userId} className="workRow">
+                  <Avatar name={w.name} />
+                  <b style={{ minWidth: 160 }}>
+                    {w.name}
+                    <small>{w.role === "OWNER" ? "Owner" : "Staff"}</small>
+                  </b>
+                  <div style={{ flex: 2, minWidth: 220 }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        height: 10,
+                        borderRadius: 999,
+                        overflow: "hidden",
+                        background: "#eef0f5",
+                      }}
+                      aria-hidden="true"
+                    >
+                      <div style={{ display: "flex", height: "100%", gap: 2, width: `${(total / max) * 100}%` }}>
+                        {w.openOrders > 0 && (
+                          <span
+                            style={{
+                              borderRadius: 999,
+                              background: "var(--blue)",
+                              flexGrow: w.openOrders,
+                              flexBasis: 0,
+                            }}
+                          />
+                        )}
+                        {w.openReturns > 0 && (
+                          <span
+                            style={{
+                              borderRadius: 999,
+                              background: "#f0a41c",
+                              flexGrow: w.openReturns,
+                              flexBasis: 0,
+                            }}
+                          />
+                        )}
+                        {w.openConversations > 0 && (
+                          <span
+                            style={{
+                              borderRadius: 999,
+                              background: "#087a62",
+                              flexGrow: w.openConversations,
+                              flexBasis: 0,
+                            }}
+                          />
+                        )}
                       </div>
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-text-muted">
-                      <span className="flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-accent" />
-                        <span className="font-tabular font-semibold text-ink">{w.openOrders}</span> open orders
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-[#f0a41c]" />
-                        <span className="font-tabular font-semibold text-ink">{w.openReturns}</span> open returns
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-[#18a66a]" />
-                        <span className="font-tabular font-semibold text-ink">{w.openConversations}</span> open conversations
-                      </span>
-                    </div>
+                    <small style={{ marginTop: 6 }}>
+                      {w.openOrders} open orders · {w.openReturns} open returns · {w.openConversations} open
+                      conversations
+                    </small>
                   </div>
                 </div>
               );

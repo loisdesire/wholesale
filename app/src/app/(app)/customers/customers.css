@@ -1,0 +1,521 @@
+/* Ported from studio_prototype/customers.css + shared workspace primitives, scoped under .dx */
+
+.dx .orderBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  width: fit-content;
+}
+.dx .orderBack:hover {
+  color: var(--blue);
+}
+
+.dx .segments {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: auto;
+  scrollbar-width: none;
+  flex-wrap: wrap;
+}
+.dx .segments button,
+.dx .segments a {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-weight: 540;
+  color: var(--muted);
+  white-space: nowrap;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.dx .segments button:hover,
+.dx .segments a:hover {
+  background: #f6f7fb;
+  color: var(--blue);
+}
+.dx .segments button[aria-pressed="true"],
+.dx .segments a[aria-current="true"] {
+  color: var(--blue);
+  background: #edf0ff;
+}
+
+.dx .find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #fafbfc;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  min-width: 0;
+  font-size: 13px;
+}
+.dx .find input {
+  border: none;
+  outline: none;
+  width: 100%;
+  min-width: 0;
+  background: none;
+  color: #151a2a;
+}
+.dx .find:focus-within {
+  outline: 2px solid var(--blue);
+}
+
+/* customers.css */
+.dx .crm .heading,
+.dx .crmPerson,
+.dx .crmMetrics > div,
+.dx .crmEvent,
+.dx .crmSide p,
+.dx .replyMode,
+.dx .chatActions,
+.dx .verifyBuyer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dx .crm .between,
+.dx .crm .tools {
+  flex-wrap: wrap;
+}
+.dx .crmMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 22px;
+  padding: 23px 0;
+}
+.dx .crmMetrics > div {
+  padding-inline: 9%;
+}
+.dx .crmMetrics > div + div {
+  border-left: 1px solid var(--line);
+}
+.dx .crmMetrics b {
+  font-size: clamp(19px, 1.72vw, 26px);
+  letter-spacing: -0.045em;
+  display: block;
+  margin-top: 4px;
+}
+.dx .crmMetrics .bubble {
+  width: 39px;
+  height: 39px;
+  border-radius: 12px;
+}
+.dx .crmMetrics .b3 {
+  background: #f4eaff;
+  color: #8a42c9;
+}
+.dx .directory {
+  overflow: hidden;
+}
+.dx .directory > .between {
+  padding: 21px 22px 0;
+  gap: 15px;
+}
+.dx .directory > .between + .between {
+  padding: 16px 22px 18px;
+}
+.dx .directory .segments button,
+.dx .directory .segments a {
+  font-size: 12px;
+  padding: 9px 10px;
+}
+.dx .crm select,
+.dx .crm input:not(.find input, [type="checkbox"]),
+.dx .crm textarea {
+  border: 1px solid #dfe2e9;
+  background: white;
+  border-radius: 9px;
+  font-size: 13px;
+  padding: 10px;
+  min-width: 0;
+  width: 100%;
+}
+.dx .directory select {
+  width: auto;
+  font-size: 12px;
+}
+.dx .directory .find {
+  width: min(100%, 270px);
+}
+.dx .crmPerson {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dx .crmPerson small {
+  margin-top: 4px;
+}
+.dx .buyerRow {
+  display: grid;
+  grid-template-columns: 1.6fr 0.9fr 0.5fr 0.82fr 0.87fr 0.8fr 15px;
+  align-items: center;
+  text-align: left;
+  border-top: 1px solid #edf0f6;
+  width: 100%;
+  gap: 13px;
+  padding: 17px 22px;
+  font-size: 13px;
+}
+.dx .buyerLabels {
+  color: var(--muted);
+  font-size: 12px;
+  padding-block: 12px;
+  background: #fafbfd;
+}
+.dx .buyerRow .avatar {
+  width: 38px;
+  height: 38px;
+}
+.dx .buyerRow .crmPerson b {
+  font-size: 14px;
+}
+.dx .buyerRow:hover:not(.buyerLabels),
+.dx .crmEvent:hover {
+  background: #fafbff;
+}
+.dx .buyerRow svg,
+.dx .crmEvent > svg:last-child {
+  color: #a2a9b8;
+}
+.dx .crmTag {
+  background: #edf1ff;
+  color: #3553cd;
+  font-size: 12px;
+  border-radius: 7px;
+  justify-self: start;
+  font-weight: 520;
+  padding: 5px 8px;
+}
+.dx .crmTag.Boutique {
+  background: #f4edff;
+  color: #8051b1;
+}
+.dx .crmTag.Wholesale {
+  background: #e4f7f2;
+  color: #0b7e68;
+}
+.dx .owed {
+  color: #a75904;
+  font-weight: 580;
+}
+.dx .crm .heading > .crmPerson b {
+  font-size: clamp(23px, 2vw, 32px);
+  letter-spacing: -0.05em;
+}
+.dx .crm .heading > .crmPerson .avatar {
+  width: 55px;
+  height: 55px;
+  font-size: 18px;
+}
+.dx .crm .orderBack {
+  margin-bottom: 22px;
+}
+.dx .crmColumns {
+  display: grid;
+  grid-template-columns: 1.7fr minmax(290px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.dx .crmSide,
+.dx .crmSide section,
+.dx .mergePanel {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.dx .crmSide section {
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.dx .crmSide p {
+  font-size: 13px;
+  margin: 0;
+}
+.dx .crmSide svg {
+  width: 16px;
+  height: 16px;
+}
+.dx .crmSide .between span {
+  flex: 1;
+}
+.dx .crmBody {
+  padding: 20px;
+}
+.dx .crmBody > .segments {
+  margin-bottom: 15px;
+}
+.dx .crmBody .segments button {
+  padding: 8px 10px;
+}
+.dx .crmEvent {
+  text-align: left;
+  padding: 16px 6px;
+  width: 100%;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.dx .crmEvent > span:nth-child(2) {
+  flex: 1;
+}
+.dx .crmEvent small {
+  margin-top: 4px;
+}
+.dx .crmEvent > span:nth-child(2) small:last-child {
+  font-size: 11px;
+}
+.dx .crmBody form,
+.dx .crmSide form,
+.dx .mergePanel form,
+.dx .crmFormCard {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 100%;
+}
+.dx .crmSide form.inlineAction {
+  display: contents;
+}
+.dx .crmBody form button {
+  justify-self: start;
+}
+.dx .privateNote {
+  padding: 14px;
+  margin: 14px 0;
+  background: #fff7de;
+  border-radius: 12px;
+  border: 1px solid #f4e6b2;
+  color: #604016;
+  overflow-wrap: anywhere;
+}
+.dx .statementHead {
+  margin-block: 22px;
+}
+.dx .statementHead button {
+  margin-top: 12px;
+}
+.dx .mergePanel {
+  max-width: 780px;
+}
+.dx .mergePanel .crmPerson {
+  margin-top: 12px;
+}
+.dx .mergePanel select {
+  margin-top: 8px;
+}
+.dx .crmEvent .bubble svg {
+  width: 17px;
+}
+.dx .crm .simple {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.dx .crm .simple strong {
+  flex: 1;
+}
+.dx .crm .simpleThumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  object-fit: cover;
+  background: #f4f5fa;
+  flex: none;
+}
+.dx .crm .fieldLabel {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 540;
+}
+.dx .crm .formGrid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.dx .crmPagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  font-size: 13px;
+}
+.dx .crmBanner {
+  margin-bottom: 18px;
+}
+.dx .crmBanner h2 {
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.dx .crmBanner ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+@media (max-width: 1220px) {
+  .dx .crmMetrics > div {
+    padding-inline: 7%;
+  }
+  .dx .buyerRow {
+    grid-template-columns: 1.5fr 0.84fr 0.5fr 0.8fr 0.85fr 14px;
+    gap: 10px;
+    padding-inline: 16px;
+  }
+  .dx .buyerRow > :nth-child(6) {
+    display: none;
+  }
+  .dx .crmColumns {
+    grid-template-columns: 1.5fr 1fr;
+  }
+  .dx .crmSide .padded {
+    padding: 18px;
+  }
+  .dx .crmMetrics .bubble {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-width: 1070px) {
+  .dx .crmMetrics .bubble {
+    display: none;
+  }
+  .dx .directory .tools {
+    gap: 6px;
+  }
+  .dx .buyerRow .crmPerson b {
+    font-size: 13px;
+  }
+}
+@media (max-width: 800px) {
+  .dx .crmColumns {
+    grid-template-columns: 100%;
+  }
+  .dx .crm .heading {
+    align-items: flex-start;
+  }
+  .dx .crmMetrics {
+    grid-template-columns: repeat(2, 1fr);
+    row-gap: 20px;
+    padding: 17px 0;
+  }
+  .dx .crmMetrics > div:nth-child(3) {
+    border: none;
+  }
+  .dx .crmMetrics .bubble {
+    display: grid;
+  }
+  .dx .buyerRow {
+    grid-template-columns: 1.5fr 0.8fr 0.85fr 15px;
+  }
+  .dx .buyerRow > :nth-child(2),
+  .dx .buyerRow > :nth-child(3) {
+    display: none;
+  }
+  .dx .directory > .between,
+  .dx .directory > .between + .between {
+    padding-inline: 14px;
+  }
+  .dx .crmBody {
+    padding: 14px;
+  }
+  .dx .crmEvent {
+    font-size: 13px;
+  }
+  .dx .crmEvent .bubble {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  .dx .buyerRow {
+    grid-template-columns: minmax(0, 1fr) auto 12px;
+    gap: 8px;
+    padding: 13px;
+  }
+  .dx .buyerRow > :nth-child(4) {
+    display: none;
+  }
+  .dx .directory > .between,
+  .dx .directory .find {
+    width: 100%;
+  }
+  .dx .crmMetrics .bubble {
+    display: none;
+  }
+  .dx .crmMetrics b {
+    font-size: 18px;
+  }
+  .dx .crm .segments button,
+  .dx .crm .segments a {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .dx .crm .heading .tools {
+    gap: 8px;
+  }
+  .dx .crm .btn {
+    padding-inline: 11px;
+  }
+  .dx .mergePanel .between {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .dx .directory select {
+    flex: 1;
+  }
+  .dx .directory .tools {
+    width: 100%;
+  }
+  .dx .crmPerson {
+    gap: 9px;
+  }
+  .dx .buyerRow .crmPerson small {
+    font-size: 11px;
+  }
+  .dx .crmEvent {
+    gap: 6px;
+  }
+  .dx .crm .formGrid2 {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  body:has(.statement) {
+    background: white;
+  }
+  body:has(.statement)
+    :is(
+      aside,
+      header,
+      .orderBack,
+      .crmMetrics,
+      .crmSide,
+      .tools,
+      .segments,
+      .statementHead button,
+      .toast
+    ) {
+    display: none;
+  }
+  body:has(.statement) :is(main, article) {
+    margin: 0;
+    width: 100%;
+  }
+  .dx .crmColumns {
+    display: block;
+  }
+  .dx .crmBody.statement {
+    border: none;
+    box-shadow: none;
+  }
+  .dx .crmEvent {
+    break-inside: avoid;
+  }
+}

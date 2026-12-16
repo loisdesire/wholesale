@@ -6,13 +6,13 @@ import { extendTrialAction, markSubscriptionActiveAction, type FormState } from 
 import type { SubscriptionStatus } from "@prisma/client";
 
 /**
- * The only two edits a platform admin can make (see platform-admin.ts) — everything
+ * The only two edits a platform admin can make (see platform-admin.ts). Everything
  * else about an organization stays read-only here by design.
  */
 export function AdminRowActions({ organizationId, status }: { organizationId: string; status: SubscriptionStatus }) {
   if (status === "TRIALING") return <ExtendTrialForm organizationId={organizationId} />;
   if (status === "PAST_DUE") return <MarkActiveButton organizationId={organizationId} />;
-  return <span className="text-text-muted">—</span>;
+  return <small style={{ textAlign: "right" }}>No action</small>;
 }
 
 function ExtendTrialForm({ organizationId }: { organizationId: string }) {
@@ -23,27 +23,29 @@ function ExtendTrialForm({ organizationId }: { organizationId: string }) {
   );
 
   return (
-    <form {...formProps} className="flex flex-col gap-1">
-      <div className="flex items-center gap-1.5">
+    <form {...formProps} style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-end" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
         <input
           type="number"
           name="days"
           min={1}
           max={90}
           defaultValue={7}
-          className="w-14 rounded-md border border-line bg-surface px-1.5 py-1 text-right font-tabular text-xs text-ink"
+          style={{ width: 58, padding: "5px 8px", textAlign: "right", fontSize: 12 }}
         />
-        <span className="text-xs text-text-muted">days</span>
-        <button
-          type="submit"
-          disabled={pending}
-          className="btn btn-secondary btn-sm"
-        >
-          {pending ? "Extending…" : "Extend trial"}
+        <small>days</small>
+        <button type="submit" disabled={pending} className="btn btn-sm">
+          {pending ? "Extending..." : "Extend trial"}
         </button>
       </div>
-      {state.error && <span className="text-xs text-status-attention-fg">{state.error}</span>}
-      {state.saved && !state.error && <span className="text-xs text-status-success-fg">Extended.</span>}
+      {state.error && (
+        <small className="owed" role="alert">
+          {state.error}
+        </small>
+      )}
+      {state.saved && !state.error && (
+        <small style={{ color: "#087a62", fontWeight: 580 }}>Extended.</small>
+      )}
     </form>
   );
 }
@@ -55,15 +57,15 @@ function MarkActiveButton({ organizationId }: { organizationId: string }) {
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-1">
-      <button
-        type="submit"
-        disabled={pending}
-        className="btn btn-secondary btn-sm"
-      >
-        {pending ? "Updating…" : "Mark active"}
+    <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-end" }}>
+      <button type="submit" disabled={pending} className="btn btn-sm">
+        {pending ? "Updating..." : "Mark active"}
       </button>
-      {state.error && <span className="text-xs text-status-attention-fg">{state.error}</span>}
+      {state.error && (
+        <small className="owed" role="alert">
+          {state.error}
+        </small>
+      )}
     </form>
   );
 }

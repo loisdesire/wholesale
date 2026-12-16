@@ -4,7 +4,18 @@ import { useState, useMemo, useTransition } from "react";
 import Link from "next/link";
 import { formatDateTime } from "@/lib/format";
 import { markAllNotificationsReadAction, markNotificationsReadAction } from "../operations/actions";
-import { Bell, Check, CheckCheck, Loader2, RotateCcw, Search, UserCheck, Wallet } from "lucide-react";
+import {
+  Bell,
+  CheckCheck,
+  Mail,
+  MailOpen,
+  RotateCcw,
+  Search,
+  ShoppingBag,
+  SlidersHorizontal,
+  Users,
+  Wallet,
+} from "lucide-react";
 
 export type SerializedNotification = {
   id: string;
@@ -16,46 +27,45 @@ export type SerializedNotification = {
   createdAt: string;
 };
 
-type FilterCategory = "ALL" | "UNREAD" | "FINANCE" | "RETURNS" | "ASSIGNMENTS";
+type FilterMode = "All" | "Unread";
+type TopicFilter = "All activity" | "Money" | "Returns" | "Assigned" | "General";
 
-export function NotificationsView({ initialNotifications }: { initialNotifications: SerializedNotification[] }) {
+function matchesTopic(n: SerializedNotification, topic: TopicFilter): boolean {
+  if (topic === "All activity") return true;
+  const k = n.kind.toUpperCase();
+  const t = n.title.toLowerCase();
+  const isMoney = k === "REFUND_DUE" || k === "PAYMENT_VERIFIED" || t.includes("refund") || t.includes("payment");
+  const isReturn = k.startsWith("RETURN") || t.includes("return");
+  const isAssigned = k === "ASSIGNED" || t.includes("assign");
+
+  if (topic === "Money") return isMoney;
+  if (topic === "Returns") return isReturn;
+  if (topic === "Assigned") return isAssigned;
+  return !isMoney && !isReturn && !isAssigned;
+}
+
+export function NotificationsView({
+  initialNotifications,
+  isOwner = false,
+}: {
+  initialNotifications: SerializedNotification[];
+  isOwner?: boolean;
+}) {
   const [notifications, setNotifications] = useState(initialNotifications);
+  const [filter, setFilter] = useState<FilterMode>("All");
+  const [topic, setTopic] = useState<TopicFilter>("All activity");
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState<FilterCategory>("ALL");
   const [isPending, startTransition] = useTransition();
   const [markingIds, setMarkingIds] = useState<Set<string>>(new Set());
+  const [nowTimestamp] = useState(() => Date.now());
 
-  // Metrics
   const unreadCount = useMemo(() => notifications.filter((n) => !n.readAt).length, [notifications]);
-  const financeCount = useMemo(
-    () => notifications.filter((n) => n.kind === "REFUND_DUE" || n.kind === "PAYMENT_VERIFIED" || n.title.toLowerCase().includes("refund") || n.title.toLowerCase().includes("payment")).length,
-    [notifications]
-  );
-  const returnsCount = useMemo(
-    () => notifications.filter((n) => n.kind.startsWith("RETURN") || n.title.toLowerCase().includes("return")).length,
-    [notifications]
-  );
-  const assignmentsCount = useMemo(
-    () => notifications.filter((n) => n.kind === "ASSIGNED" || n.title.toLowerCase().includes("assigned")).length,
-    [notifications]
-  );
 
-  // Filtered Items
   const filteredNotifications = useMemo(() => {
     return notifications.filter((n) => {
-      // Category filter
-      if (category === "UNREAD" && n.readAt) return false;
-      if (category === "FINANCE" && !(n.kind === "REFUND_DUE" || n.kind === "PAYMENT_VERIFIED" || n.title.toLowerCase().includes("refund") || n.title.toLowerCase().includes("payment"))) {
-        return false;
-      }
-      if (category === "RETURNS" && !(n.kind.startsWith("RETURN") || n.title.toLowerCase().includes("return"))) {
-        return false;
-      }
-      if (category === "ASSIGNMENTS" && !(n.kind === "ASSIGNED" || n.title.toLowerCase().includes("assigned"))) {
-        return false;
-      }
+      if (filter === "Unread" && n.readAt) return false;
+      if (!matchesTopic(n, topic)) return false;
 
-      // Search query
       if (search.trim()) {
         const q = search.toLowerCase();
         const matchesTitle = n.title.toLowerCase().includes(q);
@@ -66,25 +76,43 @@ export function NotificationsView({ initialNotifications }: { initialNotificatio
 
       return true;
     });
-  }, [notifications, category, search]);
+  }, [notifications, filter, topic, search]);
+
+  const dayGroups = useMemo(() => {
+    const startOfToday = new Date(nowTimestamp);
+    startOfToday.setHours(0, 0, 0, 0);
+    const todayMs = startOfToday.getTime();
+    const yesterdayMs = todayMs - 24 * 60 * 60 * 1000;
+
+    const groups: { label: string; items: SerializedNotification[] }[] = [
+      { label: "Today", items: [] },
+      { label: "Yesterday", items: [] },
+      { label: "Earlier", items: [] },
+    ];
+
+    for (const n of filteredNotifications) {
+      const ts = new Date(n.createdAt).getTime();
+      if (ts >= todayMs) groups[0].items.push(n);
+      else if (ts >= yesterdayMs) groups[1].items.push(n);
+      else groups[2].items.push(n);
+    }
+
+    return groups.filter((g) => g.items.length > 0);
+  }, [filteredNotifications, nowTimestamp]);
 
   const handleMarkAllRead = () => {
     startTransition(async () => {
       await markAllNotificationsReadAction();
-      setNotifications((prev) =>
-        prev.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() }))
-      );
+      setNotifications((prev) => prev.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })));
     });
   };
 
-  const handleMarkSingleRead = (id: string, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleMarkSingleRead = (id: string) => {
     setMarkingIds((prev) => new Set(prev).add(id));
     startTransition(async () => {
       await markNotificationsReadAction([id]);
       setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n))
+        prev.map((n) => (n.id === id ? { ...n, readAt: n.readAt ?? new Date().toISOString() } : n)),
       );
       setMarkingIds((prev) => {
         const next = new Set(prev);
@@ -97,14 +125,12 @@ export function NotificationsView({ initialNotifications }: { initialNotificatio
   function getKindMeta(n: SerializedNotification) {
     const k = n.kind.toUpperCase();
     const t = n.title.toLowerCase();
-    if (k === "REFUND_DUE" || t.includes("refund")) return { icon: <Wallet size={16} />, tone: "bg-status-progress-bg text-status-progress-fg", action: "Pay refund" };
-    if (k === "PAYMENT_VERIFIED" || t.includes("payment")) return { icon: <Check size={16} />, tone: "bg-status-success-bg text-status-success-fg", action: "View order" };
-    if (k.startsWith("RETURN") || t.includes("return")) return { icon: <RotateCcw size={16} />, tone: "bg-status-attention-bg text-status-attention-fg", action: "Open return" };
-    if (k === "ASSIGNED" || t.includes("assign")) return { icon: <UserCheck size={16} />, tone: "bg-accent-soft text-accent", action: "Open" };
-    return { icon: <Bell size={16} />, tone: "bg-status-neutral-bg text-status-neutral-fg", action: "View" };
+    if (k === "REFUND_DUE" || t.includes("refund")) return { Icon: Wallet, bubble: "b1" };
+    if (k === "PAYMENT_VERIFIED" || t.includes("payment")) return { Icon: ShoppingBag, bubble: "b2" };
+    if (k.startsWith("RETURN") || t.includes("return")) return { Icon: RotateCcw, bubble: "b1" };
+    if (k === "ASSIGNED" || t.includes("assign")) return { Icon: Users, bubble: "b0" };
+    return { Icon: Bell, bubble: "b0" };
   }
-
-  const [nowTimestamp] = useState(() => Date.now());
 
   function getRelativeTime(dateStr: string) {
     const diff = nowTimestamp - new Date(dateStr).getTime();
@@ -113,119 +139,144 @@ export function NotificationsView({ initialNotifications }: { initialNotificatio
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
 
     if (mins < 1) return "Just now";
-    if (mins < 60) return `${mins}m ago`;
-    if (hours < 24) return `${hours}h ago`;
+    if (mins < 60) return `${mins} min ago`;
+    if (hours < 24) return `${hours} hr${hours === 1 ? "" : "s"} ago`;
     if (days === 1) return "Yesterday";
-    if (days < 7) return `${days}d ago`;
+    if (days < 7) return `${days} days ago`;
     return formatDateTime(new Date(dateStr)).split(",")[0];
   }
 
-  const FILTERS: { key: FilterCategory; label: string; count: number }[] = [
-    { key: "ALL", label: "All", count: notifications.length },
-    { key: "UNREAD", label: "Unread", count: unreadCount },
-    { key: "FINANCE", label: "Money", count: financeCount },
-    { key: "RETURNS", label: "Returns", count: returnsCount },
-    { key: "ASSIGNMENTS", label: "Assigned", count: assignmentsCount },
-  ];
-
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3">
-        <div className="relative max-w-md">
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search notifications"
-            aria-label="Search notifications"
-            className="input w-full pl-9"
-          />
+    <div className="noticePage">
+      <div className="between heading">
+        <div>
+          <h1>Notifications</h1>
+          <p>{unreadCount ? `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}` : "You're all caught up."}</p>
         </div>
-        <div className="chip-row">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => setCategory(f.key)}
-              aria-pressed={category === f.key}
-              className={`chip ${category === f.key ? "chip-active" : ""}`}
-            >
-              {f.label}
-              <span className="font-tabular opacity-70">{f.count}</span>
-            </button>
-          ))}
-          {unreadCount > 0 && (
-            <button type="button" onClick={handleMarkAllRead} disabled={isPending} className="link self-center whitespace-nowrap pl-1 text-sm disabled:opacity-60">
-              Mark all read
-            </button>
+        <div className="tools">
+          {isOwner && (
+            <Link href="/operations/settings?tab=Alerts" className="btn">
+              <SlidersHorizontal size={18} />
+              Preferences
+            </Link>
           )}
+          <button
+            type="button"
+            className="btn primary"
+            disabled={!unreadCount || isPending}
+            onClick={handleMarkAllRead}
+          >
+            <CheckCheck size={18} />
+            Mark all read
+          </button>
         </div>
       </div>
 
-      {filteredNotifications.length === 0 ? (
-        <div className="empty">
-          {notifications.length === 0 ? "Nothing yet." : "No notifications match."}
-          {(search || category !== "ALL") && (
-            <>
-              {" "}
+      <div className="card feed">
+        <div className="between">
+          <div className="segments">
+            {(["All", "Unread"] as FilterMode[]).map((s) => (
               <button
+                key={s}
                 type="button"
-                className="link"
-                onClick={() => {
-                  setSearch("");
-                  setCategory("ALL");
-                }}
+                aria-pressed={filter === s}
+                onClick={() => setFilter(s)}
               >
-                Clear filters
+                {s}
               </button>
-            </>
-          )}
+            ))}
+          </div>
+
+          <div className="feedControls">
+            <label className="find">
+              <Search size={15} />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search notifications"
+                aria-label="Search notifications"
+              />
+            </label>
+            <select
+              aria-label="Notification category"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value as TopicFilter)}
+            >
+              {(["All activity", "Money", "Returns", "Assigned", "General"] as TopicFilter[]).map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-      ) : (
-        <ul className="card divide-y divide-line overflow-hidden">
-          {filteredNotifications.map((n) => {
-            const meta = getKindMeta(n);
-            const unread = !n.readAt;
-            const row = (
-              <>
-                <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${meta.tone}`}>{meta.icon}</span>
-                <div className="min-w-0 flex-1">
-                  <p className={unread ? "font-semibold text-ink" : "text-ink"}>{n.title}</p>
-                  {n.body && <p className="mt-0.5 text-text-muted">{n.body}</p>}
-                  <p className="mt-1 text-xs text-text-muted">
-                    {getRelativeTime(n.createdAt)}
-                    {n.href && <span className="font-medium text-accent"> · {meta.action}</span>}
-                  </p>
-                </div>
-              </>
-            );
-            return (
-              <li key={n.id} className={`flex items-start gap-3 px-4 py-3.5 text-sm sm:px-5 ${unread ? "bg-accent-soft/60" : ""}`}>
-                {n.href ? (
-                  <Link href={n.href} className="flex min-w-0 flex-1 items-start gap-3">
-                    {row}
-                  </Link>
-                ) : (
-                  <div className="flex min-w-0 flex-1 items-start gap-3">{row}</div>
-                )}
-                {unread && (
+
+        {dayGroups.map((group) => (
+          <div key={group.label}>
+            <h4>{group.label}</h4>
+            {group.items.map((n) => {
+              const { Icon, bubble } = getKindMeta(n);
+              const unread = !n.readAt;
+              const content = (
+                <>
+                  <span className={"bubble " + bubble}>
+                    <Icon size={19} />
+                  </span>
+                  <span>
+                    <strong>{n.title}</strong>
+                    {n.body && <small>{n.body}</small>}
+                  </span>
+                  <small>{getRelativeTime(n.createdAt)}</small>
+                </>
+              );
+
+              return (
+                <div key={n.id} className={"notice " + (unread ? "fresh" : "")}>
+                  {n.href ? (
+                    <Link href={n.href} onClick={() => unread && handleMarkSingleRead(n.id)}>
+                      {content}
+                    </Link>
+                  ) : (
+                    <div>{content}</div>
+                  )}
                   <button
                     type="button"
-                    onClick={(e) => handleMarkSingleRead(n.id, e)}
-                    disabled={markingIds.has(n.id)}
-                    aria-label="Mark as read"
-                    title="Mark as read"
-                    className="mt-1 shrink-0 rounded-lg p-1.5 text-text-muted transition-colors hover:bg-paper hover:text-ink disabled:opacity-60"
+                    title={unread ? "Mark read" : "Read"}
+                    aria-label={unread ? "Mark read" : "Read"}
+                    disabled={!unread || markingIds.has(n.id)}
+                    onClick={() => unread && handleMarkSingleRead(n.id)}
                   >
-                    {markingIds.has(n.id) ? <Loader2 size={16} className="animate-spin" /> : <CheckCheck size={16} />}
+                    {unread ? <Mail size={18} /> : <MailOpen size={18} />}
                   </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+
+        {!filteredNotifications.length && (
+          <p className="empty">
+            {notifications.length === 0 ? "Nothing yet." : "No matching notifications."}
+            {(search || filter !== "All" || topic !== "All activity") && (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => {
+                    setSearch("");
+                    setFilter("All");
+                    setTopic("All activity");
+                  }}
+                >
+                  Clear filters
+                </button>
+              </>
+            )}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

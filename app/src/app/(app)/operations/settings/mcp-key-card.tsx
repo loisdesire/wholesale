@@ -27,42 +27,49 @@ export function McpKeyCard({ hasKey }: { hasKey: boolean }) {
   };
 
   return (
-    <section className="card flex flex-col gap-3 p-5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="integration">
+      <div className="prefRow">
+        <span className="bubble b2">
+          <KeyRound size={20} />
+        </span>
         <div>
-          <h2 className="section-title flex items-center gap-2">
-            <KeyRound size={16} className="text-accent" />
-            Store MCP Server (Claude Duet / Meta Muse / Gemini)
-          </h2>
-          <p className="mt-1 text-sm text-text-muted">
-            Connect external AI agents to <code className="rounded bg-paper px-1.5 py-0.5 text-xs">/api/mcp</code> using a
-            Bearer key to query open orders, check stock, and run desk checks.
-          </p>
+          <strong>Store MCP Server</strong>
+          <small>
+            Connect external AI agents to <code>/api/mcp</code> using a Bearer key to query open orders, check stock,
+            and run desk checks.
+          </small>
         </div>
-        <button type="button" disabled={pending} onClick={onRotate} className="btn btn-secondary btn-sm shrink-0">
-          <RefreshCw size={13} />
-          {pending ? "Generating..." : hasKey ? "Rotate MCP key" : "Generate MCP key"}
+        <button type="button" disabled={pending} onClick={onRotate} className="action">
+          <RefreshCw size={14} />
+          {pending ? "Generating..." : hasKey ? "Rotate key" : "Generate key"}
         </button>
       </div>
 
-      {error && <p className="text-xs font-medium text-status-attention-fg">{error}</p>}
+      <span className={"status " + (hasKey || newKey ? "" : "offline")}>
+        <i />
+        {hasKey || newKey ? "Active key configured" : "No MCP key generated yet"}
+      </span>
 
-      {newKey ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent-soft/50 px-3.5 py-2.5">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-accent">Copy this key now (it won&apos;t be shown again):</p>
-            <p className="truncate font-mono text-xs text-ink">{newKey}</p>
-          </div>
-          <button type="button" onClick={onCopy} className="btn btn-primary btn-sm">
-            <Copy size={13} />
-            {copied ? "Copied" : "Copy key"}
-          </button>
-        </div>
-      ) : (
-        <p className="text-xs text-text-muted">
-          Status: <span className="font-medium text-ink">{hasKey ? "Active key configured" : "No MCP key generated yet"}</span>
+      {error && (
+        <p role="alert" style={{ marginTop: 10, marginLeft: 45 }}>
+          {error}
         </p>
       )}
-    </section>
+
+      {newKey && (
+        <div className="demoLink">
+          <b>Copy this key now (it won&apos;t be shown again):</b>
+          <p className="prefCode" style={{ marginTop: 8 }}>
+            {newKey}
+          </p>
+          <div className="tools">
+            <button type="button" onClick={onCopy} className="btn primary btn-sm">
+              <Copy size={14} />
+              {copied ? "Copied" : "Copy key"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

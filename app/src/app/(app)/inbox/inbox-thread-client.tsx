@@ -1,0 +1,308 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Check,
+  CheckCheck,
+  PanelRight,
+  Plus,
+  ReceiptText,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { Avatar } from "@/components/avatar";
+import { AssigneeControl } from "@/components/assignee-control";
+import { OrderStatusBadge } from "@/components/status-badge";
+import { ZoomableImage } from "@/components/zoomable-image";
+import { ChatText } from "@/components/chat-text";
+import { formatMoney } from "@/lib/format";
+import { markResolvedAction, toggleAIPauseAction } from "./actions";
+import { InboxComposer, type ShareableProduct } from "./composer";
+import type { ReplyDraftView } from "./[id]/ai-assist-button";
+
+export type ThreadMessageView = {
+  id: string;
+  direction: string;
+  sender: string;
+  body: string;
+  deliveryStatus: string | null;
+  deliveryError: string | null;
+  dayLabel: string;
+  showDayDivider: boolean;
+  timeStr: string;
+  attachments: { id: string; mimeType: string }[];
+};
+
+export type ThreadOrderView = {
+  id: string;
+  reference: string;
+  status: string;
+  totalCents: number;
+  units: number;
+  firstProductName: string | null;
+};
+
+const DELIVERY_LABEL: Record<string, string> = {
+  SENT: "Sent",
+  DELIVERED: "Delivered",
+  READ: "Read",
+  FAILED: "Not delivered",
+};
+
+export function InboxThreadClient({
+  conversationId,
+  status,
+  aiPaused,
+  assignedToId,
+  channelName,
+  channelReady,
+  aiReady,
+  latestInboundId,
+  draft,
+  customer,
+  members,
+  currentUserId,
+  isOwner,
+  messages,
+  orders,
+  allCustomerOrders,
+  outstandingCents,
+  products,
+  hideOnMobile = false,
+  actionCards,
+}: {
+  conversationId: string;
+  status: string;
+  aiPaused: boolean;
+  assignedToId: string | null;
+  channelName: string;
+  channelReady: boolean;
+  aiReady: boolean;
+  latestInboundId: string | null;
+  draft: ReplyDraftView | null;
+  customer: {
+    id: string;
+    name: string;
+    phone: string;
+    city: string | null;
+    notes: string | null;
+    ordersCount: number;
+  };
+  members: { id: string; name: string; role: string }[];
+  currentUserId: string;
+  isOwner: boolean;
+  messages: ThreadMessageView[];
+  orders: ThreadOrderView[];
+  allCustomerOrders: { id: string; reference: string; totalCents: number }[];
+  outstandingCents: number;
+  products: ShareableProduct[];
+  hideOnMobile?: boolean;
+  actionCards: React.ReactNode;
+}) {
+  const [info, setInfo] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setInfo(false);
+  }, [conversationId]);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [conversationId, messages.length]);
+
+  const primaryOrder = orders[0] ?? null;
+
+  return (
+    <>
+      <div
+        className={`conversation ${hideOnMobile ? "hidden lg:flex" : ""}`}
+        style={{ position: "relative" }}
+      >
+        <div className="between chatHead">
+          <Link href="/inbox" className="mobileBack" aria-label="All conversations">
+            <ArrowLeft />
+          </Link>
+
+          <Link href={`/customers/${customer.id}`} className="buyer">
+            <Avatar name={customer.name} />
+            <span>
+              <b>{customer.name}</b>
+              <small>{channelName}</small>
+            </span>
+          </Link>
+
+          <div className="tools">
+            {status !== "RESOLVED" ? (
+              <form action={markResolvedAction.bind(null, conversationId)}>
+                <button type="submit" className="action">
+                  <Check />
+                  Resolve
+                </button>
+              </form>
+            ) : (
+              <span className="status">
+                <i />
+                Resolved
+              </span>
+            )}
+            <button
+              type="button"
+              aria-label="Customer details"
+              onClick={() => setInfo((v) => !v)}
+            >
+              <PanelRight />
+            </button>
+          </div>
+        </div>
+
+        <div className="chatMeta">
+          {members.length > 1 ? (
+            <AssigneeControl
+              kind="conversation"
+              id={conversationId}
+              currentAssigneeId={assignedToId}
+              members={members}
+              isOwner={isOwner}
+              currentUserId={currentUserId}
+            />
+          ) : (
+            <span>Unassigned</span>
+          )}
+          {status !== "RESOLVED" && (
+            <form action={toggleAIPauseAction.bind(null, conversationId, !aiPaused)}>
+              <button type="submit">
+                <Sparkles />
+                {aiPaused ? "Resume AI" : "Pause AI"}
+              </button>
+            </form>
+          )}
+        </div>
+
+        <div className="orderStrip">
+          <div className="tools" style={{ flexWrap: "wrap", gap: 8 }}>
+            {primaryOrder ? (
+              <>
+                <Link href={`/orders/${primaryOrder.id}`} className="orderStripLink">
+                  <ReceiptText size={13} />
+                  <span>{primaryOrder.reference}</span>
+                  <OrderStatusBadge status={primaryOrder.status} />
+                  <span>{formatMoney(primaryOrder.totalCents)}</span>
+                </Link>
+                {primaryOrder.units > 0 && (
+                  <span>
+                    {primaryOrder.units} {primaryOrder.units === 1 ? "unit" : "units"}
+                    {primaryOrder.firstProductName ? ` · ${primaryOrder.firstProductName}` : ""}
+                  </span>
+                )}
+                {orders.length > 1 && <span>+{orders.length - 1} more</span>}
+              </>
+            ) : (
+              <span>No linked order yet</span>
+            )}
+          </div>
+          <Link
+            href={`/orders/new?customerId=${customer.id}&conversationId=${conversationId}`}
+            className="link"
+          >
+            <Plus size={13} />
+            Create order
+          </Link>
+        </div>
+
+        {actionCards}
+
+        <div className="messages" ref={scrollRef}>
+          {messages.length === 0 ? (
+            <p className="empty">No messages yet.</p>
+          ) : (
+            messages.map((m) => {
+              const isInbound = m.direction === "INBOUND";
+              const isAI = !isInbound && m.sender === "AI";
+              const failed = !isInbound && m.deliveryStatus === "FAILED";
+
+              return (
+                <div key={m.id} style={{ display: "contents" }}>
+                  {m.showDayDivider && <small>{m.dayLabel}</small>}
+                  <div className={isInbound ? "" : `mine ${failed ? "failedBubble" : ""}`}>
+                    {m.attachments.map((a) => (
+                      <ZoomableImage
+                        key={a.id}
+                        src={`/api/attachments/${a.id}`}
+                        alt="Attachment sent by customer"
+                        className="max-h-72 max-w-full rounded-xl object-contain"
+                      />
+                    ))}
+                    {!(m.attachments.length > 0 && m.body === "[image]") && (
+                      <ChatText text={m.body} />
+                    )}
+                    <div className="msgMeta">
+                      <span>{isInbound ? customer.name : isAI ? "AI" : "You"}</span>
+                      <span>· {m.timeStr}</span>
+                      {!isInbound && m.deliveryStatus && (
+                        <span>· {DELIVERY_LABEL[m.deliveryStatus] ?? m.deliveryStatus}</span>
+                      )}
+                      {!isInbound && !failed && <CheckCheck size={14} />}
+                    </div>
+                    {failed && m.deliveryError && (
+                      <small style={{ color: "rgba(255,255,255,0.9)", marginTop: 4 }}>
+                        {m.deliveryError}
+                      </small>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <InboxComposer
+          conversationId={conversationId}
+          customerId={customer.id}
+          customerName={customer.name}
+          channelName={channelName}
+          channelReady={channelReady}
+          aiReady={aiReady}
+          latestInboundId={latestInboundId}
+          draft={draft}
+          products={products}
+        />
+      </div>
+
+      {info && (
+        <div className="contextPane">
+          <button type="button" aria-label="Close details" onClick={() => setInfo(false)}>
+            <X />
+          </button>
+          <span className="buyer">
+            <Avatar name={customer.name} />
+            <span>
+              <b>{customer.name}</b>
+              {customer.city && <small>{customer.city}</small>}
+            </span>
+          </span>
+          <p>{customer.phone}</p>
+          <p>
+            {customer.ordersCount} {customer.ordersCount === 1 ? "order" : "orders"}
+          </p>
+          <h3>{formatMoney(outstandingCents)} outstanding</h3>
+          {customer.notes && <p>{customer.notes}</p>}
+          <Link href={`/customers/${customer.id}`} className="link">
+            View profile <ArrowUpRight />
+          </Link>
+          <h3>Orders</h3>
+          {allCustomerOrders.map((o) => (
+            <Link key={o.id} href={`/orders/${o.id}`} className="simple">
+              {o.reference} <b>{formatMoney(o.totalCents)}</b>
+            </Link>
+          ))}
+          {allCustomerOrders.length === 0 && <small>No orders yet</small>}
+        </div>
+      )}
+    </>
+  );
+}

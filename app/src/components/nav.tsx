@@ -1,52 +1,65 @@
 "use client";
 
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import {
-  Activity,
   Bell,
-  ChartColumn,
+  ChartNoAxesCombined,
   ChevronsUpDown,
   CreditCard,
-  Inbox,
+  Ellipsis,
+  House,
+  Layers,
   LayoutDashboard,
+  LifeBuoy,
+  Link2,
   LogOut,
-  Menu,
+  MessagesSquare,
   Package,
-  ReceiptText,
+  PanelLeft,
+  RotateCcw,
   Search,
   Settings,
   ShieldCheck,
+  ShoppingBag,
+  Store,
   Users,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { signOutAction, switchOrganizationAction } from "@/app/(app)/actions";
 import { Avatar } from "@/components/avatar";
+import { LogoMark } from "@/components/logo";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; ownerOnly?: boolean; platformAdminOnly?: boolean };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  ownerOnly?: boolean;
+  platformAdminOnly?: boolean;
+};
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
-    label: "Daily",
+    label: "Workspace",
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/inbox", label: "Inbox", icon: Inbox },
-      { href: "/orders", label: "Orders", icon: ReceiptText },
+      { href: "/inbox", label: "Inbox", icon: MessagesSquare },
+      { href: "/orders", label: "Orders", icon: ShoppingBag },
       { href: "/catalogue", label: "Catalogue", icon: Package },
       { href: "/customers", label: "Customers", icon: Users },
     ],
   },
   {
-    label: "Insight",
+    label: "Insights",
     items: [
-      { href: "/operations", label: "Operations", icon: Activity },
-      { href: "/reports", label: "Reports", icon: ChartColumn },
+      { href: "/operations", label: "Operations", icon: Layers },
+      { href: "/reports", label: "Reports", icon: ChartNoAxesCombined },
     ],
   },
   {
-    label: "Workspace",
+    label: "Manage",
     items: [
       { href: "/operations/settings", label: "Settings", icon: Settings, ownerOnly: true },
       { href: "/billing", label: "Billing", icon: CreditCard, ownerOnly: true },
@@ -55,10 +68,29 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
 ];
 
-const TAB_ITEMS: NavItem[] = NAV_GROUPS[0].items.slice(0, 4);
+const PAGE_TITLES: { prefix: string; title: string }[] = [
+  { prefix: "/dashboard", title: "Dashboard" },
+  { prefix: "/inbox", title: "Inbox" },
+  { prefix: "/orders", title: "Orders" },
+  { prefix: "/catalogue", title: "Catalogue" },
+  { prefix: "/customers", title: "Customers" },
+  { prefix: "/operations/settings", title: "Settings" },
+  { prefix: "/operations", title: "Operations" },
+  { prefix: "/reports", title: "Reports" },
+  { prefix: "/billing", title: "Billing" },
+  { prefix: "/notifications", title: "Notifications" },
+  { prefix: "/returns", title: "Returns" },
+  { prefix: "/search", title: "Search" },
+  { prefix: "/admin", title: "Platform Admin" },
+];
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
+}
+
+function getPageTitle(pathname: string) {
+  const match = PAGE_TITLES.find((p) => pathname === p.prefix || pathname.startsWith(p.prefix + "/"));
+  return match?.title ?? "Dispatch";
 }
 
 export function Nav({
@@ -68,7 +100,9 @@ export function Nav({
   organizations,
   activeOrganizationId,
   unreadNotifications,
+  inboxAttentionCount = 0,
   isPlatformAdmin,
+  children,
 }: {
   orgName: string;
   userName: string;
@@ -76,201 +110,383 @@ export function Nav({
   organizations: { id: string; name: string; role: string }[];
   activeOrganizationId: string;
   unreadNotifications: number;
+  inboxAttentionCount?: number;
   isPlatformAdmin: boolean;
+  children?: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const [menu, setMenu] = useState(false);
+  const [modal, setModal] = useState<"search" | "help" | "more" | null>(null);
+  const [showWorkspaces, setShowWorkspaces] = useState(false);
+  const [q, setQ] = useState("");
   const [openForPathname, setOpenForPathname] = useState(pathname);
+
   if (pathname !== openForPathname) {
     setOpenForPathname(pathname);
-    setOpen(false);
+    setMenu(false);
+    setModal(null);
   }
 
-  const unreadLabel = unreadNotifications > 99 ? "99+" : String(unreadNotifications);
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setModal(null);
+        setMenu(false);
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setModal("search");
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const visible = (item: NavItem) =>
     (!item.ownerOnly || userRole === "OWNER") && (!item.platformAdminOnly || isPlatformAdmin);
 
-  const itemClass = (active: boolean) =>
-    `group flex items-center gap-3 rounded-[9px] px-3 py-2 text-[14px] transition-colors duration-150 ${
-      active
-        ? "bg-accent-soft font-semibold text-accent"
-        : "text-text-muted hover:bg-paper hover:text-ink"
-    }`;
+  const pageTitle = getPageTitle(pathname);
+
+  function handleSearchSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = q.trim();
+    setModal(null);
+    setQ("");
+    router.push(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : "/search");
+  }
 
   return (
-    <>
-      {/* Mobile top bar */}
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-surface/95 px-4 py-2.5 backdrop-blur lg:hidden">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar name={orgName} shape="square" size="sm" />
-          <span className="truncate text-sm font-semibold text-ink">{orgName}</span>
+    <div className={"shell " + (menu ? "toggle" : "")}>
+      {menu && <div className="scrim" onClick={() => setMenu(false)} aria-hidden="true" />}
+
+      <aside>
+        <Link href="/dashboard" className="brand">
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+            <path
+              fill="var(--blue)"
+              d="M2 9Q2 3 8 3H26Q32 3 32 9V22Q32 28 26 28H14L7 33V28Q2 27 2 22Z"
+            />
+            <path
+              stroke="#deff5c"
+              strokeWidth="3.4"
+              d="m10 15 5 5 9-10"
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          Dispatch
+        </Link>
+
+        <div className="workspace">
+          <span>
+            <Store size={18} />
+          </span>
+          <strong>
+            {orgName}
+            <small>{userRole === "OWNER" ? "Owner workspace" : "Staff workspace"}</small>
+          </strong>
+          <ChevronsUpDown size={16} aria-hidden="true" />
+          {organizations.length > 1 && (
+            <form action={(formData) => switchOrganizationAction(String(formData.get("organizationId")))}>
+              <label htmlFor="organization-switch" className="sr-only">
+                Switch organization
+              </label>
+              <select
+                id="organization-switch"
+                name="organizationId"
+                defaultValue={activeOrganizationId}
+                onChange={(e) => e.currentTarget.form?.requestSubmit()}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  opacity: 0,
+                  cursor: "pointer",
+                }}
+              >
+                {organizations.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name} ({o.role === "OWNER" ? "Owner" : "Staff"})
+                  </option>
+                ))}
+              </select>
+            </form>
+          )}
         </div>
-        <div className="flex items-center gap-1">
-          <Link href="/search" aria-label="Search" className="rounded-[9px] p-2 text-text-muted hover:bg-paper hover:text-ink">
-            <Search size={18} strokeWidth={1.8} />
+
+        <nav aria-label="Sections">
+          {NAV_GROUPS.map((group) => {
+            const items = group.items.filter(visible);
+            if (items.length === 0) return null;
+            return (
+              <React.Fragment key={group.label}>
+                <h4>{group.label}</h4>
+                {items.map((item) => {
+                  const active = isActive(pathname, item.href);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={active ? "active" : ""}
+                    >
+                      <Icon />
+                      {item.label}
+                      {item.href === "/inbox" && inboxAttentionCount > 0 && <em>{inboxAttentionCount}</em>}
+                    </Link>
+                  );
+                })}
+              </React.Fragment>
+            );
+          })}
+        </nav>
+
+        <div className="bottom">
+          {userRole === "OWNER" && (
+            <Link href="/operations/settings">
+              <Link2 />
+              Integrations
+            </Link>
+          )}
+          <button type="button" onClick={() => setModal("help")}>
+            <LifeBuoy />
+            Help center
+          </button>
+          {userRole === "OWNER" && (
+            <Link href="/operations/settings">
+              <Settings />
+              Settings
+            </Link>
+          )}
+          <div className="profile">
+            <Avatar name={userName || "?"} />
+            <strong style={{ minWidth: 0, flex: 1 }}>
+              <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {userName || "Account"}
+              </span>
+              <small>{userRole === "OWNER" ? "Owner" : "Staff"}</small>
+            </strong>
+            <form action={signOutAction}>
+              <button type="submit" aria-label="Sign out" title="Sign out">
+                <LogOut size={16} />
+              </button>
+            </form>
+          </div>
+        </div>
+      </aside>
+
+      <main>
+        <header>
+          <button type="button" aria-label="Toggle sidebar" onClick={() => setMenu((m) => !m)}>
+            <PanelLeft />
+          </button>
+          <Link href="/dashboard" className="mobileBrand">
+            <LogoMark size={28} />
+            Dispatch
+          </Link>
+          <b>{pageTitle}</b>
+          <button type="button" className="search" onClick={() => setModal("search")}>
+            <Search />
+            Search anything... <kbd>⌘ K</kbd>
+          </button>
+          <Link href="/notifications" className="bell" aria-label="Notifications">
+            <Bell />
+            {unreadNotifications > 0 && <i />}
           </Link>
           <Link
-            href="/notifications"
-            aria-label="Notifications"
-            className="relative rounded-[9px] p-2 text-text-muted hover:bg-paper hover:text-ink"
+            href={userRole === "OWNER" ? "/operations/settings" : "/notifications"}
+            aria-label="Profile"
           >
-            <Bell size={18} strokeWidth={1.8} />
-            {unreadNotifications > 0 && (
-              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white">
-                {unreadLabel}
-              </span>
-            )}
+            <Avatar name={userName || "?"} />
           </Link>
-        </div>
-      </div>
+        </header>
 
-      {/* Mobile bottom tab bar */}
-      <nav
-        aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-      >
-        {TAB_ITEMS.map((item) => {
-          const active = isActive(pathname, item.href);
-          const Icon = item.icon;
+        <article id="main" tabIndex={-1}>
+          {children}
+        </article>
+      </main>
+
+      <div className="phoneDock" role="navigation" aria-label="Mobile navigation">
+        {[
+          { href: "/dashboard", label: "Home", icon: House },
+          { href: "/inbox", label: "Inbox", icon: MessagesSquare },
+          { href: "/orders", label: "Orders", icon: ShoppingBag },
+          { href: "/catalogue", label: "Catalogue", icon: Package },
+        ].map(({ href, label, icon: Icon }) => {
+          const active = isActive(pathname, href);
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${
-                active ? "text-accent" : "text-text-muted"
-              }`}
-            >
-              <Icon size={20} strokeWidth={active ? 2.2 : 1.8} />
-              {item.label === "Dashboard" ? "Home" : item.label}
+            <Link key={href} href={href} aria-current={active ? "page" : undefined}>
+              <span>
+                <Icon />
+                {href === "/inbox" && inboxAttentionCount > 0 && (
+                  <b aria-label={`${inboxAttentionCount} waiting`}>{inboxAttentionCount}</b>
+                )}
+              </span>
+              {label}
             </Link>
           );
         })}
         <button
           type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Open menu"
-          className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-text-muted"
+          aria-haspopup="dialog"
+          className={
+            ["/dashboard", "/inbox", "/orders", "/catalogue"].some((p) => isActive(pathname, p))
+              ? ""
+              : "secondaryPage"
+          }
+          onClick={() => {
+            setShowWorkspaces(false);
+            setModal("more");
+          }}
         >
-          <Menu size={20} strokeWidth={1.8} />
+          <span>
+            <Ellipsis />
+          </span>
           More
         </button>
-      </nav>
+      </div>
 
-      {open && (
+      {modal === "more" && (
         <div
-          onClick={() => setOpen(false)}
-          aria-hidden="true"
-          className="fixed inset-0 z-30 bg-ink/40 backdrop-blur-[2px] lg:hidden"
-        />
+          className="overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setModal(null);
+          }}
+        >
+          <section role="dialog" aria-modal="true" aria-label="More destinations" className="card modal">
+            <div className="between">
+              <h2>More</h2>
+              <button type="button" aria-label="Close" onClick={() => setModal(null)}>
+                <X />
+              </button>
+            </div>
+            <div className="phoneMenu">
+              <button
+                type="button"
+                className="mobileShop"
+                onClick={() => setShowWorkspaces((v) => !v)}
+              >
+                <Store />
+                <strong>
+                  {orgName}
+                  <small>{userRole === "OWNER" ? "Owner workspace" : "Staff workspace"}</small>
+                </strong>
+                {organizations.length > 1 && <ChevronsUpDown />}
+              </button>
+
+              {showWorkspaces && organizations.length > 1 && (
+                <div className="mt-2 flex flex-col gap-1 rounded-[12px] border border-line bg-paper p-1.5">
+                  {organizations.map((org) => (
+                    <button
+                      key={org.id}
+                      type="button"
+                      onClick={() => {
+                        setModal(null);
+                        void switchOrganizationAction(org.id);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-[9px] px-3 py-2 text-left text-xs font-medium ${
+                        org.id === activeOrganizationId
+                          ? "bg-accent-soft text-accent"
+                          : "text-ink hover:bg-surface"
+                      }`}
+                    >
+                      <span className="truncate">{org.name}</span>
+                      <small className="text-[11px] opacity-75">{org.role}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="menuTiles">
+                {[
+                  { href: "/customers", label: "Customers", icon: Users, show: true },
+                  { href: "/operations", label: "Operations", icon: Layers, show: true },
+                  { href: "/reports", label: "Reports", icon: ChartNoAxesCombined, show: true },
+                  { href: "/returns", label: "Returns", icon: RotateCcw, show: true },
+                  { href: "/notifications", label: "Notifications", icon: Bell, show: true },
+                  { href: "/operations/settings", label: "Settings", icon: Settings, show: userRole === "OWNER" },
+                  { href: "/billing", label: "Billing", icon: CreditCard, show: userRole === "OWNER" },
+                  { href: "/admin", label: "Admin", icon: ShieldCheck, show: isPlatformAdmin },
+                ]
+                  .filter((t) => t.show)
+                  .map(({ href, label, icon: Icon }) => (
+                    <Link
+                      key={href}
+                      href={href}
+                      aria-current={isActive(pathname, href) ? "page" : undefined}
+                      onClick={() => setModal(null)}
+                    >
+                      <Icon />
+                      {label}
+                    </Link>
+                  ))}
+                <form action={signOutAction} className="contents">
+                  <button type="submit">
+                    <LogOut />
+                    Sign out
+                  </button>
+                </form>
+              </div>
+            </div>
+          </section>
+        </div>
       )}
 
-      {/* Dispatch Sidebar: 238px wide (>=1280px), 208px (1024-1279px), off-canvas drawer (<1024px) */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-72 flex-none -translate-x-full flex-col border-r border-line bg-surface transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:w-[208px] xl:w-[238px] lg:translate-x-0 ${
-          open ? "translate-x-0 shadow-pop" : ""
-        }`}
-      >
-        <div className="flex h-[72px] items-center gap-2 border-b border-line px-3">
-          <div className="relative flex min-w-0 flex-1 items-center gap-2.5 rounded-[9px] px-2 py-1.5 hover:bg-paper">
-            <Avatar name={orgName} shape="square" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[14px] font-semibold leading-tight text-ink">{orgName}</p>
-              <p className="text-[12px] leading-tight text-text-muted">
-                {userRole === "OWNER" ? "Owner" : "Staff"} workspace
-              </p>
+      {modal === "search" && (
+        <div
+          className="overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setModal(null);
+          }}
+        >
+          <section role="dialog" aria-modal="true" aria-label="Search" className="card modal">
+            <div className="between">
+              <h2>Search</h2>
+              <button type="button" aria-label="Close" onClick={() => setModal(null)}>
+                <X />
+              </button>
             </div>
-            {organizations.length > 1 && (
-              <form action={(formData) => switchOrganizationAction(String(formData.get("organizationId")))}>
-                <ChevronsUpDown size={15} className="text-text-muted" aria-hidden="true" />
-                <label htmlFor="organization-switch" className="sr-only">
-                  Switch organization
-                </label>
-                <select
-                  id="organization-switch"
-                  name="organizationId"
-                  defaultValue={activeOrganizationId}
-                  onChange={(e) => e.currentTarget.form?.requestSubmit()}
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                >
-                  {organizations.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.name} · {o.role === "OWNER" ? "Owner" : "Staff"}
-                    </option>
-                  ))}
-                </select>
-              </form>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Close menu"
-            className="rounded-[9px] p-2 text-text-muted hover:bg-paper lg:hidden"
-          >
-            <X size={18} />
-          </button>
+            <form onSubmit={handleSearchSubmit}>
+              <input
+                autoFocus
+                placeholder="Search customers, products or orders"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+              <button type="submit" className="btn primary">
+                <Search size={16} />
+                Search workspace
+              </button>
+            </form>
+          </section>
         </div>
+      )}
 
-        <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-4" aria-label="Sections">
-          <ul className="flex flex-col gap-0.5 lg:hidden">
-            <li>
-              <Link href="/notifications" className={itemClass(pathname.startsWith("/notifications"))}>
-                <Bell size={18} strokeWidth={1.8} />
-                <span className="flex-1">Notifications</span>
-                {unreadNotifications > 0 && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-ink">
-                    {unreadLabel}
-                  </span>
-                )}
-              </Link>
-            </li>
-          </ul>
-          {NAV_GROUPS.map((group) => {
-            const items = group.items.filter(visible);
-            if (items.length === 0) return null;
-            return (
-              <div key={group.label} className="mt-5 first:mt-0">
-                <p className="px-3 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.085em] text-text-muted">
-                  {group.label}
-                </p>
-                <ul className="flex flex-col gap-0.5">
-                  {items.map((item) => {
-                    const active = isActive(pathname, item.href);
-                    const Icon = item.icon;
-                    return (
-                      <li key={item.href}>
-                        <Link href={item.href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
-                          <Icon size={18} strokeWidth={1.8} />
-                          {item.label}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          })}
-        </nav>
-
-        <div className="flex items-center gap-2.5 border-t border-line px-4 py-3">
-          <Avatar name={userName || "?"} size="sm" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-medium leading-tight text-ink">{userName}</p>
-            <p className="text-[12px] leading-tight text-text-muted">{userRole === "OWNER" ? "Owner" : "Staff"}</p>
-          </div>
-          <form action={signOutAction}>
-            <button
-              type="submit"
-              aria-label="Sign out"
-              title="Sign out"
-              className="rounded-[9px] p-2 text-text-muted transition-colors hover:bg-paper hover:text-ink"
-            >
-              <LogOut size={16} strokeWidth={1.8} />
-            </button>
-          </form>
+      {modal === "help" && (
+        <div
+          className="overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setModal(null);
+          }}
+        >
+          <section role="dialog" aria-modal="true" aria-label="Help center" className="card modal">
+            <div className="between">
+              <h2>Help center</h2>
+              <button type="button" aria-label="Close" onClick={() => setModal(null)}>
+                <X />
+              </button>
+            </div>
+            <p>
+              Use the daily brief on the dashboard to open urgent chats, unpaid orders, or shipments. Press Ctrl or{" "}
+              ⌘ + K anywhere to search orders, customers, and products.
+            </p>
+          </section>
         </div>
-      </aside>
-    </>
+      )}
+    </div>
   );
 }

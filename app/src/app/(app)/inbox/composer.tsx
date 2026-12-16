@@ -1,9 +1,9 @@
 "use client";
 
-import { startTransition, useActionState, type FormEvent } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Send, Sparkles, X } from "lucide-react";
-import { useSubmitAction } from "@/lib/use-submit-action";
+import { ArrowRight, Paperclip, Plus, Send, Sparkles, X } from "lucide-react";
+import { formatMoney } from "@/lib/format";
 import {
   discardDraftAction,
   draftReplyAction,
@@ -14,37 +14,73 @@ import {
 } from "./actions";
 import type { ReplyDraftView } from "./[id]/ai-assist-button";
 
+export type ShareableProduct = {
+  id: string;
+  sku: string;
+  name: string;
+  priceCents: number;
+};
+
+const QUICK_REPLIES = [
+  "Could you confirm the size and quantity?",
+  "Please share your delivery address.",
+  "Thanks! Your order is ready to ship.",
+];
+
 export function InboxComposer({
   conversationId,
+  customerId,
   customerName,
   channelName,
   channelReady,
   aiReady,
   latestInboundId,
   draft,
+  products,
 }: {
   conversationId: string;
+  customerId: string;
   customerName: string;
   channelName: string;
   channelReady: boolean;
   aiReady: boolean;
   latestInboundId: string | null;
   draft: ReplyDraftView | null;
+  products: ShareableProduct[];
 }) {
-  const { state, pending, formProps } = useSubmitAction(
-    sendReplyAction.bind(null, conversationId),
-    { error: null },
-    { resetOnSuccess: true }
-  );
+  const [text, setText] = useState("");
+  const [privateNote, setPrivateNote] = useState(false);
+  const [tools, setTools] = useState<"" | "quick" | "product">("");
+  const [replyState, setReplyState] = useState<FormState>({ error: null });
+  const [isSendingReply, setIsSendingReply] = useState(false);
 
   const [drafting, requestDraft, isDrafting] = useActionState<FormState>(
     draftReplyAction.bind(null, conversationId),
-    { error: null }
+    { error: null },
   );
   const [sendingDraft, sendDraft, isSendingDraft] = useActionState<SendDraftState, FormData>(
     sendDraftAction.bind(null, conversationId),
-    { error: null }
+    { error: null },
   );
+
+  const onSendReply = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!text.trim() || isSendingReply) return;
+    setIsSendingReply(true);
+    setReplyState({ error: null });
+    const formData = new FormData();
+    formData.set("body", text);
+    try {
+      const res = await sendReplyAction(conversationId, { error: null }, formData);
+      setReplyState(res);
+      if (!res.error) {
+        setText("");
+        setTools("");
+      }
+    } finally {
+      setIsSendingReply(false);
+    }
+  };
 
   const onSendDraft = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -55,36 +91,17 @@ export function InboxComposer({
   const discardFormId = `discard-${draft?.id ?? "none"}`;
 
   return (
-    <div className="border-t border-line bg-surface px-4 py-3 sm:px-5 sm:py-4">
-      {drafting.error && (
-        <p role="alert" className="mb-2 text-xs font-medium text-status-attention-fg">
-          {drafting.error}
-        </p>
-      )}
-      {sendingDraft.error && (
-        <p role="alert" className="mb-2 text-xs font-medium text-status-attention-fg">
-          {sendingDraft.error}
-        </p>
-      )}
-      {sendingDraft.sent === false && sendingDraft.failureReason && (
-        <p role="alert" className="mb-2 text-xs font-medium text-status-attention-fg">
-          Saved, but not delivered: {sendingDraft.failureReason}
-        </p>
-      )}
-
-      {draft ? (
-        <div className="rounded-2xl border border-accent/30 bg-accent-soft/50 p-3.5">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
-              <Sparkles size={13} />
-              AI Draft (review before sending)
-            </span>
-            <div className="flex items-center gap-2">
+    <>
+      {draft && !privateNote && !tools && (
+        <div className="draft">
+          <div className="between">
+            <strong>
+              <Sparkles size={15} />
+              Suggested reply
+            </strong>
+            <div className="tools">
               {draft.orderReference && (
-                <Link
-                  href={`/orders/${draft.orderId}`}
-                  className="rounded-md bg-surface px-2 py-0.5 font-mono text-[11px] font-medium text-ink ring-1 ring-inset ring-line hover:bg-paper"
-                >
+                <Link href={`/orders/${draft.orderId}`} className="link">
                   {draft.orderReference}
                 </Link>
               )}
@@ -92,61 +109,65 @@ export function InboxComposer({
                 <button
                   type="submit"
                   disabled={isSendingDraft || isDrafting}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-text-muted hover:bg-surface hover:text-ink"
+                  className="action"
                   aria-label="Discard draft"
                 >
-                  <X size={13} />
+                  <X size={14} />
                   Discard
                 </button>
               </form>
             </div>
           </div>
 
-          <form key={draft.id} onSubmit={onSendDraft} className="flex flex-col gap-2.5">
+          <form key={draft.id} onSubmit={onSendDraft}>
             <input type="hidden" name="draftId" value={draft.id} />
             <input type="hidden" name="seenMessageId" value={latestInboundId ?? ""} />
             <textarea
               name="body"
               defaultValue={draft.body}
-              rows={Math.min(8, Math.max(2, draft.body.split("\n").length + 1))}
+              rows={Math.min(6, Math.max(2, draft.body.split("\n").length))}
               required
               maxLength={4096}
-              className="w-full resize-none rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
             />
 
             {draft.photos.length > 0 && (
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex gap-2">
-                  {draft.photos.map((p, i) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={i}
-                      src={`data:${p.mimeType};base64,${p.base64}`}
-                      alt={p.caption}
-                      className="h-14 w-14 rounded-lg border border-line object-cover"
-                    />
-                  ))}
-                </div>
-                <label className="flex items-center gap-1.5 text-xs text-ink">
-                  <input type="checkbox" name="includePhotos" defaultChecked className="size-3.5" />
+              <div className="tools" style={{ flexWrap: "wrap", marginTop: 8 }}>
+                {draft.photos.map((p, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={i}
+                    src={`data:${p.mimeType};base64,${p.base64}`}
+                    alt={p.caption}
+                    style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover", border: "1px solid var(--line)" }}
+                  />
+                ))}
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+                  <input type="checkbox" name="includePhotos" defaultChecked />
                   Include {draft.photos.length === 1 ? "photo" : "photos"}
                 </label>
               </div>
             )}
 
             {(draft.needsStaff || draft.outOfDate) && (
-              <p className="text-xs text-status-attention-fg">
+              <p style={{ color: "#ab6206", fontSize: 12, marginTop: 6 }}>
                 {draft.outOfDate
                   ? "The customer sent a newer message after this draft was written."
                   : "This reply notes a staff member will follow up."}
               </p>
             )}
 
-            <div className="flex items-center justify-end gap-2">
+            <div className="between" style={{ marginTop: 8 }}>
+              <button
+                type="button"
+                className="link"
+                onClick={() => setText(draft.body)}
+              >
+                Use reply <ArrowRight size={14} />
+              </button>
               <button
                 type="submit"
                 disabled={isSendingDraft || isDrafting || !channelReady}
-                className="btn btn-primary btn-sm"
+                className="btn primary btn-sm"
               >
                 <Send size={13} />
                 {isSendingDraft ? "Sending..." : `Send on ${channelName}`}
@@ -154,48 +175,188 @@ export function InboxComposer({
             </div>
           </form>
         </div>
-      ) : !channelReady ? (
-        <p className="flex items-center gap-2 rounded-xl bg-paper px-3.5 py-3 text-sm text-text-muted">
-          <Send size={15} className="shrink-0" />
-          {channelName} isn&apos;t connected yet, so replies can&apos;t be sent.
-        </p>
-      ) : (
-        <div className="rounded-2xl border border-line bg-surface p-3 shadow-xs transition-colors focus-within:border-accent/50">
-          <form {...formProps} className="flex flex-col gap-2">
-            <textarea
-              name="body"
-              rows={2}
-              placeholder={`Write a reply to ${customerName}...`}
-              required
-              className="w-full resize-none border-0 bg-transparent px-1 py-0.5 text-sm text-ink placeholder:text-text-muted focus:outline-none"
-            />
-            {state.error && (
-              <p role="alert" className="px-1 text-xs font-medium text-status-attention-fg">
-                {state.error}
-              </p>
-            )}
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <div className="flex items-center gap-2">
-                {aiReady && (
-                  <button
-                    type="button"
-                    disabled={isDrafting || pending}
-                    onClick={() => startTransition(() => requestDraft())}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent/15 disabled:opacity-50"
-                  >
-                    <Sparkles size={13} />
-                    {isDrafting ? "Drafting..." : "Ask AI to draft"}
-                  </button>
-                )}
-              </div>
-              <button type="submit" disabled={pending || isDrafting} className="btn btn-primary btn-sm">
-                <Send size={13} />
-                {pending ? "Sending..." : `Send on ${channelName}`}
-              </button>
-            </div>
-          </form>
-        </div>
       )}
-    </div>
+
+      {drafting.error && (
+        <p role="alert" style={{ padding: "8px 20px 0", fontSize: 12, color: "#b43442" }}>
+          {drafting.error}
+        </p>
+      )}
+      {sendingDraft.error && (
+        <p role="alert" style={{ padding: "8px 20px 0", fontSize: 12, color: "#b43442" }}>
+          {sendingDraft.error}
+        </p>
+      )}
+      {sendingDraft.sent === false && sendingDraft.failureReason && (
+        <p role="alert" style={{ padding: "8px 20px 0", fontSize: 12, color: "#ab6206" }}>
+          Saved, but not delivered: {sendingDraft.failureReason}
+        </p>
+      )}
+
+      <div className="replyMode">
+        <button
+          type="button"
+          className={!privateNote ? "modeOn" : ""}
+          onClick={() => {
+            if (privateNote) {
+              setText("");
+              setPrivateNote(false);
+            }
+          }}
+        >
+          Reply
+        </button>
+        <button
+          type="button"
+          className={privateNote ? "modeNote" : ""}
+          onClick={() => {
+            if (!privateNote) {
+              setPrivateNote(true);
+              setText("");
+              setTools("");
+            }
+          }}
+        >
+          Internal note
+        </button>
+      </div>
+
+      {!privateNote && !channelReady ? (
+        <div className="composer">
+          <Link href="/operations/settings" className="link">
+            {channelName} disconnected · Manage integrations
+          </Link>
+        </div>
+      ) : privateNote ? (
+        <div className="composer">
+          <div className="between noteWriting">
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Private note for the team..."
+              aria-label="Private note for the team"
+            />
+            <button
+              type="button"
+              className="btn primary"
+              aria-label="Save internal note"
+              disabled
+              title="Add internal notes on the Customer profile"
+            >
+              <Send />
+            </button>
+          </div>
+          <small>
+            Add internal notes on the{" "}
+            <Link href={`/customers/${customerId}`} className="link">
+              customer profile
+            </Link>{" "}
+            so they never reach {customerName}.
+          </small>
+        </div>
+      ) : (
+        <form className="composer" onSubmit={onSendReply}>
+          {tools === "quick" && (
+            <div className="quickTools">
+              {QUICK_REPLIES.map((txt) => (
+                <button
+                  type="button"
+                  key={txt}
+                  onClick={() => {
+                    setText(txt);
+                    setTools("");
+                  }}
+                >
+                  {txt}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {tools === "product" && (
+            <select
+              aria-label="Product to share"
+              value=""
+              onChange={(e) => {
+                const selected = products.find((p) => p.id === e.target.value);
+                if (selected) {
+                  const snippet = `${selected.name} (${selected.sku}) - ${formatMoney(selected.priceCents)}`;
+                  setText((prev) => (prev.trim() ? `${prev.trim()}\n${snippet}` : snippet));
+                }
+                setTools("");
+              }}
+            >
+              <option disabled value="">
+                Select product...
+              </option>
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.sku} · {p.name} · {formatMoney(p.priceCents)}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {replyState.error && (
+            <p role="alert" style={{ fontSize: 12, color: "#b43442", margin: 0 }}>
+              {replyState.error}
+            </p>
+          )}
+
+          <div className="between">
+            <label className="fileButton" title="Outbound image attachments coming soon">
+              <Paperclip size={18} />
+              <input aria-label="Attach image" type="file" accept="image/*" disabled />
+            </label>
+            <input
+              name="body"
+              value={text}
+              placeholder="Write a reply..."
+              onChange={(e) => setText(e.target.value)}
+            />
+            <button
+              type="submit"
+              className="btn primary"
+              aria-label="Send reply"
+              disabled={isSendingReply || !text.trim()}
+            >
+              <Send />
+            </button>
+          </div>
+
+          <div className="chatActions">
+            <button
+              type="button"
+              onClick={() => setTools(tools === "quick" ? "" : "quick")}
+            >
+              Quick replies
+            </button>
+            <button
+              type="button"
+              onClick={() => setTools(tools === "product" ? "" : "product")}
+            >
+              Share product
+            </button>
+            {aiReady && !draft && (
+              <button
+                type="button"
+                disabled={isDrafting || isSendingReply}
+                onClick={() => startTransition(() => requestDraft())}
+              >
+                <Sparkles size={13} />
+                {isDrafting ? "Drafting..." : "Ask AI to draft"}
+              </button>
+            )}
+            <Link
+              href={`/orders/new?customerId=${customerId}&conversationId=${conversationId}`}
+              className="link"
+            >
+              <Plus />
+              Create order
+            </Link>
+          </div>
+        </form>
+      )}
+    </>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
-import { currencySymbol } from "@/lib/locale";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import Link from "next/link";
+import { Copy, ImagePlus, Plus, Trash2 } from "lucide-react";
+import { currencySymbol } from "@/lib/locale";
 import type { FormState } from "./actions";
 
 type AttributeRow = { key: string; value: string };
@@ -23,9 +25,17 @@ type Props = {
   };
   showOpeningStock?: boolean;
   showImageUpload?: boolean;
+  duplicateHref?: string;
 };
 
-export function ProductForm({ action, submitLabel, defaultValues, showOpeningStock, showImageUpload }: Props) {
+export function ProductForm({
+  action,
+  submitLabel,
+  defaultValues,
+  showOpeningStock,
+  showImageUpload,
+  duplicateHref,
+}: Props) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(action, {
     error: null,
   });
@@ -37,39 +47,147 @@ export function ProductForm({ action, submitLabel, defaultValues, showOpeningSto
         { key: "size", value: "" },
       ];
   const [attributes, setAttributes] = useState<AttributeRow[]>(initialAttributes);
-
   const [tiers, setTiers] = useState<PriceTierRow[]>(
     (defaultValues?.priceTiers ?? []).map((t) => ({
       minQuantity: String(t.minQuantity),
       priceNaira: String(t.priceNaira),
-    }))
+    })),
   );
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   const attributesJson = JSON.stringify(
     Object.fromEntries(
-      attributes.filter((a) => a.key.trim() && a.value.trim()).map((a) => [a.key.trim(), a.value.trim()])
-    )
+      attributes.filter((a) => a.key.trim() && a.value.trim()).map((a) => [a.key.trim(), a.value.trim()]),
+    ),
   );
   const priceTiersJson = JSON.stringify(
     tiers
       .filter((t) => t.minQuantity && t.priceNaira)
-      .map((t) => ({ minQuantity: Number(t.minQuantity), priceNaira: Number(t.priceNaira) }))
+      .map((t) => ({ minQuantity: Number(t.minQuantity), priceNaira: Number(t.priceNaira) })),
   );
 
   return (
-    <form action={formAction} className="card flex max-w-3xl flex-col gap-6 p-5 sm:p-6">
+    <form action={formAction} className="productEditor">
       <input type="hidden" name="attributesJson" value={attributesJson} />
       <input type="hidden" name="priceTiersJson" value={priceTiersJson} />
 
-      <div className="grid grid-cols-2 gap-4">
-        <Field label="SKU" name="sku" defaultValue={defaultValues?.sku} required />
-        <Field label="Product name" name="name" defaultValue={defaultValues?.name} required />
+      {showImageUpload && (
+        <label className="photoDrop">
+          {previewUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- local object URL preview before submit
+            <img src={previewUrl} alt="Selected product" className="goods" />
+          ) : null}
+          <span>
+            <ImagePlus size={17} />
+            {previewUrl ? "Change photo" : "Choose photo"}
+          </span>
+          <small>JPG, PNG or WebP up to 5 MB (optional)</small>
+          <input
+            id="image"
+            name="image"
+            type="file"
+            aria-label="Choose photos"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              if (!["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024) {
+                setPhotoError("Choose a JPG, PNG or WebP up to 5 MB.");
+                e.target.value = "";
+                return;
+              }
+              setPhotoError(null);
+              if (previewUrl) URL.revokeObjectURL(previewUrl);
+              setPreviewUrl(URL.createObjectURL(f));
+            }}
+          />
+        </label>
+      )}
+      {photoError && <p role="alert">{photoError}</p>}
+
+      <div className="skuFields">
+        <label>
+          Product name
+          <input name="name" type="text" defaultValue={defaultValues?.name} required />
+        </label>
+        <label>
+          SKU
+          <input name="sku" type="text" defaultValue={defaultValues?.sku} required />
+        </label>
+        <label>
+          Unit
+          <input name="unit" type="text" defaultValue={defaultValues?.unit ?? "piece"} />
+        </label>
+        <label>
+          Minimum order
+          <input
+            name="moq"
+            type="number"
+            inputMode="numeric"
+            step="1"
+            min="1"
+            defaultValue={defaultValues?.moq ?? 1}
+          />
+        </label>
+        <label>
+          Wholesale price ({currencySymbol()})
+          <input
+            name="priceNaira"
+            type="number"
+            inputMode="numeric"
+            step="0.01"
+            min="0.01"
+            defaultValue={defaultValues?.priceNaira}
+            required
+          />
+        </label>
+        <label>
+          Unit cost ({currencySymbol()}, optional)
+          <input
+            name="costNaira"
+            type="number"
+            inputMode="numeric"
+            step="0.01"
+            min="0.01"
+            defaultValue={defaultValues?.costNaira}
+          />
+        </label>
+        {showOpeningStock && (
+          <label>
+            Opening stock
+            <input
+              name="openingStock"
+              type="number"
+              inputMode="numeric"
+              step="1"
+              min="0"
+              defaultValue={0}
+            />
+          </label>
+        )}
       </div>
 
       <div className="flex flex-col gap-2">
-        <span className="field-label">Variant attributes</span>
+        <div className="between">
+          <span className="text-[13px] font-medium text-ink">Variant attributes</span>
+          <button
+            type="button"
+            onClick={() => setAttributes((prev) => [...prev, { key: "", value: "" }])}
+            className="btn btn-sm"
+          >
+            <Plus size={14} />
+            Add attribute
+          </button>
+        </div>
         <p className="text-xs text-text-muted">
-          Colour, size, or anything else specific to this business (material, model, packaging…).
+          Colour, size, or anything else specific to this business (material, model, packaging).
         </p>
         {attributes.map((attr, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -91,89 +209,34 @@ export function ProductForm({ action, submitLabel, defaultValues, showOpeningSto
                 setAttributes((prev) => prev.map((a, j) => (j === i ? { ...a, value: e.target.value } : a)))
               }
               onFocus={(e) => e.target.select()}
-              className="flex-1 input"
+              className="input flex-1"
             />
             <button
               type="button"
+              aria-label="Remove attribute"
               onClick={() => setAttributes((prev) => prev.filter((_, j) => j !== i))}
-              className="text-xs text-status-attention-fg hover:underline"
+              className="btn btn-sm"
             >
-              Remove
+              <Trash2 size={14} />
             </button>
           </div>
         ))}
-        <button
-          type="button"
-          onClick={() => setAttributes((prev) => [...prev, { key: "", value: "" }])}
-          className="btn btn-secondary btn-sm self-start"
-        >
-          Add attribute
-        </button>
       </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <Field
-          label={`Price (${currencySymbol()})`}
-          name="priceNaira"
-          type="number"
-          step="0.01"
-          min="0.01"
-          defaultValue={defaultValues?.priceNaira}
-          required
-        />
-        <Field
-          label={`Cost (${currencySymbol()}, optional)`}
-          name="costNaira"
-          type="number"
-          step="0.01"
-          min="0.01"
-          defaultValue={defaultValues?.costNaira}
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <Field
-          label="MOQ (minimum order qty)"
-          name="moq"
-          type="number"
-          step="1"
-          min="1"
-          defaultValue={defaultValues?.moq ?? 1}
-        />
-        <Field label="Unit" name="unit" defaultValue={defaultValues?.unit ?? "piece"} />
-      </div>
-
-      {showOpeningStock && (
-        <Field
-          label="Opening stock"
-          name="openingStock"
-          type="number"
-          step="1"
-          min="0"
-          defaultValue={0}
-        />
-      )}
-
-      {showImageUpload && (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="image" className="field-label">
-            Photo (optional)
-          </label>
-          <input
-            id="image"
-            name="image"
-            type="file"
-            accept="image/*"
-            className="text-sm text-text-muted file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-line-strong file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink"
-          />
-        </div>
-      )}
 
       <div className="flex flex-col gap-2">
-        <span className="field-label">Wholesale price tiers (optional)</span>
+        <div className="between">
+          <span className="text-[13px] font-medium text-ink">Wholesale price tiers (optional)</span>
+          <button
+            type="button"
+            onClick={() => setTiers((prev) => [...prev, { minQuantity: "", priceNaira: "" }])}
+            className="btn btn-sm"
+          >
+            <Plus size={14} />
+            Add price tier
+          </button>
+        </div>
         <p className="text-xs text-text-muted">
-          Quantity breaks — e.g. 10+ units at a lower price. The base price above always applies
-          below the lowest tier.
+          Quantity breaks (e.g. 10+ units at a lower price). The base price above applies below the lowest tier.
         </p>
         {tiers.map((tier, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -197,87 +260,37 @@ export function ProductForm({ action, submitLabel, defaultValues, showOpeningSto
               onChange={(e) =>
                 setTiers((prev) => prev.map((t, j) => (j === i ? { ...t, priceNaira: e.target.value } : t)))
               }
-              className="flex-1 input"
+              className="input flex-1"
             />
             <button
               type="button"
+              aria-label="Remove price tier"
               onClick={() => setTiers((prev) => prev.filter((_, j) => j !== i))}
-              className="text-xs text-status-attention-fg hover:underline"
+              className="btn btn-sm"
             >
-              Remove
+              <Trash2 size={14} />
             </button>
           </div>
         ))}
-        <button
-          type="button"
-          onClick={() => setTiers((prev) => [...prev, { minQuantity: "", priceNaira: "" }])}
-          className="btn btn-secondary btn-sm self-start"
-        >
-          Add price tier
-        </button>
       </div>
 
-      <label className="flex items-center gap-2 text-sm text-ink">
-        <input
-          type="checkbox"
-          name="active"
-          defaultChecked={defaultValues?.active ?? true}
-          className="h-4 w-4 rounded border-line"
-        />
-        Active (visible to AI and staff for quoting)
+      <label className="liveProduct">
+        <input type="checkbox" name="active" defaultChecked={defaultValues?.active ?? true} />
+        Show in storefront
       </label>
 
-      {state.error && (
-        <p role="alert" className="text-sm text-status-attention-fg">
-          {state.error}
-        </p>
+      {state.error && <p role="alert">{state.error}</p>}
+
+      <button type="submit" disabled={pending} className="btn primary">
+        {pending ? "Saving..." : submitLabel}
+      </button>
+
+      {duplicateHref && (
+        <Link href={duplicateHref} className="btn">
+          <Copy size={16} />
+          Create variant with new SKU
+        </Link>
       )}
-
-      <div>
-        <button
-          type="submit"
-          disabled={pending}
-          className="btn btn-primary"
-        >
-          {pending ? "Saving…" : submitLabel}
-        </button>
-      </div>
     </form>
-  );
-}
-
-function Field({
-  label,
-  name,
-  type = "text",
-  defaultValue,
-  required,
-  step,
-  min,
-}: {
-  label: string;
-  name: string;
-  type?: string;
-  defaultValue?: string | number;
-  required?: boolean;
-  step?: string;
-  min?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={name} className="field-label">
-        {label}
-      </label>
-      <input
-        id={name}
-        name={name}
-        type={type}
-        step={step}
-        min={min}
-        defaultValue={defaultValue}
-        required={required}
-        className="input"
-      />
-    </div>
   );
 }

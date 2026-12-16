@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, MessageSquareShare } from "lucide-react";
+import { Check, Link2 } from "lucide-react";
 
 export function CopyChatLinkButton({ chatPath }: { chatPath: string }) {
   const [copied, setCopied] = useState(false);
@@ -24,10 +24,10 @@ export function CopyChatLinkButton({ chatPath }: { chatPath: string }) {
     <button
       type="button"
       onClick={handleCopy}
-      className="btn btn-secondary inline-flex items-center gap-1.5"
+      className="btn"
       title={`Copy customer chat link (${chatPath})`}
     >
-      {copied ? <Check size={15} className="text-emerald-600" /> : <MessageSquareShare size={15} />}
+      {copied ? <Check size={16} /> : <Link2 size={16} />}
       <span>{copied ? "Chat link copied" : "Share chat"}</span>
     </button>
   );

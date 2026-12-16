@@ -1,12 +1,21 @@
 import Link from "next/link";
-import { Plus, Search, SlidersHorizontal } from "lucide-react";
+import {
+  Plus,
+  ReceiptText,
+  Search,
+  ShoppingBag,
+  SlidersHorizontal,
+  Wallet,
+} from "lucide-react";
 import { auth } from "@/lib/auth";
 import { tenantDb } from "@/lib/db";
 import { buildOrderWhere, parseOrderStatus } from "@/lib/search";
 import { listOrganizationMembers } from "@/lib/membership";
 import { formatMoney } from "@/lib/format";
 import { CURRENCY } from "@/lib/locale";
+import { ExportOrdersCsvButton } from "@/components/dispatch/orders/export-csv-button";
 import { OrdersTable, type OrderRow } from "./orders-table";
+import "@/components/dispatch/orders/orders.css";
 
 const PAGE_SIZE = 50;
 const STATUS_FILTERS = [
@@ -24,7 +33,14 @@ export const metadata = { title: "Orders" };
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string; page?: string; assignee?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    status?: string;
+    from?: string;
+    to?: string;
+    page?: string;
+    assignee?: string;
+  }>;
 }) {
   const params = await searchParams;
   const session = await auth();
@@ -41,39 +57,60 @@ export default async function OrdersPage({
   };
   const where = buildOrderWhere(organizationId, filters);
   const page = Math.max(1, Number(params.page) || 1);
-  const filtered = Boolean(filters.q || filters.status || filters.from || filters.to || filters.assignee);
+  const filtered = Boolean(
+    filters.q ||
+      filters.status ||
+      filters.from ||
+      filters.to ||
+      filters.assignee,
+  );
 
-  const [orders, totalCount, members, statusGroups] = await Promise.all([
-    db.order.findMany({
-      where,
-      include: {
-        customer: true,
-        items: {
-          include: { product: { select: { name: true } } },
-          orderBy: { id: "asc" },
+  const [orders, totalCount, members, statusGroups, confirmedOrders] =
+    await Promise.all([
+      db.order.findMany({
+        where,
+        include: {
+          customer: true,
+          items: {
+            include: { product: { select: { name: true } } },
+            orderBy: { id: "asc" },
+          },
+          payments: { select: { amountCents: true } },
+          assignedTo: true,
+          conversation: { select: { channel: true } },
         },
-        assignedTo: true,
-        conversation: { select: { channel: true } },
-      },
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-    db.order.count({ where }),
-    listOrganizationMembers(organizationId),
-    db.order.groupBy({
-      by: ["status"],
-      where: { organizationId },
-      _count: { _all: true },
-      _sum: { totalCents: true },
-    }),
-  ]);
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+      }),
+      db.order.count({ where }),
+      listOrganizationMembers(organizationId),
+      db.order.groupBy({
+        by: ["status"],
+        where: { organizationId },
+        _count: { _all: true },
+        _sum: { totalCents: true },
+      }),
+      db.order.findMany({
+        where: { organizationId, status: "CONFIRMED" },
+        select: {
+          totalCents: true,
+          payments: { select: { amountCents: true } },
+        },
+      }),
+    ]);
 
-  const countByStatus = Object.fromEntries(statusGroups.map((g) => [g.status, g._count._all]));
+  const countByStatus = Object.fromEntries(
+    statusGroups.map((g) => [g.status, g._count._all]),
+  );
   const allCount = statusGroups.reduce((s, g) => s + g._count._all, 0);
   const allValueCents = statusGroups
-    .filter((g) => g.status !== "CANCELLED")
+    .filter((g) => g.status !== "CANCELLED" && g.status !== "DRAFT")
     .reduce((s, g) => s + (g._sum.totalCents ?? 0), 0);
+  const awaitingPaymentCents = confirmedOrders.reduce((sum, o) => {
+    const paid = o.payments.reduce((p, pay) => p + pay.amountCents, 0);
+    return sum + Math.max(0, o.totalCents - paid);
+  }, 0);
   const currency = orders[0]?.currency ?? CURRENCY;
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
@@ -87,7 +124,9 @@ export default async function OrdersPage({
       assignee: filters.assignee,
       ...overrides,
     };
-    for (const [key, value] of Object.entries(merged)) if (value) next.set(key, value);
+    for (const [key, value] of Object.entries(merged)) {
+      if (value) next.set(key, value);
+    }
     const qs = next.toString();
     return qs ? `/orders?${qs}` : "/orders";
   };
@@ -107,82 +146,119 @@ export default async function OrdersPage({
     assignedToName: o.assignedTo?.name ?? null,
   }));
 
-  const hasExtraFilters = Boolean(filters.from || filters.to || filters.assignee);
+  const csvRows: (string | number)[][] = [
+    ["Customer", "Order", "Status", "Value", "Received", "Balance"],
+    ...orders.map((o) => {
+      const paidCents = o.payments.reduce((s, p) => s + p.amountCents, 0);
+      const balanceCents =
+        o.status === "CANCELLED" || o.status === "DRAFT"
+          ? 0
+          : Math.max(0, o.totalCents - paidCents);
+      return [
+        o.customer.name ?? o.customer.phone,
+        `${o.reference} · ${o.items.reduce((s, i) => s + i.quantity, 0)} × ${o.items[0]?.product?.name ?? "items"}`,
+        o.status,
+        o.totalCents / 100,
+        paidCents / 100,
+        balanceCents / 100,
+      ];
+    }),
+  ];
+
+  const hasExtraFilters = Boolean(
+    filters.from || filters.to || filters.assignee,
+  );
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="page-head">
+    <>
+      <div className="heading between">
         <div>
-          <h1 className="page-title">Orders</h1>
-          <p className="mt-1 text-sm text-text-muted font-tabular">
-            {allCount} {allCount === 1 ? "order" : "orders"} · {formatMoney(allValueCents, currency)} total value
-          </p>
+          <h1>Orders</h1>
+          <p>Track payments and fulfilment.</p>
         </div>
-        <Link href="/orders/new" className="btn btn-primary">
-          <Plus size={16} strokeWidth={2.4} />
-          New order
-        </Link>
-      </header>
+        <div className="tools">
+          <ExportOrdersCsvButton rows={csvRows} />
+          <Link href="/orders/new" className="btn primary">
+            <Plus size={16} />
+            New order
+          </Link>
+        </div>
+      </div>
 
-      {/* Single tidy toolbar matching Stitch Orders layout */}
-      <form action="/orders" className="flex flex-col gap-3">
-        {filters.status && <input type="hidden" name="status" value={filters.status} />}
+      <section className="card stats">
+        <div>
+          <span className="bubble b0">
+            <ShoppingBag size={19} />
+          </span>
+          <div>
+            <small>Total orders</small>
+            <strong>{allCount}</strong>
+          </div>
+        </div>
+        <div>
+          <span className="bubble b1">
+            <ReceiptText size={19} />
+          </span>
+          <div>
+            <small>Order value</small>
+            <strong>{formatMoney(allValueCents, currency)}</strong>
+          </div>
+        </div>
+        <div>
+          <span className="bubble b2">
+            <Wallet size={19} />
+          </span>
+          <div>
+            <small>Awaiting payment</small>
+            <strong>{formatMoney(awaitingPaymentCents, currency)}</strong>
+          </div>
+        </div>
+      </section>
 
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <nav
-            aria-label="Filter by status"
-            className="flex items-center gap-1 overflow-x-auto rounded-xl border border-line bg-paper p-1"
-          >
-            {STATUS_FILTERS.map((f) => {
-              const active = filters.status === f.value;
-              const count = f.value ? (countByStatus[f.value] ?? 0) : allCount;
-              return (
-                <Link
-                  key={f.label}
-                  href={link({ status: f.value, page: undefined })}
-                  aria-current={active ? "true" : undefined}
-                  className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                    active
-                      ? "bg-surface text-ink shadow-2xs"
-                      : "text-text-muted hover:text-ink"
-                  }`}
-                >
-                  {f.label} <span className="ml-0.5 text-[11px] opacity-70">({count})</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 sm:w-64 sm:flex-none">
-              <Search
-                size={15}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
-              />
+      <section className="card records">
+        <div className="between">
+          <h2>
+            Orders
+            <em>{totalCount}</em>
+          </h2>
+          <form action="/orders" className="tools">
+            {filters.status && (
+              <input type="hidden" name="status" value={filters.status} />
+            )}
+            <label className="find">
+              <Search size={16} />
               <input
                 name="q"
                 type="search"
                 defaultValue={filters.q}
-                placeholder="Search ref or buyer..."
+                placeholder="Search name or reference"
                 aria-label="Search orders by reference, customer, phone or product"
-                className="input h-9 w-full pl-9 text-sm"
               />
-            </div>
-
+            </label>
             <details className="relative" open={hasExtraFilters}>
-              <summary className="btn btn-secondary btn-sm h-9 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+              <summary className="btn btn-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                 <SlidersHorizontal size={14} />
                 Filters
               </summary>
-              <div className="mt-2 flex flex-col gap-3 rounded-xl border border-line bg-surface p-3.5 shadow-card lg:absolute lg:right-0 lg:z-20 lg:w-80">
+              <div className="card mt-2 flex flex-col gap-3 p-3.5 lg:absolute lg:right-0 lg:z-20 lg:w-80">
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="flex flex-col gap-1 text-xs text-text-muted">
+                  <label className="flex flex-col gap-1 text-xs text-[#697184]">
                     From
-                    <input name="from" type="date" defaultValue={filters.from} className="input input-sm" />
+                    <input
+                      name="from"
+                      type="date"
+                      defaultValue={filters.from}
+                      className="input input-sm"
+                    />
                   </label>
-                  <label className="flex flex-col gap-1 text-xs text-text-muted">
+                  <label className="flex flex-col gap-1 text-xs text-[#697184]">
                     To
-                    <input name="to" type="date" defaultValue={filters.to} className="input input-sm" />
+                    <input
+                      name="to"
+                      type="date"
+                      defaultValue={filters.to}
+                      className="input input-sm"
+                    />
                   </label>
                 </div>
                 {members.length > 1 && (
@@ -198,7 +274,9 @@ export default async function OrdersPage({
                           key={f.label}
                           href={link({ assignee: f.value, page: undefined })}
                           className={`rounded-md px-2 py-1 text-xs font-medium ${
-                            active ? "bg-accent-soft text-accent" : "bg-paper text-text-muted hover:text-ink"
+                            active
+                              ? "bg-[#edf0ff] text-[#304fff]"
+                              : "bg-[#f7f8fa] text-[#697184] hover:text-[#141927]"
                           }`}
                         >
                           {f.label}
@@ -209,57 +287,81 @@ export default async function OrdersPage({
                 )}
                 <div className="flex justify-end gap-2">
                   {filtered && (
-                    <Link href="/orders" className="btn btn-secondary btn-sm">
+                    <Link href="/orders" className="btn btn-sm">
                       Reset
                     </Link>
                   )}
-                  <button type="submit" className="btn btn-primary btn-sm">
+                  <button type="submit" className="btn primary btn-sm">
                     Apply
                   </button>
                 </div>
               </div>
             </details>
-          </div>
+          </form>
         </div>
 
+        <nav aria-label="Filter by status" className="segments">
+          {STATUS_FILTERS.map((f) => {
+            const active = filters.status === f.value;
+            const count = f.value ? (countByStatus[f.value] ?? 0) : allCount;
+            return (
+              <Link
+                key={f.label}
+                href={link({ status: f.value, page: undefined })}
+                aria-current={active ? "true" : undefined}
+              >
+                {f.label} <em>{count}</em>
+              </Link>
+            );
+          })}
+        </nav>
+
         {filtered && (
-          <p className="text-xs text-text-muted">
-            {totalCount} {totalCount === 1 ? "order matches" : "orders match"} ·{" "}
+          <div className="px-6 pb-3 text-xs text-[#697184]">
+            {totalCount} {totalCount === 1 ? "order matches" : "orders match"}{" "}
+            ·{" "}
             <Link href="/orders" className="link">
               Clear filters
             </Link>
-          </p>
+          </div>
         )}
-      </form>
 
-      {orders.length === 0 && filtered ? (
-        <p className="empty">No orders match these filters.</p>
-      ) : orders.length === 0 ? (
-        <p className="empty">
-          No orders yet.{" "}
-          <Link href="/orders/new" className="link">
-            Create the first one
-          </Link>
-          .
-        </p>
-      ) : (
-        <OrdersTable orders={rows} members={members} canBulkAssign={isOwner} />
-      )}
+        {orders.length === 0 && filtered ? (
+          <p className="empty">No results. Try another search or filter.</p>
+        ) : orders.length === 0 ? (
+          <p className="empty">
+            No orders yet.{" "}
+            <Link href="/orders/new" className="link">
+              Create the first one
+            </Link>
+            .
+          </p>
+        ) : (
+          <OrdersTable
+            orders={rows}
+            members={members}
+            canBulkAssign={isOwner}
+          />
+        )}
+      </section>
 
       {totalPages > 1 && (
-        <nav aria-label="Pagination" className="flex items-center justify-between text-sm">
+        <nav
+          aria-label="Pagination"
+          className="mt-4 flex items-center justify-between text-sm"
+        >
           {page > 1 ? (
-            <Link href={link({ page: String(page - 1) })} className="text-ink underline-offset-2 hover:underline">
+            <Link href={link({ page: String(page - 1) })} className="link">
               ← Newer
             </Link>
           ) : (
             <span />
           )}
-          <span className="text-xs text-text-muted">
+          <span className="text-xs text-[#697184]">
             Page {page} of {totalPages}
           </span>
           {page < totalPages ? (
-            <Link href={link({ page: String(page + 1) })} className="text-ink underline-offset-2 hover:underline">
+            <Link href={link({ page: String(page + 1) })} className="link">
               Older →
             </Link>
           ) : (
@@ -267,6 +369,6 @@ export default async function OrdersPage({
           )}
         </nav>
       )}
-    </div>
+    </>
   );
 }

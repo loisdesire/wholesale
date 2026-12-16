@@ -1,31 +1,35 @@
 import Link from "next/link";
+import { Building2, ShoppingBag, Users, Sparkles, ShieldAlert, ArrowLeft } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { getPlatformOverview } from "@/lib/platform-admin";
 import { AdminTable } from "./admin-table";
-import { ShieldAlert } from "lucide-react";
+import "@/components/dispatch/management/management.css";
 
 export const metadata = { title: "Platform admin" };
 
 export default async function PlatformAdminPage() {
   const session = await auth();
 
-  // Security guard for non-platform operators
   if (!session?.user?.isPlatformAdmin) {
     return (
-      <div className="card mx-auto my-12 flex max-w-md flex-col items-center gap-3 p-8 text-center">
-        <ShieldAlert size={26} className="text-status-attention-fg" />
-        <h1 className="font-display text-xl font-bold text-ink">Platform admins only</h1>
-        <p className="text-sm text-text-muted">Your account doesn&apos;t have operator access.</p>
-        <Link href="/dashboard" className="btn btn-dark mt-1">
-          Back to dashboard
-        </Link>
+      <div className="admin" style={{ maxWidth: 460, margin: "48px auto" }}>
+        <section className="card padded" style={{ textAlign: "center" }}>
+          <ShieldAlert size={28} style={{ margin: "0 auto 12px", color: "#ab6206" }} />
+          <h1 style={{ justifyContent: "center", fontSize: 22 }}>Platform admins only</h1>
+          <p style={{ marginTop: 8 }}>Your account does not have operator access.</p>
+          <div style={{ marginTop: 20, display: "flex", justifyContent: "center" }}>
+            <Link href="/dashboard" className="btn primary">
+              <ArrowLeft size={16} />
+              Back to dashboard
+            </Link>
+          </div>
+        </section>
       </div>
     );
   }
 
   const overview = await getPlatformOverview();
 
-  // Aggregate Platform Metrics
   const totalTenants = overview.length;
   const activeTenants = overview.filter((o) => o.subscriptionStatus === "ACTIVE").length;
   const trialingTenants = overview.filter((o) => o.subscriptionStatus === "TRIALING").length;
@@ -36,35 +40,82 @@ export default async function PlatformAdminPage() {
   const totalAiReplies = overview.reduce((acc, o) => acc + o.aiRepliesThisPeriod, 0);
 
   const stats = [
-    { label: "Tenants", value: String(totalTenants), note: `${activeTenants} active · ${trialingTenants} trialing${pastDueTenants > 0 ? ` · ${pastDueTenants} past due` : ""}`, alert: pastDueTenants > 0 },
-    { label: "Orders this month", value: totalMonthlyOrders.toLocaleString(), note: "All tenants" },
-    { label: "Staff seats", value: String(totalStaffSeats), note: "With system access" },
-    { label: "AI replies", value: totalAiReplies.toLocaleString(), note: "WhatsApp and Telegram" },
+    {
+      icon: Building2,
+      bubbleClass: "bubble",
+      label: "Tenants",
+      value: String(totalTenants),
+      note: `${activeTenants} active · ${trialingTenants} trialing${pastDueTenants > 0 ? ` · ${pastDueTenants} past due` : ""}`,
+    },
+    {
+      icon: ShoppingBag,
+      bubbleClass: "bubble b1",
+      label: "Orders this month",
+      value: totalMonthlyOrders.toLocaleString(),
+      note: "All tenants",
+    },
+    {
+      icon: Users,
+      bubbleClass: "bubble b2",
+      label: "Staff seats",
+      value: String(totalStaffSeats),
+      note: "With system access",
+    },
+    {
+      icon: Sparkles,
+      bubbleClass: "bubble b3",
+      label: "AI replies",
+      value: totalAiReplies.toLocaleString(),
+      note: "WhatsApp and Telegram",
+    },
   ];
 
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="page-title">Platform admin</h1>
-        <p className="mt-0.5 text-sm text-text-muted">Every organization. Support actions are logged in that tenant&apos;s audit trail.</p>
-      </header>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map((st) => (
-          <div key={st.label} className="card p-4 sm:p-5">
-            <p className="text-xs font-medium text-text-muted">{st.label}</p>
-            <p className="mt-1.5 font-display text-3xl font-bold leading-none tracking-tight text-ink">{st.value}</p>
-            <p className={`mt-2 text-xs ${st.alert ? "font-medium text-status-attention-fg" : "text-text-muted"}`}>{st.note}</p>
-          </div>
-        ))}
+    <div className="admin">
+      <div className="heading between">
+        <div>
+          <h1>Platform admin</h1>
+          <p>Every organization. Support actions are logged in that tenant&apos;s audit trail.</p>
+        </div>
       </div>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="section-title">Organizations</h2>
+      <div className="deskStats cols4 card">
+        <svg viewBox="0 0 400 126" preserveAspectRatio="none" aria-hidden="true">
+          {Array.from({ length: 22 }, (_, i) => (
+            <path
+              key={i}
+              d={`M0 ${150 + i * 4} C130 ${-120 + i * 7} 215 ${270 - i * 4} 420 ${-45 + i * 5}`}
+              fill="none"
+              stroke="#8495ff"
+              strokeWidth="1"
+            />
+          ))}
+        </svg>
+        {stats.map((st) => {
+          const Icon = st.icon;
+          return (
+            <div key={st.label} className="statCell">
+              <span className={st.bubbleClass}>
+                <Icon size={21} />
+              </span>
+              <span>
+                <small>{st.label}</small>
+                <strong>{st.value}</strong>
+                <small style={{ marginTop: 2 }}>{st.note}</small>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <section className="card padded">
+        <h2>Organizations</h2>
         <AdminTable overview={overview} />
       </section>
 
-      <p className="text-xs text-text-muted">Operators can&apos;t see customer records, stock or messages from here.</p>
+      <small style={{ marginTop: 14 }}>
+        Operators cannot see customer records, stock, or messages from here.
+      </small>
     </div>
   );
 }

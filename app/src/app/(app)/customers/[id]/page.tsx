@@ -1,14 +1,32 @@
 import Link from "next/link";
-import { Avatar } from "@/components/avatar";
 import { notFound } from "next/navigation";
+import { OrderStatus } from "@prisma/client";
+import {
+  ArrowLeft,
+  Check,
+  Merge,
+  MessageCircle,
+  Plus,
+  RotateCcw,
+  ShoppingBag,
+  Star,
+  Trash2,
+  Wallet,
+} from "lucide-react";
+import { Avatar } from "@/components/avatar";
 import { auth } from "@/lib/auth";
-import { tenantDb } from "@/lib/db";
 import { EMPTY_BALANCE, getCustomerBalances } from "@/lib/balances";
-import { formatDateTime, formatMoney } from "@/lib/format";
-import { OrderStatusBadge, RefundStatusBadge, ReturnStatusBadge } from "@/components/status-badge";
 import { findPossibleDuplicates } from "@/lib/customers";
-import { removeAddressAction, removePriceAction, setDefaultAddressAction, undoMergeAction } from "../actions";
-import { AddAddressForm, AgreedPriceForm, EditCustomerForm } from "./customer-forms";
+import { tenantDb } from "@/lib/db";
+import { formatDateTime, formatMoney } from "@/lib/format";
+import {
+  removeAddressAction,
+  setDefaultAddressAction,
+  undoMergeAction,
+} from "../actions";
+import { AddAddressForm, ContactCardDetails } from "./customer-forms";
+import { CustomerProfileTabs } from "./customer-profile-tabs";
+import "../customers.css";
 
 const ACTIVITY_LABEL: Record<string, string> = {
   CUSTOMER_CREATED: "Customer added",
@@ -23,15 +41,54 @@ const ACTIVITY_LABEL: Record<string, string> = {
   CUSTOMER_MERGE_UNDONE: "Merge undone",
 };
 
+const ORDER_STATUS_LABEL: Record<string, string> = {
+  DRAFT: "Draft",
+  CONFIRMED: "Confirmed",
+  PAID: "Paid",
+  PARTIALLY_FULFILLED: "Part-shipped",
+  FULFILLED: "Fulfilled",
+  CANCELLED: "Cancelled",
+};
+
+const RETURN_STATUS_LABEL: Record<string, string> = {
+  REQUESTED: "Return requested",
+  APPROVED: "Approved",
+  RECEIVED: "Received",
+  REJECTED: "Rejected",
+};
+
+const REFUND_STATUS_LABEL: Record<string, string> = {
+  NONE: "No refund",
+  PENDING: "Refund due",
+  REFUNDED: "Refunded",
+};
+
+const COMMITTED_STATUSES = new Set<OrderStatus>([
+  OrderStatus.CONFIRMED,
+  OrderStatus.PAID,
+  OrderStatus.PARTIALLY_FULFILLED,
+  OrderStatus.FULFILLED,
+]);
+
 export const metadata = { title: "Customer" };
 
-export default async function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CustomerDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
   const session = await auth();
   const organizationId = session!.user.organizationId;
   const db = tenantDb(organizationId);
 
-  const customer = await db.customer.findFirst({ where: { id, organizationId } });
+  const [customer, organization] = await Promise.all([
+    db.customer.findFirst({ where: { id, organizationId } }),
+    db.organization.findUnique({
+      where: { id: organizationId },
+      select: { name: true },
+    }),
+  ]);
   if (!customer) notFound();
 
   const isOwner = session!.user.role === "OWNER";
@@ -41,12 +98,28 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
       include: { source: true },
       orderBy: { performedAt: "desc" },
     }),
-    customer.mergedIntoId ? db.customer.findUnique({ where: { id: customer.mergedIntoId } }) : null,
+    customer.mergedIntoId
+      ? db.customer.findUnique({ where: { id: customer.mergedIntoId } })
+      : null,
   ]);
   const archivedBy = mergedInto
-    ? await db.customerMerge.findFirst({ where: { organizationId, sourceId: customer.id, undoneAt: null } })
+    ? await db.customerMerge.findFirst({
+        where: { organizationId, sourceId: customer.id, undoneAt: null },
+      })
     : null;
-  const [balances, orders, returns, addresses, agreedPrices, products, duplicates, activity] = await Promise.all([
+
+  const [
+    balances,
+    orders,
+    returns,
+    conversations,
+    addresses,
+    agreedPrices,
+    products,
+    duplicates,
+    activity,
+    otherCustomersCount,
+  ] = await Promise.all([
     getCustomerBalances(organizationId, [customer.id]),
     db.order.findMany({
       where: { organizationId, customerId: customer.id },
@@ -57,14 +130,30 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
       include: { order: true },
       orderBy: { createdAt: "desc" },
     }),
-    db.customerAddress.findMany({ where: { customerId: customer.id }, orderBy: { createdAt: "asc" } }),
+    db.conversation.findMany({
+      where: { organizationId, customerId: customer.id },
+      orderBy: { lastMessageAt: "desc" },
+    }),
+    db.customerAddress.findMany({
+      where: { customerId: customer.id },
+      orderBy: { createdAt: "asc" },
+    }),
     db.customerPrice.findMany({
       where: { customerId: customer.id },
-      include: { product: true },
+      include: {
+        product: {
+          include: {
+            images: { orderBy: { position: "asc" }, take: 1, select: { id: true } },
+          },
+        },
+      },
       orderBy: { createdAt: "asc" },
     }),
     isOwner
-      ? db.product.findMany({ where: { organizationId, active: true }, orderBy: { name: "asc" } })
+      ? db.product.findMany({
+          where: { organizationId, active: true },
+          orderBy: { name: "asc" },
+        })
       : Promise.resolve([]),
     findPossibleDuplicates(organizationId, customer.id),
     db.auditLog.findMany({
@@ -73,52 +162,131 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
       orderBy: { createdAt: "desc" },
       take: 30,
     }),
+    isOwner && !mergedInto
+      ? db.customer.count({
+          where: { organizationId, id: { not: customer.id }, mergedIntoId: null },
+        })
+      : Promise.resolve(0),
   ]);
-  const balance = balances.get(customer.id) ?? EMPTY_BALANCE;
 
-  const figures = [
-    { label: "Owes us", value: balance.outstandingCents, hint: "Confirmed orders not yet paid" },
-    { label: "We owe", value: balance.refundDueCents, hint: "Approved refunds not yet paid out", attention: true },
-    { label: "Cash received", value: balance.cashReceivedCents, hint: "Paid orders, less refunds paid out" },
-    { label: "Refunded", value: balance.refundedCents, hint: "Paid back to the customer" },
-  ];
-  const netLabel =
-    balance.balanceCents > 0
-      ? `Net: the customer owes us ${formatMoney(balance.balanceCents)}`
-      : balance.balanceCents < 0
-        ? `Net: we owe the customer ${formatMoney(-balance.balanceCents)}`
-        : "Net: settled";
+  const balance = balances.get(customer.id) ?? EMPTY_BALANCE;
+  const orderValueCents = orders
+    .filter((o) => COMMITTED_STATUSES.has(o.status))
+    .reduce((sum, o) => sum + o.totalCents, 0);
+
+  const activeMerge = merges.find((m) => !m.undoneAt);
+  const latestConversation = conversations[0];
+
+  const orderEvents = orders.map((o) => ({
+    id: o.id,
+    reference: o.reference,
+    statusLabel: ORDER_STATUS_LABEL[o.status] ?? o.status,
+    timeLabel: formatDateTime(o.createdAt),
+    amountLabel: formatMoney(o.totalCents, o.currency),
+    timestamp: o.createdAt.getTime(),
+  }));
+
+  const returnEvents = returns.map((r) => ({
+    id: r.id,
+    orderId: r.orderId,
+    reference: r.reference,
+    orderReference: r.order.reference,
+    statusLabel: RETURN_STATUS_LABEL[r.status] ?? r.status,
+    refundLabel:
+      r.status === "REJECTED" || r.status === "REQUESTED"
+        ? "Return"
+        : REFUND_STATUS_LABEL[r.refundStatus] ?? r.refundStatus,
+    timeLabel: formatDateTime(r.createdAt),
+    amountLabel: formatMoney(r.refundCents, r.order.currency),
+    timestamp: r.createdAt.getTime(),
+  }));
+
+  const chatEvents = conversations.map((c) => ({
+    id: c.id,
+    channelLabel: c.channel === "WHATSAPP" ? "WhatsApp" : c.channel,
+    statusLabel: c.status,
+    timeLabel: formatDateTime(c.lastMessageAt),
+    timestamp: c.lastMessageAt.getTime(),
+  }));
+
+  const auditEvents = activity.map((entry) => ({
+    id: entry.id,
+    label: ACTIVITY_LABEL[entry.action] ?? entry.action,
+    actorLabel: entry.actor?.name ?? "System",
+    timeLabel: formatDateTime(entry.createdAt),
+    timestamp: entry.createdAt.getTime(),
+  }));
+
+  const priceRows = agreedPrices.map((p) => ({
+    id: p.id,
+    productId: p.productId,
+    productName: p.product.name,
+    productSku: p.product.sku,
+    imageId: p.product.images[0]?.id ?? null,
+    listPriceLabel: formatMoney(p.product.priceCents),
+    agreedPriceLabel: formatMoney(p.priceCents),
+  }));
+
+  const productOptions = products.map((p) => ({
+    id: p.id,
+    label: `${p.name}${
+      p.variantAttributes
+        ? ` (${Object.values(p.variantAttributes as Record<string, string>).join(" / ")})`
+        : ""
+    } · ${p.sku}`,
+    priceNaira: p.priceCents / 100,
+  }));
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4">
-        <Link href="/customers" className="back-link self-start">
-          ← Customers
-        </Link>
-        <div className="flex items-center gap-3.5">
+    <div className="crm">
+      <Link href="/customers" className="orderBack">
+        <ArrowLeft size={16} />
+        Customers
+      </Link>
+
+      <div className="between heading" style={{ marginBottom: 22 }}>
+        <span className="crmPerson">
           <Avatar name={customer.name ?? customer.phone} size="lg" />
-          <div className="min-w-0">
-            <h1 className="page-title">{customer.name ?? "Unnamed"}</h1>
-            <p className="mt-0.5 font-tabular text-sm text-text-muted">{customer.phone}</p>
-            
-          </div>
+          <span>
+            <b>{customer.name ?? "Unnamed"}</b>
+            <small>
+              {customer.phone}
+              {customer.email ? ` · ${customer.email}` : ""}
+            </small>
+          </span>
+        </span>
+        <div className="tools">
+          <Link
+            href={latestConversation ? `/inbox/${latestConversation.id}` : "/inbox"}
+            className="btn"
+          >
+            <MessageCircle />
+            Message
+          </Link>
+          <Link href={`/orders/new?customerId=${customer.id}`} className="btn primary">
+            <Plus />
+            New order
+          </Link>
         </div>
-        {customer.notes && <p className="max-w-2xl text-sm text-text-muted">{customer.notes}</p>}
-      </header>
+      </div>
 
       {mergedInto && (
-        <section className="rounded-xl border border-line bg-status-neutral-bg px-4 py-3 text-sm">
-          <p className="text-ink">
+        <section className="card padded crmBanner">
+          <p>
             This record was merged into{" "}
             <Link href={`/customers/${mergedInto.id}`} className="link">
               {mergedInto.name ?? mergedInto.phone}
             </Link>{" "}
-            on {formatDateTime(customer.mergedAt!)}. Its orders, conversations and messages from {customer.phone} now sit
-            with them.
+            on {formatDateTime(customer.mergedAt!)}. Its orders, conversations and
+            messages from {customer.phone} now sit with them.
           </p>
           {isOwner && archivedBy && (
-            <form action={undoMergeAction.bind(null, archivedBy.id, customer.id)} className="mt-2">
+            <form
+              action={undoMergeAction.bind(null, archivedBy.id, customer.id)}
+              style={{ marginTop: 10 }}
+            >
               <button type="submit" className="link">
+                <RotateCcw size={15} />
                 Undo this merge
               </button>
             </form>
@@ -126,26 +294,32 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
         </section>
       )}
 
-      {duplicates.length > 0 && (
-        <section className="rounded-xl border border-status-attention-fg/20 bg-status-attention-bg px-4 py-3 text-sm">
-          <h2 className="font-medium text-status-attention-fg">Possible duplicate customers</h2>
-          <p className="mt-1 text-text-muted">
-            These records might be the same person. Nothing is merged automatically — check before treating them as one.
+      {duplicates.length > 0 && !mergedInto && (
+        <section className="privateNote crmBanner" style={{ margin: "0 0 20px" }}>
+          <h2>Possible duplicate customers</h2>
+          <p style={{ color: "#604016" }}>
+            These records might be the same person. Nothing is merged automatically.
+            Check before treating them as one.
           </p>
-          <ul className="mt-2 flex flex-col gap-1">
+          <ul>
             {duplicates.map((d) => (
-              <li key={d.customer.id}>
+              <li key={d.customer.id} style={{ marginTop: 6 }}>
                 <Link href={`/customers/${d.customer.id}`} className="link">
                   {d.customer.name ?? "Unnamed"} · {d.customer.phone}
-                </Link>
-                <span className="text-text-muted"> — {d.reasons.join("; ")}</span>
-                {isOwner && !mergedInto && (
-                  <Link
-                    href={`/customers/${customer.id}/merge?with=${d.customer.id}`}
-                    className="link ml-2"
-                  >
-                    Review merge →
-                  </Link>
+                </Link>{" "}
+                <small style={{ display: "inline", color: "#604016" }}>
+                  ({d.reasons.join("; ")})
+                </small>
+                {isOwner && (
+                  <>
+                    {" · "}
+                    <Link
+                      href={`/customers/${customer.id}/merge?with=${d.customer.id}`}
+                      className="link"
+                    >
+                      Review merge
+                    </Link>
+                  </>
                 )}
               </li>
             ))}
@@ -153,267 +327,180 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
         </section>
       )}
 
-      <div className="rail-layout">
+      <div className="crmMetrics card">
         <div>
-      <section>
-        <h2 className="sr-only">Balance</h2>
-        <dl className="card grid grid-cols-2 divide-x divide-line">
-          {figures.slice(0, 2).map((f) => (
-            <div key={f.label} className="p-4 sm:p-5">
-              <dt className="text-xs font-medium text-text-muted">{f.label}</dt>
-              <dd
-                className={`mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl ${
-                  f.attention && f.value > 0 ? "text-status-attention-fg" : "text-ink"
-                }`}
-              >
-                {formatMoney(f.value)}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-2 text-sm text-text-muted">
-          {figures.slice(2).map((f, idx) => (
-            <span key={f.label}>
-              {idx > 0 && " · "}
-              {f.label} <span className="font-tabular font-medium text-ink">{formatMoney(f.value)}</span>
-            </span>
-          ))}
-        </p>
-        <p className="mt-1 text-sm font-medium text-ink">{netLabel}</p>
-        {balance.refundRequestedCents > 0 && (
-          <p className="mt-1 text-sm text-text-muted">
-            A further {formatMoney(balance.refundRequestedCents)} is on returns still awaiting the owner&apos;s decision.
-          </p>
-        )}
-      </section>
-
-      <section>
-        <h2 className="section-title mb-3">Orders</h2>
-        {orders.length === 0 ? (
-          <p className="empty">
-            No orders yet.
-          </p>
-        ) : (
-          <div className="card overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr className="thead-row">
-                  <th className="py-2 pr-4">Order</th>
-                  <th className="py-2 pr-4">Status</th>
-                  <th className="py-2 pr-4">Placed</th>
-                  <th className="py-2 pr-4 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((o) => (
-                  <tr key={o.id} className="trow">
-                    <td className="py-3 pr-4 font-mono text-[13px] font-medium text-ink">
-                      <Link href={`/orders/${o.id}`} className="underline-offset-4 hover:text-accent hover:underline">
-                        {o.reference}
-                      </Link>
-                    </td>
-                    <td className="py-3 pr-4">
-                      <OrderStatusBadge status={o.status} />
-                    </td>
-                    <td className="py-3 pr-4 text-xs text-text-muted">{formatDateTime(o.createdAt)}</td>
-                    <td className="py-3 pr-4 text-right font-tabular text-ink">{formatMoney(o.totalCents, o.currency)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <span className="bubble b0">
+            <ShoppingBag size={20} />
+          </span>
+          <div>
+            <small>Order value</small>
+            <b>{formatMoney(orderValueCents)}</b>
           </div>
-        )}
-      </section>
-
-      {returns.length > 0 && (
-        <section>
-          <h2 className="section-title mb-3">Returns &amp; refunds</h2>
-          <div className="card overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr className="thead-row">
-                  <th className="py-2 pr-4">Return</th>
-                  <th className="py-2 pr-4">Order</th>
-                  <th className="py-2 pr-4">Status</th>
-                  <th className="py-2 pr-4">Refund</th>
-                  <th className="py-2 pr-4 text-right">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {returns.map((r) => (
-                  <tr key={r.id} className="trow">
-                    <td className="py-3 pr-4 font-tabular text-ink">{r.reference}</td>
-                    <td className="py-3 pr-4 font-tabular">
-                      <Link href={`/orders/${r.orderId}`} className="text-ink underline-offset-2 hover:underline">
-                        {r.order.reference}
-                      </Link>
-                    </td>
-                    <td className="py-3 pr-4">
-                      <ReturnStatusBadge status={r.status} />
-                    </td>
-                    <td className="py-3 pr-4">
-                      {r.status === "REJECTED" || r.status === "REQUESTED" ? (
-                        <span className="text-xs text-text-muted">—</span>
-                      ) : (
-                        <RefundStatusBadge status={r.refundStatus} />
-                      )}
-                    </td>
-                    <td className="py-3 pr-4 text-right font-tabular text-ink">{formatMoney(r.refundCents, r.order.currency)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-      <section>
-        <h2 className="section-title mb-1">Agreed prices</h2>
-        <p className="mb-3 text-sm text-text-muted">Used instead of the list price on new orders.</p>
-        {agreedPrices.length > 0 && (
-          <div className="card mb-3 overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr className="thead-row">
-                  <th className="py-2 pr-4">Product</th>
-                  <th className="py-2 pr-4 text-right">List price</th>
-                  <th className="py-2 pr-4 text-right">Agreed price</th>
-                  {isOwner && <th className="py-2" />}
-                </tr>
-              </thead>
-              <tbody>
-                {agreedPrices.map((p) => (
-                  <tr key={p.id} className="trow">
-                    <td className="py-3 pr-4 text-ink">
-                      {p.product.name}
-                      <span className="ml-2 font-mono text-xs text-text-muted">{p.product.sku}</span>
-                    </td>
-                    <td className="py-3 pr-4 text-right font-tabular text-text-muted">{formatMoney(p.product.priceCents)}</td>
-                    <td className="py-3 pr-4 text-right font-tabular font-semibold text-accent">{formatMoney(p.priceCents)}</td>
-                    {isOwner && (
-                      <td className="py-3 text-right">
-                        <form action={removePriceAction.bind(null, customer.id, p.productId)}>
-                          <button type="submit" className="text-xs text-status-attention-fg underline-offset-2 hover:underline">
-                            Remove
-                          </button>
-                        </form>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {isOwner ? (
-          <div className="max-w-xl">
-            <AgreedPriceForm
-              customerId={customer.id}
-              products={products.map((p) => ({
-                id: p.id,
-                label: `${p.name}${p.variantAttributes ? ` (${Object.values(p.variantAttributes as Record<string, string>).join(" / ")})` : ""}`,
-                priceNaira: p.priceCents / 100,
-              }))}
-            />
-          </div>
-        ) : (
-          <p className="text-sm text-text-muted">Only an owner can set agreed prices.</p>
-        )}
-      </section>
-
         </div>
+        <div>
+          <span className="bubble b1">
+            <Wallet size={20} />
+          </span>
+          <div>
+            <small>Owes us</small>
+            <b>{formatMoney(balance.outstandingCents)}</b>
+          </div>
+        </div>
+        <div>
+          <span className="bubble b2">
+            <RotateCcw size={20} />
+          </span>
+          <div>
+            <small>We owe</small>
+            <b>{formatMoney(balance.refundDueCents)}</b>
+          </div>
+        </div>
+        <div>
+          <span className="bubble b3">
+            <Check size={20} />
+          </span>
+          <div>
+            <small>Net cash received</small>
+            <b>{formatMoney(balance.cashReceivedCents)}</b>
+          </div>
+        </div>
+      </div>
 
-        <aside>
-      <details className="disclosure card p-5">
-        <summary>Edit details</summary>
-        <EditCustomerForm customerId={customer.id} name={customer.name} email={customer.email} notes={customer.notes} />
-      </details>
+      {balance.refundRequestedCents > 0 && (
+        <p style={{ marginBottom: 16 }}>
+          A further {formatMoney(balance.refundRequestedCents)} is on returns still
+          awaiting the owner&apos;s decision.
+        </p>
+      )}
 
-      <section>
-        <h2 className="section-title mb-3">Addresses</h2>
-        {addresses.length > 0 && (
-          <ul className="mb-3 card divide-y divide-line">
-            {addresses.map((a) => (
-              <li key={a.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-                <div>
-                  <p className="text-ink">
-                    {a.label ? `${a.label} · ` : ""}
-                    {a.text}
-                    {a.isDefault && (
-                      <span className="ml-2 rounded-full bg-status-neutral-bg px-2 py-0.5 text-xs text-status-neutral-fg">
-                        Default
-                      </span>
-                    )}
-                  </p>
-                </div>
-                <div className="flex gap-3 text-xs">
-                  {!a.isDefault && (
-                    <form action={setDefaultAddressAction.bind(null, customer.id, a.id)}>
-                      <button type="submit" className="text-ink underline-offset-2 hover:underline">
-                        Make default
-                      </button>
-                    </form>
-                  )}
-                  <form action={removeAddressAction.bind(null, customer.id, a.id)}>
-                    <button type="submit" className="text-status-attention-fg underline-offset-2 hover:underline">
-                      Remove
+      <div className="crmColumns">
+        <CustomerProfileTabs
+          customerId={customer.id}
+          customerName={customer.name}
+          customerEmail={customer.email}
+          customerNotes={customer.notes}
+          shopName={organization?.name ?? "Store"}
+          dueLabel={formatMoney(balance.outstandingCents)}
+          refundLabel={formatMoney(balance.refundDueCents)}
+          refundedLabel={formatMoney(balance.refundedCents)}
+          isOwner={isOwner}
+          orders={orderEvents}
+          returns={returnEvents}
+          chats={chatEvents}
+          auditEvents={auditEvents}
+          agreedPrices={priceRows}
+          products={productOptions}
+        />
+
+        <div className="crmSide">
+          <section className="card padded">
+            <ContactCardDetails
+              customerId={customer.id}
+              name={customer.name}
+              phone={customer.phone}
+              email={customer.email}
+              notes={customer.notes}
+            />
+            {activeMerge && (
+              <>
+                <small>
+                  Archived: {activeMerge.source.name ?? activeMerge.source.phone} ·{" "}
+                  {activeMerge.source.phone}
+                </small>
+                {isOwner && (
+                  <form
+                    action={undoMergeAction.bind(null, activeMerge.id, customer.id)}
+                    className="inlineAction"
+                  >
+                    <button type="submit" className="link">
+                      <RotateCcw />
+                      Undo merge
                     </button>
                   </form>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div>
-          <AddAddressForm customerId={customer.id} />
-        </div>
-      </section>
+                )}
+              </>
+            )}
+            {isOwner && !mergedInto && (duplicates.length > 0 || otherCustomersCount > 0) && (
+              <Link
+                href={
+                  duplicates.length > 0
+                    ? `/customers/${customer.id}/merge?with=${duplicates[0].customer.id}`
+                    : `/customers/${customer.id}/merge`
+                }
+                className="link"
+              >
+                <Merge />
+                {duplicates.length > 0 ? "Review possible duplicate" : "Merge customers"}
+              </Link>
+            )}
+          </section>
 
-      {merges.length > 0 && (
-        <section>
-          <h2 className="section-title mb-3">Merge history</h2>
-          <div className="card divide-y divide-line">
-            {merges.map((m) => (
-              <div key={m.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-                <div>
-                  <p className="text-ink">
-                    {m.source.name ?? m.source.phone} <span className="font-tabular text-text-muted">{m.source.phone}</span> was
-                    merged in{m.undoneAt ? " (undone)" : ""}
-                  </p>
-                  {m.note && <p className="mt-0.5 text-text-muted">{m.note}</p>}
-                </div>
-                <div className="flex items-center gap-3 text-xs text-text-muted">
-                  <span>{formatDateTime(m.undoneAt ?? m.performedAt)}</span>
+          <section className="card padded">
+            <h2>Delivery addresses</h2>
+            {addresses.map((a) => (
+              <div className="between" key={a.id}>
+                <span>
+                  {a.label ? `${a.label} · ` : ""}
+                  {a.text}
+                  {a.isDefault && <small>Default address</small>}
+                </span>
+                {!a.isDefault && (
+                  <form
+                    action={setDefaultAddressAction.bind(null, customer.id, a.id)}
+                    className="inlineAction"
+                  >
+                    <button
+                      type="submit"
+                      aria-label="Make default"
+                      title="Make default"
+                    >
+                      <Star />
+                    </button>
+                  </form>
+                )}
+                <form
+                  action={removeAddressAction.bind(null, customer.id, a.id)}
+                  className="inlineAction"
+                >
+                  <button
+                    type="submit"
+                    aria-label="Remove address"
+                    title="Remove address"
+                  >
+                    <Trash2 />
+                  </button>
+                </form>
+              </div>
+            ))}
+            <AddAddressForm customerId={customer.id} />
+          </section>
+
+          {merges.length > 0 && (
+            <section className="card padded">
+              <h2>Merge history</h2>
+              {merges.map((m) => (
+                <div className="between" key={m.id}>
+                  <span>
+                    {m.source.name ?? m.source.phone} · {m.source.phone}
+                    {m.undoneAt ? " (undone)" : ""}
+                    <small>{formatDateTime(m.undoneAt ?? m.performedAt)}</small>
+                    {m.note && <small>{m.note}</small>}
+                  </span>
                   {isOwner && !m.undoneAt && (
-                    <form action={undoMergeAction.bind(null, m.id, customer.id)}>
+                    <form
+                      action={undoMergeAction.bind(null, m.id, customer.id)}
+                      className="inlineAction"
+                    >
                       <button type="submit" className="link">
                         Undo
                       </button>
                     </form>
                   )}
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {activity.length > 0 && (
-        <section>
-          <h2 className="section-title mb-3">Activity</h2>
-          <div className="card divide-y divide-line">
-            {activity.map((entry) => (
-              <div key={entry.id} className="flex flex-col gap-0.5 px-4 py-3 text-sm">
-                <span className="text-ink">{ACTIVITY_LABEL[entry.action] ?? entry.action}</span>
-                <span className="text-xs text-text-muted">
-                  {entry.actor?.name ?? "System"} · {formatDateTime(entry.createdAt)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-        </aside>
+              ))}
+            </section>
+          )}
+        </div>
       </div>
     </div>
   );

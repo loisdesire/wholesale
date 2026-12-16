@@ -1,18 +1,8 @@
-import Link from "next/link";
 import { ImportFlow } from "./import-flow";
+import "../catalogue.css";
+
+export const metadata = { title: "Import & export" };
 
 export default function ImportCataloguePage() {
-  return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <Link href="/catalogue" className="back-link">
-          ← Catalogue
-        </Link>
-        <h1 className="mt-2 page-title">Import catalogue</h1>
-        <p className="mt-1 text-sm text-text-muted">Nothing is saved until you confirm.</p>
-      </header>
-
-      <ImportFlow />
-    </div>
-  );
+  return <ImportFlow />;
 }
