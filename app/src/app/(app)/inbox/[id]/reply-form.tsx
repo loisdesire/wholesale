@@ -1,6 +1,6 @@
 "use client";
 
-import { channelLabel } from "@/lib/channels";
+import { channelLabel } from "@/lib/channel-labels";
 import { useSubmitAction } from "@/lib/use-submit-action";
 import { sendReplyAction } from "../actions";
 

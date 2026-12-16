@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { PLAN_LIMITS } from "@/lib/billing";
+import { PLAN_LIMITS } from "@/lib/plans";
 import { formatDateTime } from "@/lib/format";
 import { SubscriptionStatusBadge } from "@/components/status-badge";
 import { AdminRowActions } from "./row-actions";

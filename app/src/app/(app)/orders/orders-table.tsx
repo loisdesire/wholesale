@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { formatDateTime, formatMoney } from "@/lib/format";
-import { channelLabel } from "@/lib/channels";
+import { channelLabel } from "@/lib/channel-labels";
 import { OrderStatusBadge } from "@/components/status-badge";
 import { Avatar } from "@/components/avatar";
 import { applyBulkAssignAction, previewBulkAssignAction, type BulkAssignOutcome } from "../operations/actions";

@@ -1,12 +1,6 @@
-import { ConversationChannel } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isWhatsAppConfigured } from "@/lib/whatsapp";
-
-export function channelLabel(channel: ConversationChannel | string): string {
-  if (channel === "TELEGRAM") return "Telegram";
-  if (channel === "WEB") return "Web chat";
-  return "WhatsApp";
-}
+export { channelLabel } from "@/lib/channel-labels";
 
 /**
  * Which channels THIS business has connected. The server holds shared WhatsApp credentials, but a

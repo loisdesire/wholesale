@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { Avatar } from "@/components/avatar";
-import { channelLabel } from "@/lib/channels";
+import { channelLabel } from "@/lib/channel-labels";
 import { formatRelativeTime } from "@/lib/format";
 
 export type InboxSidebarItem = {
