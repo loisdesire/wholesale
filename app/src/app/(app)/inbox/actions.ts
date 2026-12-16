@@ -66,6 +66,29 @@ export async function markResolvedAction(conversationId: string): Promise<void> 
   revalidatePath("/inbox");
 }
 
+export async function toggleAIPauseAction(conversationId: string, aiPaused: boolean): Promise<void> {
+  const session = await requireSession();
+  const db = tenantDb(session.user.organizationId);
+  const existing = await db.conversation.findFirst({
+    where: { id: conversationId, organizationId: session.user.organizationId },
+    select: { id: true, status: true },
+  });
+  if (!existing) throw new Error("Conversation not found.");
+
+  await db.conversation.update({
+    where: { id: existing.id },
+    data: {
+      aiPaused,
+      ...(existing.status !== "RESOLVED"
+        ? { status: aiPaused ? "AWAITING_STAFF" : "AI_HANDLING" }
+        : {}),
+    },
+  });
+
+  revalidatePath(`/inbox/${conversationId}`);
+  revalidatePath("/inbox");
+}
+
 function refreshChat(conversationId: string) {
   revalidatePath(`/inbox/${conversationId}`);
   revalidatePath("/inbox");

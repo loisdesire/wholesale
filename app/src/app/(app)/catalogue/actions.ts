@@ -17,10 +17,10 @@ import { describeProductImage } from "@/lib/ai/product-description";
 // Best-effort: a photo upload should never fail just because Voyage is down or unconfigured —
 // the photo still saves, just without a visual-search vector (skipped by visual search, not
 // treated as a non-match). See src/lib/ai/visual-search.ts.
-async function tryEmbedImage(mimeType: string, base64: string): Promise<number[]> {
+async function tryEmbedImage(mimeType: string, base64: string, contextText?: string): Promise<number[]> {
   if (!isVisualSearchConfigured()) return [];
   try {
-    return await embedImage(mimeType, base64, "document");
+    return await embedImage(mimeType, base64, "document", contextText);
   } catch (err) {
     console.warn("Voyage embedding failed for uploaded product image:", err);
     return [];
@@ -203,10 +203,13 @@ export async function createProductAction(
   if (imageFile instanceof File && imageFile.size > 0 && isAllowedImageType(imageFile.type) && imageFile.size <= MAX_IMAGE_BYTES) {
     const data = new Uint8Array(await imageFile.arrayBuffer());
     const base64 = Buffer.from(data).toString("base64");
-    const [embedding, visualDescription] = await Promise.all([
-      tryEmbedImage(imageFile.type, base64),
-      tryDescribeImage(imageFile.type, base64),
-    ]);
+    const visualDescription = await tryDescribeImage(imageFile.type, base64);
+    const contextParts = [
+      name,
+      variantAttributes ? Object.values(variantAttributes).join(" ") : "",
+      visualDescription ?? "",
+    ].filter(Boolean);
+    const embedding = await tryEmbedImage(imageFile.type, base64, contextParts.join(" — "));
     await tenantDb(session.user.organizationId).productImage.create({
       data: { productId, mimeType: imageFile.type.toLowerCase(), data, sizeBytes: data.byteLength, position: 0, embedding },
     });
@@ -401,10 +404,12 @@ export async function uploadProductImageAction(
   const isFirstPhoto = maxPosition._max.position == null;
   const data = new Uint8Array(await file.arrayBuffer());
   const base64 = Buffer.from(data).toString("base64");
-  const [embedding, visualDescription] = await Promise.all([
-    tryEmbedImage(file.type, base64),
-    isFirstPhoto ? tryDescribeImage(file.type, base64) : Promise.resolve(null),
-  ]);
+  const visualDescription = isFirstPhoto ? await tryDescribeImage(file.type, base64) : null;
+  const variantText = product.variantAttributes
+    ? Object.values(product.variantAttributes as Record<string, string>).join(" ")
+    : "";
+  const contextParts = [product.name, variantText, visualDescription ?? product.visualDescription ?? ""].filter(Boolean);
+  const embedding = await tryEmbedImage(file.type, base64, contextParts.join(" — "));
   if (visualDescription) {
     await db.product.update({ where: { id: productId }, data: { visualDescription } });
   }

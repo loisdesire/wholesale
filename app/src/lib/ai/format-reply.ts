@@ -15,7 +15,8 @@ export function formatAIReply(raw: string): string {
     .replace(/\r\n?/g, "\n")
     .replace(/\*\*(.+?)\*\*/g, "$1")
     .replace(/__(.+?)__/g, "$1")
-    .replace(/^#{1,6}\s+/gm, "");
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\s*—\s*/g, ", ");
 
   const out: string[] = [];
   let inList = false;

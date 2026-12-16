@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextRequest } from "next/server";
 import { resolveOrganizationForTelegram } from "@/lib/telegram-routing";
 import { parseTelegramUpdate, fetchTelegramFileBytes, sendTelegramChatAction, TelegramMediaError } from "@/lib/telegram";
@@ -36,11 +37,22 @@ export async function POST(req: NextRequest) {
   }
 
   const { searchParams } = new URL(req.url);
+  const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  const headerSecret = req.headers.get("x-telegram-bot-api-secret-token");
+  if (webhookSecret) {
+    const provided = headerSecret ?? searchParams.get("secret") ?? "";
+    const a = crypto.createHash("sha256").update(provided).digest();
+    const b = crypto.createHash("sha256").update(webhookSecret).digest();
+    if (!provided || !crypto.timingSafeEqual(a, b)) {
+      return new Response("Invalid webhook secret", { status: 401 });
+    }
+  }
+
   const token =
     searchParams.get("token") ||
     searchParams.get("secret") ||
-    req.headers.get("x-telegram-bot-api-secret-token") ||
-    process.env.TELEGRAM_BOT_TOKEN;
+    headerSecret ||
+    (webhookSecret ? process.env.TELEGRAM_BOT_TOKEN : undefined);
 
   const organization = await resolveOrganizationForTelegram(token);
   if (!organization) {

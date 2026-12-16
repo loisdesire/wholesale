@@ -150,6 +150,7 @@ model Organization {
   // docs/PROGRESS.md.
   paystackAuthorizationCode String?
 
+  mcpKeyHash                String?            @unique
   memberships          Membership[]
   products             Product[]
   stockMovements       StockMovement[]
@@ -163,6 +164,7 @@ model Organization {
   subscriptionPayments SubscriptionPayment[]
   reportViews          ReportView[]
   replyDrafts          ReplyDraft[]
+  agentActionCards     AgentActionCard[]
 }
 
 // Illustrative tiers only — VISION.md is explicit that final pricing/limits wait for
@@ -470,6 +472,7 @@ model Conversation {
   customer       Customer            @relation(fields: [customerId], references: [id])
   channel        ConversationChannel @default(WHATSAPP)
   status         ConversationStatus  @default(NEW)
+  aiPaused       Boolean             @default(false)
   assignedToId   String?
   assignedTo     User?               @relation("AssignedStaff", fields: [assignedToId], references: [id])
   lastMessageAt  DateTime            @default(now())
@@ -769,4 +772,42 @@ model ReportView {
   createdAt      DateTime     @default(now())
 
   @@index([organizationId])
+}
+
+enum AgentActionType {
+  VERIFY_RECEIPT
+  PAYMENT_REMINDER
+  CONFIRM_DRAFT_ORDER
+  CATALOGUE_INGEST
+  LOW_STOCK_ALERT
+}
+
+enum AgentActionStatus {
+  PENDING
+  APPROVED
+  DISMISSED
+  EXPIRED
+}
+
+model AgentActionCard {
+  id             String            @id @default(cuid())
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+  type           AgentActionType
+  status         AgentActionStatus @default(PENDING)
+  title          String
+  summary        String
+  payload        Json
+  conversationId String?
+  orderId        String?
+  customerId     String?
+  dedupeKey      String?
+  resolvedById   String?
+  resolvedAt     DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, conversationId, status])
+  @@index([organizationId, dedupeKey])
 }

@@ -7,7 +7,12 @@ import { tenantDb } from "@/lib/db";
 const COOKIE_PREFIX = "wh_chat_";
 
 function chatSecret(): string {
-  return process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || "dev-web-chat-secret";
+  const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("AUTH_SECRET or NEXTAUTH_SECRET must be configured in production.");
+  }
+  return "dev-web-chat-secret";
 }
 
 function signVisitorId(orgId: string, visitorId: string): string {
@@ -58,6 +63,59 @@ export function webChatUrl(slugOrId: string): string {
   const path = `/chat/${slugOrId}`;
   const base = (process.env.APP_URL ?? "").replace(/\/+$/, "");
   return base ? `${base}${path}` : path;
+}
+
+import { getStockBreakdownByProduct } from "@/lib/stock";
+
+export type WebChatProductView = {
+  id: string;
+  name: string;
+  sku: string;
+  variant: string | null;
+  priceCents: number;
+  currency: string;
+  moq: number;
+  unit: string;
+  stock: number;
+  imageId: string | null;
+};
+
+export async function loadPublicCatalogue(organizationId: string): Promise<WebChatProductView[]> {
+  const db = tenantDb(organizationId);
+  const products = await db.product.findMany({
+    where: { organizationId, active: true },
+    orderBy: { name: "asc" },
+    take: 40,
+    include: {
+      images: { orderBy: { position: "asc" }, take: 1, select: { id: true } },
+    },
+  });
+  if (products.length === 0) return [];
+
+  const stockMap = await getStockBreakdownByProduct(
+    organizationId,
+    { productIds: products.map((p) => p.id) },
+    db
+  );
+
+  return products
+    .map((p) => {
+      const attrs = p.variantAttributes as Record<string, string> | null;
+      const variant = attrs ? Object.values(attrs).filter(Boolean).join(" · ") : null;
+      return {
+        id: p.id,
+        name: p.name,
+        sku: p.sku,
+        variant,
+        priceCents: p.priceCents,
+        currency: p.currency,
+        moq: p.moq,
+        unit: p.unit,
+        stock: stockMap.get(p.id)?.available ?? 0,
+        imageId: p.images[0]?.id ?? null,
+      };
+    })
+    .filter((p) => p.stock > 0);
 }
 
 export type WebChatMessageView = {

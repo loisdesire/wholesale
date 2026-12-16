@@ -41,9 +41,16 @@ async function embed(content: VoyageContentPart[], inputType: "query" | "documen
 export async function embedImage(
   mimeType: string,
   base64: string,
-  inputType: "query" | "document"
+  inputType: "query" | "document",
+  contextText?: string
 ): Promise<number[]> {
-  return embed([{ type: "image_base64", image_base64: `data:${mimeType};base64,${base64}` }], inputType);
+  const parts: VoyageContentPart[] = [
+    { type: "image_base64", image_base64: `data:${mimeType};base64,${base64}` },
+  ];
+  if (contextText?.trim()) {
+    parts.push({ type: "text", text: contextText.trim() });
+  }
+  return embed(parts, inputType);
 }
 
 /**

@@ -6,6 +6,7 @@ import { SlaSettingsForm } from "./settings-form";
 import { CustomerMessagesForm } from "./customer-messages-form";
 import { WebChatLinkCard } from "./web-chat-link-card";
 import { webChatUrl } from "@/lib/web-chat";
+import { McpKeyCard } from "./mcp-key-card";
 
 export const metadata = { title: "Settings" };
 
@@ -29,7 +30,7 @@ export default async function OperationsSettingsPage() {
   }
 
   const { overrides, defaults } = await getSlaSettings(organizationId);
-  const { slug, notifyCustomerOnShip, aiAutoReply, paymentInstructions } = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { slug: true, notifyCustomerOnShip: true, aiAutoReply: true, paymentInstructions: true } });
+  const { slug, notifyCustomerOnShip, aiAutoReply, paymentInstructions, mcpKeyHash } = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { slug: true, notifyCustomerOnShip: true, aiAutoReply: true, paymentInstructions: true, mcpKeyHash: true } });
 
   return (
     <div className="flex flex-col gap-6">
@@ -39,6 +40,7 @@ export default async function OperationsSettingsPage() {
         <p className="mt-1 text-sm text-text-muted">Customer messages, and how long things may wait before they are flagged.</p>
       </header>
       <WebChatLinkCard chatPath={webChatUrl(slug ?? organizationId)} currentSlug={slug ?? ""} />
+      <McpKeyCard hasKey={Boolean(mcpKeyHash)} />
       <CustomerMessagesForm notifyOnShip={notifyCustomerOnShip} aiAutoReply={aiAutoReply} paymentInstructions={paymentInstructions ?? ""} />
       <SlaSettingsForm overrides={overrides} defaults={defaults} />
     </div>

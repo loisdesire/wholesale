@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { createDraftOrder, addOrderItem, removeOrderItem, updateOrderItemQuantity, cancelOrder, OrderStateError } from "@/lib/orders";
 import { searchCatalogue, getCandidateImages, getCatalogueEntriesByIds, type CatalogueMatch } from "./catalogue-search";
 import { findVisuallySimilarProducts } from "./visual-search";
+import { verifyTransferReceipt } from "@/lib/agents/receipt-verifier";
 import { formatMoney } from "@/lib/format";
 import { formatAIReply } from "@/lib/ai/format-reply";
 import { claimsADraft } from "@/lib/ai/draft-claim";
@@ -157,13 +158,31 @@ const TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
       parameters: { type: "object", properties: {}, required: [] },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "verify_transfer_receipt",
+      description:
+        "Call this when the customer sends a bank transfer receipt, payment alert, or payment screenshot. Extracts amount, reference, and sender, checks for duplicates, matches open orders, and queues a 1-click verification card for staff.",
+      parameters: {
+        type: "object",
+        properties: {
+          orderReferenceHint: {
+            type: "string",
+            description: "Optional order reference mentioned by the customer, e.g. ORD-1042.",
+          },
+        },
+        required: [],
+      },
+    },
+  },
 ];
 
 const systemPrompt = (businessName: string) => `You sell for ${businessName}, a wholesale business, chatting with customers on WhatsApp or Telegram. Text like a sharp, friendly shop assistant: get them what they want with as few messages as possible.
 
 How to reply
 - Answer the latest message. Once they move on from something, leave it behind.
-- Be short: usually one or two sentences. Plain text, no markdown. A list only when comparing items, one "• " line each. At most one question, at the end.
+- Be short: usually one or two sentences. Plain text, no markdown, no em dashes (—). A list only when comparing items, one "• " line each. At most one question, at the end.
 - Write the way they write (simple English, a light touch of their pidgin or slang).
 - If they are annoyed, don't explain, agree or narrate what went wrong: just do the thing they wanted. Apologise at most once in a whole chat. Never write "you're right".
 - Never ask them to repeat or confirm something they have already told you.
@@ -183,6 +202,7 @@ Orders
 - When you know the item (and size or colour, if it comes in more than one) and how many, call create_draft_order straight away. Don't ask permission. Then give the reference and total, and say payment details come next.
 - A price question is not an order. To add to a logged order, take from it or change a number, call change_order straight away. For a different size, colour or product instead, call create_draft_order with replacesReference.
 - You only log orders. Never say one is confirmed, paid or shipped, or that someone must approve it. For order status, use get_my_orders.
+- If the customer sends a bank transfer receipt or payment screenshot, call verify_transfer_receipt immediately instead of treating it as a product photo. Tell them the extracted amount/reference and that our team is confirming the transfer now.
 
 When you don't know
 - Payment details are sent here once an order is logged. For delivery, returns, discounts, restock dates or anything else you haven't been told: don't guess. You have no information about delivery or returns: do not say yes or no, say you'll check with the team. Only listed prices are offered.
@@ -295,17 +315,18 @@ export async function runAIAssist(params: {
   // photo — ranked by actual cosine similarity between stored catalogue-photo embeddings and this
   // photo's own embedding. See src/lib/ai/visual-search.ts.
   let visualMatchInjected = false;
-  let topVisualMatch: AIAssistResult["matchedProductImages"];
+  let visualMatchCandidates: { productId: string; sku: string; name: string; mimeType: string; base64: string; caption: string; similarity: number }[] = [];
   // Set by the show_product_photos tool when the model explicitly asks to attach known
   // products' photos (e.g. the customer asked to see them without sending one themselves).
   let requestedProductImages: AIAssistResult["matchedProductImages"];
+  let receiptVerified = false;
   if (latestInboundImage) {
-    const visualMatches = await findVisuallySimilarProducts(params.organizationId, latestInboundImage, MAX_PHOTOS_PER_REPLY);
+    const visualMatches = await findVisuallySimilarProducts(params.organizationId, latestInboundImage, 5);
     if (visualMatches.length > 0) {
       visualMatchInjected = true;
       transcriptContent.push({
         type: "text",
-        text: "Real visual search results — our own catalogue photos ranked by actual image similarity to the customer's photo above (most similar first, as a percentage). This is a genuine visual comparison, not a guess — trust it over your own impression of whether the item looks familiar:",
+        text: "Visual candidates from our catalogue (top 5 ranked by image similarity to the customer's photo above). If one of these matches the customer's photo in item type, cut, and colour (especially a strong #1 match), treat it as that product: say 'that looks like our [Name]', give its price/stock/available sizes (and if their requested size or colour is out of stock, offer the sizes/colours we DO have!), and call show_product_photos for it. Only say 'I can't find that exact one' if none of the 5 candidates match the garment/item:",
       });
       for (const match of visualMatches) {
         transcriptContent.push({
@@ -318,10 +339,6 @@ export async function runAIAssist(params: {
         });
       }
 
-      // Current price/MOQ/stock for exactly these matched products, in the same round — skips
-      // a separate search_catalogue tool round-trip (a full extra OpenAI request) for the common
-      // "customer sends a photo" case, where the model would otherwise always need to call it
-      // right after anyway.
       const entries = await getCatalogueEntriesByIds(
         params.organizationId,
         visualMatches.map((m) => m.productId)
@@ -333,17 +350,21 @@ export async function runAIAssist(params: {
         });
       }
 
-      // Auto-attach only the top match's photo. A live customer complained about extra photos
-      // they never asked for; they can still ask to see more via show_product_photos.
       const entryByProductId = new Map(entries.map((e) => [e.productId, e]));
       const agreed = await agreedPricesFor(entries.map((e) => e.productId));
-      topVisualMatch = visualMatches
-        .slice(0, 1)
-        .map((m) => {
-          const entry = entryByProductId.get(m.productId);
-          const caption = entry ? photoCaption(entry, agreed.get(entry.productId)) : m.name;
-          return { mimeType: m.mimeType, base64: m.base64, sku: m.sku, caption };
-        });
+      visualMatchCandidates = visualMatches.map((m) => {
+        const entry = entryByProductId.get(m.productId);
+        const caption = entry ? photoCaption(entry, agreed.get(entry.productId)) : m.name;
+        return {
+          productId: m.productId,
+          sku: m.sku,
+          name: m.name,
+          mimeType: m.mimeType,
+          base64: m.base64,
+          caption,
+          similarity: m.similarity,
+        };
+      });
     }
   }
 
@@ -365,7 +386,24 @@ export async function runAIAssist(params: {
   // Something they asked for that turned out not to exist.
   let missed: string | undefined;
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-    const response = await callModel({ model: MODEL, messages, tools: TOOLS });
+    let response;
+    try {
+      response = await callModel({ model: MODEL, messages, tools: TOOLS });
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? "";
+      const msg = err instanceof Error ? err.message : String(err);
+      if (code === "image_parse_error" || /image_parse_error|unsupported image/i.test(msg)) {
+        // Strip unreadable image_url blocks so one bad photo never poisons the conversation.
+        for (let i = 0; i < transcriptContent.length; i++) {
+          if (transcriptContent[i].type === "image_url") {
+            transcriptContent[i] = { type: "text", text: "[Customer photo could not be opened — ask them to resend a clear JPEG or PNG]" };
+          }
+        }
+        response = await callModel({ model: MODEL, messages, tools: TOOLS });
+      } else {
+        throw err;
+      }
+    }
 
     const choice = response.choices[0];
     const toolCalls = choice.message.tool_calls ?? [];
@@ -418,7 +456,9 @@ export async function runAIAssist(params: {
         needsStaff: promisesFollowUp(replyText, { hasDraft: Boolean(draftOrder) || openDrafts.length > 0 }) || undefined,
         draftOrder,
         toolCalls: toolCallLog,
-        matchedProductImages: topVisualMatch ?? requestedProductImages,
+        matchedProductImages: receiptVerified
+          ? undefined
+          : (requestedProductImages ?? pickMentionedVisualMatch(replyText, visualMatchCandidates)),
       };
     }
 
@@ -713,6 +753,36 @@ export async function runAIAssist(params: {
           tool_call_id: toolCall.id,
           content: orders.length > 0 ? JSON.stringify(orders) : "This customer has no orders on record.",
         });
+      } else if (name === "verify_transfer_receipt") {
+        if (!triggeringImageAttachment || !latestInboundImage) {
+          messages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content: "No image attachment was found on the latest message. Ask the customer to upload the transfer receipt screenshot.",
+          });
+          continue;
+        }
+        const hint =
+          input && typeof input === "object" && "orderReferenceHint" in input && typeof (input as { orderReferenceHint?: unknown }).orderReferenceHint === "string"
+            ? (input as { orderReferenceHint: string }).orderReferenceHint
+            : undefined;
+        const result = await verifyTransferReceipt({
+          organizationId: params.organizationId,
+          conversationId: params.conversationId,
+          customerId: params.customerId,
+          attachmentId: triggeringImageAttachment.id,
+          image: latestInboundImage,
+          orderReferenceHint: hint,
+        });
+        if (result.isReceipt) {
+          receiptVerified = true;
+          visualMatchCandidates = [];
+        }
+        messages.push({
+          role: "tool",
+          tool_call_id: toolCall.id,
+          content: JSON.stringify(result),
+        });
       } else if (name === "show_product_photos") {
         const parsed = showProductPhotosInput.safeParse(input);
         if (!parsed.success) {
@@ -722,7 +792,7 @@ export async function runAIAssist(params: {
         // Enforced here, not just requested in the prompt: photos can only be attached once per
         // reply, so a second call would silently replace the first batch and risk the model
         // describing photos to the customer that never go out.
-        if (topVisualMatch || requestedProductImages) {
+        if (requestedProductImages) {
           messages.push({
             role: "tool",
             tool_call_id: toolCall.id,
@@ -732,9 +802,9 @@ export async function runAIAssist(params: {
         }
         // A photo already in the chat isn't sent again unless the customer asks to see it.
         const wanted = parsed.data.productIds.slice(0, MAX_PHOTOS_PER_REPLY);
-        const askedToSee = /\b(?:show|see|pictures?|photos?|pics?|send it)\b/i.test(latestInbound.replace(/\[Replying to:[^\]]*\]/g, ""));
+        const askedToSee = /\b(?:show|see|pictures?|photos?|pics?|images?|send\s+(?:it|them|dem|am|those|these))\b/i.test(latestInbound.replace(/\[Replying to:[^\]]*\]/g, ""));
         // Unasked photos annoy people: only when they ask, or say yes to our offer of some.
-        const offered = /\b(?:see|photos?|pictures?|pics?)\b/i.test([...recentMessages].reverse().find((m) => m.direction === "OUTBOUND")?.body ?? "");
+        const offered = /\b(?:see|photos?|pictures?|pics?|images?)\b/i.test([...recentMessages].reverse().find((m) => m.direction === "OUTBOUND")?.body ?? "");
         if (!askedToSee && !(offered && /^\s*(?:yes|yeah|yh|ok|okay|sure|oya|please|abeg)\b/i.test(latestInbound))) {
           messages.push({ role: "tool", tool_call_id: toolCall.id, content: "Not sent: they didn't ask to see anything. Answer in words, briefly." });
           continue;
@@ -813,7 +883,7 @@ export async function runAIAssist(params: {
       replyText: `Your order is logged under ${draftOrder.reference}.\n\nTotal: ${formatMoneyExact(draftOrder.totalCents)}\n\nNext up is payment — we'll share the details.`,
       draftOrder,
       toolCalls: toolCallLog,
-      matchedProductImages: topVisualMatch ?? requestedProductImages,
+      matchedProductImages: requestedProductImages,
     };
   }
   return {
@@ -821,8 +891,27 @@ export async function runAIAssist(params: {
     needsStaff: true,
     draftOrder,
     toolCalls: toolCallLog,
-    matchedProductImages: topVisualMatch ?? requestedProductImages,
+    matchedProductImages: requestedProductImages,
   };
+}
+
+/**
+ * Fallback only when the model didn't call show_product_photos: picks the single visual candidate
+ * whose name the reply actually mentions (and never attaches a photo if the reply says it couldn't
+ * find a match). Prevents attaching product A's photo while the text talks about product B.
+ */
+function pickMentionedVisualMatch(
+  replyText: string,
+  candidates: { sku: string; name: string; mimeType: string; base64: string; caption: string }[]
+): AIAssistResult["matchedProductImages"] {
+  if (candidates.length === 0) return undefined;
+  const lower = replyText.toLowerCase();
+  if (/can['’]t find|couldn['’]t find|don['’]t have|not in stock|no exact match/i.test(lower)) {
+    return undefined;
+  }
+  const mentioned = candidates.find((c) => lower.includes(c.name.toLowerCase()));
+  if (!mentioned) return undefined;
+  return [{ mimeType: mentioned.mimeType, base64: mentioned.base64, sku: mentioned.sku, caption: mentioned.caption }];
 }
 
 /** Everything the model has been told in words this turn (the chat, lookups and notes), photos left out. */

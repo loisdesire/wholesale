@@ -190,7 +190,7 @@ export async function dispatchAIAssistReply(params: {
     where: { id: params.conversationId, organizationId: params.organizationId },
     include: { customer: true },
   });
-  if (!conversation) return null;
+  if (!conversation || conversation.aiPaused) return null;
 
   const member = await prisma.membership.findFirst({
     where: { organizationId: params.organizationId },

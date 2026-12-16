@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ConversationChannel } from "@prisma/client";
 import { tenantDb } from "@/lib/db";
+import { isAllowedImageType } from "@/lib/images";
 import { ingestInboundMessage, dispatchAIAssistReply } from "@/lib/inbox";
+import { checkRateLimit, clientIpFromHeaders } from "@/lib/rate-limit";
 import {
   createVisitorCookie,
   getWebChatOrg,
@@ -20,6 +22,7 @@ function attachVisitorCookie(
   res.cookies.set(cookie.cookieName, cookie.cookieValue, {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: COOKIE_MAX_AGE,
   });
@@ -73,6 +76,23 @@ export async function POST(
     newCookie = created;
   }
 
+  const ip = clientIpFromHeaders(req.headers);
+  const limits = [
+    checkRateLimit(`chat:visitor:min:${org.id}:${visitorId}`, 15, 60_000),
+    checkRateLimit(`chat:visitor:hr:${org.id}:${visitorId}`, 60, 3_600_000),
+    ...(ip !== "unknown" ? [checkRateLimit(`chat:ip:min:${ip}`, 30, 60_000)] : []),
+  ];
+  const blocked = limits.find((r) => !r.allowed);
+  if (blocked && !blocked.allowed) {
+    return attachVisitorCookie(
+      NextResponse.json(
+        { error: "You're sending messages too fast. Please wait a moment and try again." },
+        { status: 429, headers: { "Retry-After": String(blocked.retryAfterSeconds) } }
+      ),
+      newCookie
+    );
+  }
+
   let text = "";
   let contactName: string | undefined;
   let contactPhone: string | undefined;
@@ -92,8 +112,8 @@ export async function POST(
 
     const file = form.get("file");
     if (file instanceof File && file.size > 0) {
-      if (!file.type.startsWith("image/")) {
-        return NextResponse.json({ error: "Only image files are supported." }, { status: 400 });
+      if (!isAllowedImageType(file.type)) {
+        return NextResponse.json({ error: "Please upload a JPEG, PNG, WebP, or GIF image." }, { status: 400 });
       }
       if (file.size > MAX_IMAGE_BYTES) {
         return NextResponse.json({ error: "Image must be 5 MB or smaller." }, { status: 400 });

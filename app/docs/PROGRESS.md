@@ -1751,3 +1751,35 @@ Fixes from real test chats on Telegram:
 - A reply with a price or order number the model was never given is sent back for correction.
 - Checks: 540 tests; eval (112 runs, one pass) serious 0, moderate 1, minor 1.
 - Not yet verified on a phone: voice-note product names, swipe-replies, payment message on confirm.
+
+## Done (2026-12-13 to 2026-12-15: Web Chat, UI Redesigns & Agentic Platform)
+
+### 1. Public Web Chat & Clean Store Links (no Meta wait)
+- Added `WEB` conversation channel (`20261213153304_add_web_chat_channel`), clean unique store slugs (`20261213154200_add_org_slug`, e.g. `/chat/adaeze`), and `aiPaused` handoff flag (`20261213173000_conversation_ai_paused`).
+- Built `/chat/[org]` (`src/app/chat/[org]/page.tsx`, `web-chat-client.tsx`) with signed visitor cookies (`src/lib/web-chat.ts`), "In Stock Now" catalogue panel, photo upload, reply-to, and 3.5s polling.
+- Added sliding-window rate limiting (`src/lib/rate-limit.ts`: 15/min & 60/hr per visitor, 30/min per IP), SVG upload blocking, and `TELEGRAM_WEBHOOK_SECRET` timing-safe verification.
+- Added Web Chat link & slug editor in `/operations/settings`.
+
+### 2. Visual Search, Bot Reliability & Style Fixes
+- Fixed visual matching in `src/lib/ai/engine.ts` (`pickMentionedVisualMatch`, expanded visual candidates to 5, multimodal `[image + text]` indexing in `voyage.ts`, and `image_parse_error` thread recovery).
+- Stripped em dashes from bot replies (`src/lib/ai/format-reply.ts` & `engine.ts`).
+- Evaluation & stress tests: `npm run ai:eval` (112 runs: 0 serious, 2 moderate = 1.8%, met <2% target), live `/api/chat/adaeze` adversarial chaos test (7/7), 10-turn stress test (10/10), and 17-turn stitched history replay (14/17 clean).
+
+### 3. Dashboard & Inbox Redesigns (Google Stitch)
+- **Dashboard (`/dashboard`):** Symmetric 3-row layout (4 KPI cards, 3-row Needs Attention + 2x2 Quick Actions, 50/50 Recent Orders + Stock Watch).
+- **Inbox (`/inbox` & `/inbox/[id]`):** Split-pane workspace with instant search, filter tabs (`All`, `Needs reply`, `AI paused`, `Resolved`), `Take over (Pause AI)` / `Hand back to AI`, slim linked-order bar, distinct Customer / AI / Staff bubbles, and unified composer with `Ask AI to draft`.
+- **Orders (`/orders`):** Stitch mockup saved (`stitch-orders.png`), not yet implemented in code.
+- **Legal pages:** Added `/privacy` and `/terms` (allowlisted in `src/proxy.ts`).
+
+### 4. Proactive Agentic Platform (branch `feat/agentic-platform`)
+- **Action Card primitive (`20261215010000_agent_action_cards`):** Added `AgentActionCard` table (with Postgres RLS) and `Organization.mcpKeyHash`. External/financial actions require 1-click staff approval (`src/lib/agents/action-cards.ts`).
+- **Transfer Receipt Verification (`src/lib/agents/receipt-verifier.ts`):** When a buyer sends a payment screenshot, `verify_transfer_receipt` extracts amount, sender, recipient, date, and reference, checks duplicate image hashes / transaction references, compares against `Organization.paymentInstructions`, matches open unpaid orders, and creates a `VERIFY_RECEIPT` card for 1-click `[Approve & Mark Paid]` in Inbox & Dashboard.
+- **Photo & Voice Catalogue Agent (`src/lib/agents/catalogue-ingestor.ts`, `/api/agents/catalogue-ingest`):** Sellers drop up to 15 photos + a voice/text note on `/catalogue` to stage new SKUs, prices, MOQs, stock, and Voyage embeddings as a 1-click batch card.
+- **Daily Owner Brief (`src/lib/agents/owner-brief.ts`, `/api/agents/brief`):** Scans unpaid `CONFIRMED` orders (>24h), stale `DRAFT` orders (>24h), low-stock SKUs, and waiting chats; surfaces Action Cards via Dashboard `Run AI Desk Check` or `CRON_SECRET` schedule.
+- **Store MCP Server (`/api/mcp`, `src/lib/agents/mcp-auth.ts`):** Authenticated JSON-RPC 2.0 endpoint (`get_open_orders`, `check_stock`, `get_pending_action_cards`, `run_desk_brief`) with key rotation in `/operations/settings`.
+- **Verified (2026-12-15):** `npx tsc --noEmit` (0 errors) and `npm test` (44 files, 540 tests passed).
+
+## Where Things Stand / Next Concrete Steps
+1. **Test the new agents live:** Send a transfer receipt in `/chat/adaeze`, test `Batch upload with AI` on `/catalogue`, and click `Run AI Desk Check` on `/dashboard`.
+2. **UI polish (optional before deploy):** Implement `stitch-orders.png` on `/orders` (or deploy as-is).
+3. **Commit & Deploy to Hostinger + Supabase:** Commit `feat/agentic-platform` (and merge to `working`/`main`), set up Supabase Postgres with `prisma/supabase-rls.sql`, configure `.env` (`APP_URL`, `AUTH_SECRET`, `OPENAI_API_KEY`, `VOYAGE_API_KEY`, `TELEGRAM_BOT_TOKEN`, `CRON_SECRET`), and deploy on Hostinger.

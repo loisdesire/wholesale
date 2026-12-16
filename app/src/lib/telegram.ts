@@ -116,7 +116,6 @@ export async function sendTelegramTextMessage(
     body: JSON.stringify({
       chat_id: cleanChatId,
       text,
-      parse_mode: "HTML",
     }),
   });
 
@@ -156,7 +155,6 @@ export async function sendTelegramPhoto(
   const form = new FormData();
   form.append("chat_id", cleanChatId);
   form.append("caption", caption);
-  form.append("parse_mode", "HTML");
   form.append("photo", new Blob([new Uint8Array(photo.data)], { type: photo.mimeType }), `product.${ext}`);
 
   const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
@@ -208,15 +206,19 @@ export async function fetchTelegramFileBytes(
     throw new TelegramMediaError("Telegram isn't configured (missing TELEGRAM_BOT_TOKEN).");
   }
 
-  const getFileRes = await fetch(`https://api.telegram.org/bot${token}/getFile?file_id=${fileId}`);
+  const getFileRes = await fetch(`https://api.telegram.org/bot${token}/getFile?file_id=${encodeURIComponent(fileId)}`);
   if (!getFileRes.ok) {
     throw new TelegramMediaError(`Could not resolve telegram file ${fileId} (${getFileRes.status})`);
   }
 
-  const fileMeta = (await getFileRes.json()) as { ok?: boolean; result?: { file_path?: string } };
+  const fileMeta = (await getFileRes.json()) as { ok?: boolean; result?: { file_path?: string; file_size?: number } };
   const filePath = fileMeta.result?.file_path;
   if (!filePath) {
     throw new TelegramMediaError(`Telegram file ${fileId} has no file_path.`);
+  }
+  const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
+  if (fileMeta.result?.file_size && fileMeta.result.file_size > MAX_MEDIA_BYTES) {
+    throw new TelegramMediaError("Telegram media exceeds maximum size limit (10 MB).");
   }
 
   const downloadRes = await fetch(`https://api.telegram.org/file/bot${token}/${filePath}`);
@@ -225,6 +227,9 @@ export async function fetchTelegramFileBytes(
   }
 
   const arrayBuffer = await downloadRes.arrayBuffer();
+  if (arrayBuffer.byteLength > MAX_MEDIA_BYTES) {
+    throw new TelegramMediaError("Telegram media exceeds maximum size limit (10 MB).");
+  }
   let mimeType = "application/octet-stream";
   if (filePath.endsWith(".ogg") || filePath.endsWith(".oga")) mimeType = "audio/ogg";
   else if (filePath.endsWith(".jpg") || filePath.endsWith(".jpeg")) mimeType = "image/jpeg";

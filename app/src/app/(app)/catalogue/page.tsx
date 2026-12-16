@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { ArrowDownUp, CheckCircle2, ChevronRight, Plus, Search } from "lucide-react";
 import { Avatar } from "@/components/avatar";
-import { ArrowDownUp, Plus, Search } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { tenantDb } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
 import { getStockBreakdownByProduct } from "@/lib/stock";
 import { ci } from "@/lib/search";
+import { CatalogueMediaAgent } from "@/components/catalogue-media-agent";
 
 const PAGE_SIZE = 50;
 
@@ -29,28 +30,36 @@ export default async function CataloguePage({
     ...(statusFilter === "active" ? { active: true } : statusFilter === "inactive" ? { active: false } : {}),
     ...(query
       ? {
-          OR: [
-            { name: ci(query) },
-            { sku: ci(query) },
-          ],
+          OR: [{ name: ci(query) }, { sku: ci(query) }],
         }
       : {}),
   };
 
-  const [products, totalCount] = await Promise.all([
+  const [products, totalCount, allCount, activeCount, inactiveCount] = await Promise.all([
     db.product.findMany({
       where,
       orderBy: { name: "asc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { images: { orderBy: { position: "asc" }, take: 1, select: { id: true } } },
+      include: {
+        images: {
+          orderBy: { position: "asc" },
+          take: 1,
+          select: { id: true, embedding: true },
+        },
+      },
     }),
     db.product.count({ where }),
+    db.product.count({ where: { organizationId } }),
+    db.product.count({ where: { organizationId, active: true } }),
+    db.product.count({ where: { organizationId, active: false } }),
   ]);
-  // Only this page's products, not the whole catalogue's ledger.
-  const stockMap = await getStockBreakdownByProduct(organizationId, {
-    productIds: products.map((p) => p.id),
-  }, db);
+
+  const stockMap = await getStockBreakdownByProduct(
+    organizationId,
+    { productIds: products.map((p) => p.id) },
+    db,
+  );
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const link = (overrides: Record<string, string | undefined>) => {
@@ -62,12 +71,22 @@ export default async function CataloguePage({
   };
   const pageLink = (p: number) => link({ page: String(p) });
 
+  const tabs = [
+    { label: "All", value: undefined, count: allCount },
+    { label: "Active", value: "active", count: activeCount },
+    { label: "Inactive", value: "inactive", count: inactiveCount },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <header className="page-head">
-        <h1 className="page-title">Catalogue</h1>
+        <div>
+          <h1 className="page-title">Catalogue</h1>
+          <p className="mt-1 text-sm text-text-muted font-tabular">
+            {activeCount} active {activeCount === 1 ? "product" : "products"} · {allCount} total
+          </p>
+        </div>
         <div className="flex items-center gap-2">
-          {/* Import/export are occasional desk jobs: off the phone header, behind one menu. */}
           <details className="relative hidden sm:block">
             <summary className="btn btn-secondary list-none [&::-webkit-details-marker]:hidden">
               <ArrowDownUp size={15} />
@@ -89,35 +108,47 @@ export default async function CataloguePage({
         </div>
       </header>
 
-      <form action="/catalogue" className="relative flex max-w-md">
-        {statusFilter && <input type="hidden" name="status" value={statusFilter} />}
-        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-        <input
-          type="search"
-          name="q"
-          defaultValue={query}
-          placeholder="Search products"
-          aria-label="Search products by name or SKU"
-          className="input w-full pl-9"
-        />
-      </form>
+      <CatalogueMediaAgent />
 
-      <nav aria-label="Filter by status" className="chip-row -mt-2">
-        {[
-          { label: "All", value: undefined },
-          { label: "Active", value: "active" },
-          { label: "Inactive", value: "inactive" },
-        ].map((f) => (
-          <Link
-            key={f.label}
-            href={link({ status: f.value, page: undefined })}
-            aria-current={statusFilter === f.value ? "true" : undefined}
-            className={`chip ${statusFilter === f.value ? "chip-active" : ""}`}
-          >
-            {f.label}
-          </Link>
-        ))}
-      </nav>
+      {/* Single tidy toolbar matching Stitch Catalogue layout */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <nav
+          aria-label="Filter by status"
+          className="flex items-center gap-1 self-start overflow-x-auto rounded-xl border border-line bg-paper p-1"
+        >
+          {tabs.map((f) => {
+            const active = statusFilter === f.value;
+            return (
+              <Link
+                key={f.label}
+                href={link({ status: f.value, page: undefined })}
+                aria-current={active ? "true" : undefined}
+                className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  active ? "bg-surface text-ink shadow-2xs" : "text-text-muted hover:text-ink"
+                }`}
+              >
+                {f.label} <span className="ml-0.5 text-[11px] opacity-70">({f.count})</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <form action="/catalogue" className="relative w-full sm:w-72">
+          {statusFilter && <input type="hidden" name="status" value={statusFilter} />}
+          <Search
+            size={15}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+          />
+          <input
+            type="search"
+            name="q"
+            defaultValue={query}
+            placeholder="Search product name or SKU..."
+            aria-label="Search products by name or SKU"
+            className="input h-9 w-full pl-9 text-sm"
+          />
+        </form>
+      </div>
 
       {products.length === 0 ? (
         <p className="empty">
@@ -135,7 +166,7 @@ export default async function CataloguePage({
         </p>
       ) : (
         <>
-          {/* Phone: photo, name, variant on the left; what's available and the price on the right. */}
+          {/* Mobile rows */}
           <ul className="card divide-y divide-line overflow-hidden md:hidden">
             {products.map((p) => {
               const stock = stockMap.get(p.id)?.available ?? 0;
@@ -146,22 +177,34 @@ export default async function CataloguePage({
                   <Link href={`/catalogue/${p.id}`} className="mrow">
                     {thumbnail ? (
                       // eslint-disable-next-line @next/next/no-img-element -- tenant-private, authenticated route
-                      <img src={`/api/product-images/${thumbnail.id}`} alt="" className="h-11 w-11 shrink-0 rounded-lg border border-line object-cover" />
+                      <img
+                        src={`/api/product-images/${thumbnail.id}`}
+                        alt=""
+                        className="h-11 w-11 shrink-0 rounded-lg border border-line object-cover"
+                      />
                     ) : (
                       <Avatar name={p.name} size="thumb" shape="tile" />
                     )}
                     <span className="min-w-0 flex-1">
-                      <span className={`block truncate font-medium ${p.active ? "text-ink" : "text-text-muted"}`}>{p.name}</span>
+                      <span className={`block truncate font-medium ${p.active ? "text-ink" : "text-text-muted"}`}>
+                        {p.name}
+                      </span>
                       <span className="block truncate text-xs text-text-muted">
                         {variant ? Object.values(variant).join(" / ") : p.sku}
                         {!p.active && " · Inactive"}
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-0.5">
-                      <span className="font-tabular font-semibold text-ink">{formatMoney(p.priceCents, p.currency)}</span>
+                      <span className="font-tabular font-semibold text-ink">
+                        {formatMoney(p.priceCents, p.currency)}
+                      </span>
                       <span
                         className={`font-tabular text-xs ${
-                          stock <= 0 ? "font-semibold text-status-attention-fg" : stock <= 5 ? "font-semibold text-status-progress-fg" : "text-text-muted"
+                          stock <= 0
+                            ? "font-semibold text-status-attention-fg"
+                            : stock <= 5
+                              ? "font-semibold text-status-progress-fg"
+                              : "text-text-muted"
                         }`}
                       >
                         {stock <= 0 ? "Out of stock" : `${stock} left`}
@@ -173,78 +216,102 @@ export default async function CataloguePage({
             })}
           </ul>
 
+          {/* Desktop 5-column spacious table */}
           <div className="card hidden overflow-x-auto md:block">
-            <table className="table">
+            <table className="w-full text-left text-sm">
               <thead>
-                <tr className="thead-row">
-                  <th className="py-2 pr-4">Product</th>
-                  <th className="py-2 pr-4">SKU</th>
-                  <th className="py-2 pr-4">Status</th>
-                  <th className="py-2 pr-4 text-right">Available</th>
-                  <th className="py-2 pr-4 text-right">Price</th>
+                <tr className="border-b border-line text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                  <th className="py-3.5 pl-5 pr-4">Product</th>
+                  <th className="py-3.5 pr-4 text-right">Wholesale Price</th>
+                  <th className="py-3.5 pr-4">Stock</th>
+                  <th className="py-3.5 pr-4">Visual Search</th>
+                  <th className="py-3.5 pl-4 pr-5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-line">
                 {products.map((p) => {
-                  const figures = stockMap.get(p.id);
-                  const stock = figures?.available ?? 0;
+                  const stock = stockMap.get(p.id)?.available ?? 0;
                   const variant = p.variantAttributes as Record<string, string> | null;
                   const thumbnail = p.images[0];
-                  // Colour says what the number means: out (red), running low (amber), fine (ink).
-                  const stockTone =
-                    stock <= 0 ? "text-status-attention-fg" : stock <= 5 ? "text-status-progress-fg" : "text-ink";
+                  const isIndexed = Boolean(thumbnail && thumbnail.embedding.length > 0);
                   return (
-                    <tr key={p.id} className="trow">
-                      <td className="py-2.5 pr-4">
-                        <Link href={`/catalogue/${p.id}`} className="group flex items-center gap-3">
+                    <tr key={p.id} className="transition-colors hover:bg-paper/60">
+                      <td className="py-3.5 pl-5 pr-4">
+                        <Link href={`/catalogue/${p.id}`} className="group flex items-center gap-3.5">
                           {thumbnail ? (
-                            // eslint-disable-next-line @next/next/no-img-element -- tenant-private, authenticated route, not a static asset Next's image optimizer can handle
+                            // eslint-disable-next-line @next/next/no-img-element -- tenant-private, authenticated route
                             <img
                               src={`/api/product-images/${thumbnail.id}`}
                               alt=""
-                              className="h-11 w-11 shrink-0 rounded-lg border border-line object-cover"
+                              className="h-11 w-11 shrink-0 rounded-xl border border-line object-cover"
                             />
                           ) : (
                             <Avatar name={p.name} size="thumb" shape="tile" />
                           )}
                           <span className="min-w-0">
-                            <span className="block whitespace-nowrap font-medium text-ink underline-offset-4 group-hover:text-accent group-hover:underline">
+                            <span
+                              className={`block truncate font-semibold underline-offset-4 group-hover:text-accent group-hover:underline ${
+                                p.active ? "text-ink" : "text-text-muted"
+                              }`}
+                            >
                               {p.name}
                             </span>
-                            <span className="block whitespace-nowrap text-xs text-text-muted">
-                              {variant ? Object.values(variant).join(" / ") : "No variant"}
+                            <span className="mt-0.5 block font-mono text-xs text-text-muted">
+                              SKU: {p.sku}
+                              {variant ? ` · ${Object.values(variant).join(" / ")}` : ""}
+                              {!p.active ? " · Inactive" : ""}
                             </span>
                           </span>
                         </Link>
                       </td>
-                      <td className="whitespace-nowrap py-2.5 pr-4 font-mono text-xs text-text-muted">{p.sku}</td>
-                      <td className="py-2.5 pr-4">
-                        {p.active ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-status-success-fg">
+
+                      <td className="whitespace-nowrap py-3.5 pr-4 text-right">
+                        <p className="font-tabular font-semibold text-ink">
+                          {formatMoney(p.priceCents, p.currency)}
+                        </p>
+                        <p className="mt-0.5 text-xs text-text-muted">MOQ {p.moq}</p>
+                      </td>
+
+                      <td className="whitespace-nowrap py-3.5 pr-4">
+                        {stock <= 0 ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-status-attention-bg px-2.5 py-0.5 text-xs font-semibold text-status-attention-fg">
                             <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                            Active
+                            Out of stock
+                          </span>
+                        ) : stock <= 5 ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-status-progress-bg px-2.5 py-0.5 text-xs font-semibold text-status-progress-fg">
+                            <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                            {stock} left · Low
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-muted">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
                             <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                            Inactive
+                            {stock} avail.
                           </span>
                         )}
                       </td>
-                      <td className={`whitespace-nowrap py-2.5 pr-4 text-right font-tabular ${stockTone}`}>
-                        <span className="font-semibold">{stock}</span>{" "}
-                        <span className="text-xs">
-                          {p.unit}
-                          {stock === 1 ? "" : "s"}
-                        </span>
-                        {stock <= 0 ? (
-                          <span className="ml-2 rounded-full bg-status-attention-bg px-1.5 py-0.5 text-[11px] font-semibold">Out</span>
-                        ) : stock <= 5 ? (
-                          <span className="ml-2 rounded-full bg-status-progress-bg px-1.5 py-0.5 text-[11px] font-semibold">Low</span>
-                        ) : null}
+
+                      <td className="whitespace-nowrap py-3.5 pr-4">
+                        {isIndexed ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-md bg-status-done-bg px-2 py-0.5 text-xs font-semibold text-status-done-fg">
+                            <CheckCircle2 size={12} />
+                            Indexed
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center rounded-md bg-paper px-2 py-0.5 text-xs font-medium text-text-muted">
+                            {thumbnail ? "Pending index" : "No photo"}
+                          </span>
+                        )}
                       </td>
-                      <td className="whitespace-nowrap py-2.5 pr-4 text-right font-tabular font-medium text-ink">
-                        {formatMoney(p.priceCents, p.currency)}
+
+                      <td className="whitespace-nowrap py-3.5 pl-4 pr-5 text-right">
+                        <Link
+                          href={`/catalogue/${p.id}`}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-text-muted transition-colors hover:text-ink"
+                        >
+                          Edit
+                          <ChevronRight size={14} />
+                        </Link>
                       </td>
                     </tr>
                   );

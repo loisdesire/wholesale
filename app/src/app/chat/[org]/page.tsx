@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getWebChatOrg } from "@/lib/web-chat";
+import { getWebChatOrg, loadPublicCatalogue } from "@/lib/web-chat";
 import { WebChatClient } from "./web-chat-client";
 
 export const dynamic = "force-dynamic";
@@ -43,5 +43,13 @@ export default async function PublicWebChatPage({
     );
   }
 
-  return <WebChatClient orgId={org.slug ?? org.id} businessName={org.name} />;
+  const catalogue = await loadPublicCatalogue(org.id);
+
+  return (
+    <WebChatClient
+      orgId={org.slug ?? org.id}
+      businessName={org.name}
+      catalogue={catalogue}
+    />
+  );
 }

@@ -1,17 +1,18 @@
 import { CURRENCY } from "@/lib/locale";
 import Link from "next/link";
-import { ArrowRight, Plus } from "lucide-react";
+import { BarChart3, Inbox, PackagePlus, Plus, Settings, ShieldAlert } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { tenantDb } from "@/lib/db";
-import { formatMoney, formatRelativeTime } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { OrderStatusBadge } from "@/components/status-badge";
-import { Avatar } from "@/components/avatar";
 import { getOwnerAIBriefing } from "@/lib/owner-ai";
-import { OwnerAIBriefingCard } from "@/components/owner-ai-briefing";
 import { DashboardAttentionConsole } from "@/components/dashboard-attention-console";
-import { DebtReminderDrafts } from "@/components/debt-reminder-drafts";
 import { GettingStarted } from "@/components/getting-started";
+import { CopyChatLinkButton } from "@/components/copy-chat-link-button";
 import { getChannelStatus } from "@/lib/channels";
+import { webChatUrl } from "@/lib/web-chat";
+import { listPendingActionCards } from "@/lib/agents/action-cards";
+import { AgentActionCards } from "@/components/agent-action-cards";
 
 const URGENCY_STYLE: Record<string, string> = {
   CRITICAL: "bg-status-attention-bg text-status-attention-fg",
@@ -32,11 +33,12 @@ export default async function DashboardPage() {
     attentionReturns,
     pipelineCounts,
     recentOrders,
-    recentMessages,
+    messageCount,
     organization,
     ownerBriefing,
     productCount,
     channels,
+    pendingAgentCards,
   ] = await Promise.all([
     db.conversation.findMany({
       where: { organizationId, status: { in: ["AWAITING_STAFF", "NEW"] } },
@@ -69,34 +71,37 @@ export default async function DashboardPage() {
       where: { organizationId },
       include: { customer: true },
       orderBy: { createdAt: "desc" },
-      take: 5,
+      take: 4,
     }),
-    db.message.findMany({
+    db.message.count({
       where: { conversation: { organizationId } },
-      include: { conversation: { include: { customer: true } } },
-      orderBy: { createdAt: "desc" },
-      take: 5,
     }),
     db.organization.findUnique({
       where: { id: organizationId },
-      select: { name: true },
+      select: { name: true, slug: true },
     }),
     getOwnerAIBriefing(organizationId),
     db.product.count({ where: { organizationId } }),
     getChannelStatus(organizationId),
+    listPendingActionCards(organizationId, { limit: 6 }),
   ]);
-  // Nothing has happened yet: show what to do next instead of "All caught up".
-  const isBrandNew = recentOrders.length === 0 && recentMessages.length === 0;
 
-  const pipelineOrder = ["DRAFT", "CONFIRMED", "PAID", "PARTIALLY_FULFILLED", "FULFILLED"] as const;
+  const isBrandNew = recentOrders.length === 0 && messageCount === 0;
+
   const countByStatus = Object.fromEntries(pipelineCounts.map((row) => [row.status, row._count._all]));
   const valueByStatus = Object.fromEntries(pipelineCounts.map((row) => [row.status, row._sum.totalCents ?? 0]));
-  const pipelineMax = Math.max(1, ...pipelineOrder.map((st) => countByStatus[st] ?? 0));
   const currency = recentOrders[0]?.currency ?? CURRENCY;
 
   const today = new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" });
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+
+  const { metrics, criticalAlerts, stockoutRisks } = ownerBriefing;
+  const needsActionCount = attentionConversations.length + attentionOrders.length + attentionReturns.length;
+  const toShipCount = countByStatus["PAID"] ?? 0;
+  const toShipValue = valueByStatus["PAID"] ?? 0;
+  const unpaidCount = countByStatus["CONFIRMED"] ?? 0;
+  const chatPath = webChatUrl(organization?.slug ?? organizationId);
 
   return (
     <div className="flex flex-col gap-6">
@@ -109,19 +114,82 @@ export default async function DashboardPage() {
             {organization?.name ?? "Wholesale"} · {today}
           </p>
         </div>
-        <Link href="/orders/new" className="btn btn-primary">
-          <Plus size={16} strokeWidth={2.4} />
-          New order
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <CopyChatLinkButton chatPath={chatPath} />
+          <Link href="/orders/new" className="btn btn-primary">
+            <Plus size={16} strokeWidth={2.4} />
+            New order
+          </Link>
+        </div>
       </header>
 
-      {/* Desk layout: the day's money and the work queue lead in the main column; the pipeline,
-          stock risk and reminders are reference, so they live in the side rail. */}
-      <div className="rail-layout">
-        <div>
-          <OwnerAIBriefingCard briefing={ownerBriefing} />
+      {/* Row 1: 4-Card KPI Strip */}
+      <section aria-label="Key metrics" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Link href="/reports" className="card p-5 transition-colors hover:bg-paper/60">
+          <p className="text-xs font-medium text-text-muted">Paid today</p>
+          <p className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink font-tabular">
+            {formatMoney(metrics.todayCashCents, currency)}
+          </p>
+          <p className="mt-1 text-xs text-text-muted font-tabular">
+            Last 7 days: {formatMoney(metrics.weekCashCents, currency)}
+          </p>
+        </Link>
+
+        <Link href="/operations" className="card p-5 transition-colors hover:bg-paper/60">
+          <p className="text-xs font-medium text-text-muted">Waiting on you</p>
+          <p className={`mt-1.5 font-display text-2xl font-bold tracking-tight font-tabular ${needsActionCount > 0 ? "text-accent" : "text-ink"}`}>
+            {needsActionCount}
+          </p>
+          <p className="mt-1 text-xs text-text-muted">
+            {attentionConversations.length} chats · {attentionOrders.length} orders
+          </p>
+        </Link>
+
+        <Link href="/orders?status=PAID" className="card p-5 transition-colors hover:bg-paper/60">
+          <p className="text-xs font-medium text-text-muted">Ready to ship</p>
+          <p className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink font-tabular">
+            {toShipCount}
+          </p>
+          <p className="mt-1 text-xs text-text-muted font-tabular">
+            {formatMoney(toShipValue, currency)} paid
+          </p>
+        </Link>
+
+        <Link href="/orders?status=CONFIRMED" className="card p-5 transition-colors hover:bg-paper/60">
+          <p className="text-xs font-medium text-text-muted">Unpaid orders</p>
+          <p className={`mt-1.5 font-display text-2xl font-bold tracking-tight font-tabular ${metrics.totalReceivablesCents > 0 ? "text-status-progress-fg" : "text-ink"}`}>
+            {formatMoney(metrics.totalReceivablesCents, currency)}
+          </p>
+          <p className="mt-1 text-xs text-text-muted">
+            {unpaidCount} confirmed, awaiting payment
+          </p>
+        </Link>
+      </section>
+
+      <AgentActionCards cards={pendingAgentCards} showBriefTrigger />
+
+      {criticalAlerts.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-xl border border-line bg-status-attention-bg px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
+          <ShieldAlert size={16} className="hidden shrink-0 text-status-attention-fg sm:block" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-status-attention-fg">{criticalAlerts[0].title}</p>
+            <p className="text-xs text-status-attention-fg">{criticalAlerts[0].detail}</p>
+          </div>
+          <Link href={criticalAlerts[0].actionHref} className="shrink-0 text-sm font-semibold text-status-attention-fg hover:underline">
+            {criticalAlerts[0].actionLabel}
+          </Link>
+        </div>
+      )}
+
+      {/* Row 2: Needs Attention + Quick Actions side by side */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-8">
           {isBrandNew ? (
-            <GettingStarted productCount={productCount} isOwner={session!.user.role === "OWNER"} channelConnected={channels.whatsapp || channels.telegram} />
+            <GettingStarted
+              productCount={productCount}
+              isOwner={session!.user.role === "OWNER"}
+              channelConnected={channels.whatsapp || channels.telegram}
+            />
           ) : (
             <DashboardAttentionConsole
               conversations={attentionConversations}
@@ -129,138 +197,114 @@ export default async function DashboardPage() {
               returns={attentionReturns}
             />
           )}
-
-          <section>
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="section-title">Recent orders</h2>
-              <Link href="/orders" className="link inline-flex items-center gap-1 text-sm">
-                All <ArrowRight size={14} />
-              </Link>
-            </div>
-            {recentOrders.length === 0 ? (
-              <div className="empty">No orders yet.</div>
-            ) : (
-              <div className="card divide-y divide-line overflow-hidden">
-                {recentOrders.map((o, i) => (
-                  <Link key={o.id} href={`/orders/${o.id}`} className={`mrow transition-colors hover:bg-paper/70 ${i >= 3 ? "hidden lg:flex" : ""}`}>
-                    <Avatar name={o.customer.name ?? o.customer.phone} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-ink">{o.customer.name ?? o.customer.phone}</p>
-                      <p className="font-mono text-xs text-text-muted">{o.reference}</p>
-                    </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <span className="font-tabular font-semibold text-ink">{formatMoney(o.totalCents, o.currency)}</span>
-                      <OrderStatusBadge status={o.status} />
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
         </div>
 
-        <aside>
-          <section>
-            <h2 className="section-title mb-3">Pipeline</h2>
-            <div className="card divide-y divide-line overflow-hidden">
-              {pipelineOrder.map((status) => {
-                const count = countByStatus[status] ?? 0;
-                return (
-                  <Link
-                    key={status}
-                    href={`/orders?status=${status}`}
-                    className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-paper/70"
-                  >
-                    <span className="w-28 shrink-0 text-ink">{STATUS_LABEL[status]}</span>
-                    <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-paper" aria-hidden="true">
-                      <span className={`block h-full rounded-full ${STAGE_TONE[status]}`} style={{ width: `${(count / pipelineMax) * 100}%` }} />
-                    </span>
-                    <span className="w-5 shrink-0 text-right font-tabular font-semibold text-ink">{count}</span>
-                    <span className="hidden w-20 shrink-0 text-right font-tabular text-xs text-text-muted min-[420px]:block lg:hidden xl:block">
-                      {formatMoney(valueByStatus[status] ?? 0, currency)}
-                    </span>
-                  </Link>
-                );
-              })}
+        <section className="card flex flex-col justify-between p-5 lg:col-span-4">
+          <div>
+            <h2 className="section-title mb-3.5">Quick Actions</h2>
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                { label: "Add product", href: "/catalogue/new", icon: PackagePlus },
+                { label: "Open inbox", href: "/inbox", icon: Inbox },
+                { label: "Sales reports", href: "/reports", icon: BarChart3 },
+                { label: "Settings", href: "/operations/settings", icon: Settings },
+              ].map(({ label, href, icon: Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-paper/60 p-3.5 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:bg-paper"
+                >
+                  <Icon size={17} className="text-accent" />
+                  <span>{label}</span>
+                </Link>
+              ))}
             </div>
-          </section>
+          </div>
 
-          {ownerBriefing.stockoutRisks.length > 0 && (
-            <section>
-              <h2 className="section-title">Running low</h2>
-              <p className="mb-3 text-xs text-text-muted">Out of stock, or about to be, based on the last 7 days of sales.</p>
-              <div className="card divide-y divide-line overflow-hidden">
-                {ownerBriefing.stockoutRisks.map((risk, i) => (
-                  <Link key={risk.productId} href={`/catalogue/${risk.productId}`} className={`block px-4 py-3 transition-colors hover:bg-paper/70 ${i >= 3 ? "hidden lg:block" : ""}`}>
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className="min-w-0 text-sm font-medium text-ink">
-                        {risk.name}
-                        {risk.variant ? <span className="text-text-muted"> · {risk.variant}</span> : null}
-                      </p>
-                      <span className="shrink-0 font-tabular text-sm font-semibold text-ink">{risk.available} left</span>
-                    </div>
-                    <p className="mt-1.5 flex items-start gap-2 text-xs text-text-muted">
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${URGENCY_STYLE[risk.urgency] ?? URGENCY_STYLE.WATCH}`}>
-                        {risk.urgency.charAt(0) + risk.urgency.slice(1).toLowerCase()}
-                      </span>
-                      <span className="min-w-0">{risk.recommendation}</span>
-                    </p>
-                  </Link>
-                ))}
-              </div>
-              <Link href="/catalogue" className="link mt-2 inline-flex items-center gap-1 text-sm">
-                All stock <ArrowRight size={14} />
-              </Link>
-            </section>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3.5 text-xs text-text-muted">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block size-2 rounded-full bg-emerald-600" />
+              Web chat live
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className={`inline-block size-2 rounded-full ${channels.telegram ? "bg-emerald-600" : "bg-line-strong"}`} />
+              Telegram {channels.telegram ? "on" : "off"}
+            </span>
+          </div>
+        </section>
+      </div>
+
+      {/* Row 3: Recent Orders + Stock Watch side by side */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="card overflow-hidden">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+            <h2 className="section-title">Recent Orders</h2>
+            <Link href="/orders" className="link text-xs font-medium">
+              View all
+            </Link>
+          </div>
+          {recentOrders.length === 0 ? (
+            <p className="px-5 py-8 text-center text-sm text-text-muted">No orders yet.</p>
+          ) : (
+            <div className="divide-y divide-line">
+              {recentOrders.map((o) => (
+                <Link
+                  key={o.id}
+                  href={`/orders/${o.id}`}
+                  className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-paper/60"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-ink">{o.customer.name ?? o.customer.phone}</p>
+                    <p className="font-mono text-xs text-text-muted">{o.reference}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-4">
+                    <OrderStatusBadge status={o.status} />
+                    <span className="min-w-[5.5rem] text-right font-tabular text-sm font-semibold text-ink">
+                      {formatMoney(o.totalCents, o.currency)}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
           )}
+        </section>
 
-          <DebtReminderDrafts debtors={ownerBriefing.debtDrafts} />
-
-          <section>
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="section-title">Latest messages</h2>
-              <Link href="/inbox" className="link inline-flex items-center gap-1 text-sm">
-                Inbox <ArrowRight size={14} />
-              </Link>
+        <section className="card overflow-hidden">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+            <h2 className="section-title">Stock Watch</h2>
+            <Link href="/catalogue" className="link text-xs font-medium">
+              View all
+            </Link>
+          </div>
+          {stockoutRisks.length === 0 ? (
+            <p className="px-5 py-8 text-center text-sm text-text-muted">All active SKUs have healthy stock.</p>
+          ) : (
+            <div className="divide-y divide-line">
+              {stockoutRisks.slice(0, 4).map((risk) => (
+                <Link
+                  key={risk.productId}
+                  href={`/catalogue/${risk.productId}`}
+                  className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-paper/60"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-ink">{risk.name}</p>
+                    {risk.variant && (
+                      <p className="truncate text-xs text-text-muted">{risk.variant}</p>
+                    )}
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-md px-2 py-0.5 font-tabular text-xs font-semibold ${
+                      URGENCY_STYLE[risk.urgency] ?? URGENCY_STYLE.WATCH
+                    }`}
+                  >
+                    {risk.available} left
+                  </span>
+                </Link>
+              ))}
             </div>
-            {recentMessages.length === 0 ? (
-              <div className="empty">No messages yet.</div>
-            ) : (
-              <div className="card divide-y divide-line overflow-hidden">
-                {recentMessages.map((m, i) => (
-                  <Link key={m.id} href={`/inbox/${m.conversationId}`} className={`items-start gap-3 px-4 py-3 text-sm transition-colors hover:bg-paper/70 ${i >= 3 ? "hidden lg:flex" : "flex"}`}>
-                    <Avatar name={m.conversation.customer.name ?? m.conversation.customer.phone} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="truncate font-medium text-ink">{m.conversation.customer.name ?? m.conversation.customer.phone}</span>
-                        <span className="shrink-0 font-tabular text-xs text-text-muted">{formatRelativeTime(m.createdAt)}</span>
-                      </div>
-                      <p className="truncate text-text-muted">{m.body}</p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-        </aside>
+          )}
+        </section>
       </div>
     </div>
   );
 }
-
-const STATUS_LABEL: Record<string, string> = {
-  DRAFT: "Draft",
-  CONFIRMED: "To be paid",
-  PAID: "To ship",
-  PARTIALLY_FULFILLED: "Partly shipped",
-  FULFILLED: "Fulfilled",
-};
-
-// One colour per stage, so the bar and its row read together.
-const STAGE_TONE: Record<string, string> = {
-  DRAFT: "bg-[#aab1c0]",
-  CONFIRMED: "bg-[#f0a41c]",
-  PAID: "bg-accent",
-  PARTIALLY_FULFILLED: "bg-[#7c8cf8]",
-  FULFILLED: "bg-[#18a66a]",
-};
