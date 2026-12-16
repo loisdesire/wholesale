@@ -44,19 +44,12 @@ export default async function DashboardPage() {
   const organizationId = session!.user.organizationId;
   const db = tenantDb(organizationId);
 
+  // Batch queries into small groups so we never exhaust Supabase pooler session limits.
   const [
     attentionConversations,
     attentionOrders,
     attentionReturns,
     pipelineCounts,
-    recentOrders,
-    messageCount,
-    organization,
-    ownerBriefing,
-    productCount,
-    channels,
-    pendingAgentCards,
-    salesSeries,
   ] = await Promise.all([
     db.conversation.findMany({
       where: { organizationId, status: { in: ["AWAITING_STAFF", "NEW"] } },
@@ -82,6 +75,14 @@ export default async function DashboardPage() {
       _count: { _all: true },
       _sum: { totalCents: true },
     }),
+  ]);
+
+  const [
+    recentOrders,
+    messageCount,
+    organization,
+    productCount,
+  ] = await Promise.all([
     db.order.findMany({
       where: { organizationId },
       include: { customer: true },
@@ -93,8 +94,16 @@ export default async function DashboardPage() {
       where: { id: organizationId },
       select: { name: true, slug: true },
     }),
-    getOwnerAIBriefing(organizationId),
     db.product.count({ where: { organizationId } }),
+  ]);
+
+  const [
+    ownerBriefing,
+    channels,
+    pendingAgentCards,
+    salesSeries,
+  ] = await Promise.all([
+    getOwnerAIBriefing(organizationId),
     getChannelStatus(organizationId),
     listPendingActionCards(organizationId, { limit: 6 }),
     getDashboardSalesSeries(organizationId, db),
