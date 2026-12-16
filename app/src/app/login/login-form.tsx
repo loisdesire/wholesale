@@ -1,10 +1,12 @@
 "use client";
 
 
+import { useTransition } from "react";
 import { useSubmitAction } from "@/lib/use-submit-action";
-import { loginAction } from "./actions";
+import { demoLoginAction, loginAction } from "./actions";
 
 export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
+  const [demoPending, startDemoTransition] = useTransition();
   const { state, pending, formProps } = useSubmitAction(loginAction, {
     error: null,
   });
@@ -49,10 +51,25 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
 
       <button
         type="submit"
-        disabled={pending}
+        disabled={pending || demoPending}
         className="btn btn-primary btn-lg mt-2 w-full"
       >
         {pending ? "Signing in…" : "Sign in"}
+      </button>
+
+      <div className="relative my-1 flex items-center">
+        <span className="flex-1 border-t border-line" />
+        <span className="px-2 text-xs text-text-muted">or</span>
+        <span className="flex-1 border-t border-line" />
+      </div>
+
+      <button
+        type="button"
+        disabled={pending || demoPending}
+        onClick={() => startDemoTransition(() => { void demoLoginAction(callbackUrl); })}
+        className="btn btn-secondary w-full"
+      >
+        {demoPending ? "Entering..." : "Enter Adaeze Wholesale (Free Test Entry)"}
       </button>
     </form>
   );

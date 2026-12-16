@@ -1780,6 +1780,7 @@ Fixes from real test chats on Telegram:
 - **Verified (2026-12-15):** `npx tsc --noEmit` (0 errors) and `npm test` (44 files, 540 tests passed).
 
 ## Where Things Stand / Next Concrete Steps
-1. **Test the new agents live:** Send a transfer receipt in `/chat/adaeze`, test `Batch upload with AI` on `/catalogue`, and click `Run AI Desk Check` on `/dashboard`.
+1. **Remove temporary free-entry login before public launch:** `src/app/login/actions.ts` (`demoLoginAction`) and `login-form.tsx` currently have a 1-click test login button for `flomglobal@gmail.com` — remove it before onboarding external sellers.
+2. **Test the new agents live:** Send a transfer receipt in `/chat/adaeze`, test `Batch upload with AI` on `/catalogue`, and click `Run AI Desk Check` on `/dashboard`.
 2. **UI polish (optional before deploy):** Implement `stitch-orders.png` on `/orders` (or deploy as-is).
 3. **Commit & Deploy to Hostinger + Supabase:** Commit `feat/agentic-platform` (and merge to `working`/`main`), set up Supabase Postgres with `prisma/supabase-rls.sql`, configure `.env` (`APP_URL`, `AUTH_SECRET`, `OPENAI_API_KEY`, `VOYAGE_API_KEY`, `TELEGRAM_BOT_TOKEN`, `CRON_SECRET`), and deploy on Hostinger.
