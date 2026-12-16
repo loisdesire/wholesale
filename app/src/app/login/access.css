@@ -6,8 +6,10 @@
   background: #ffffff;
   display: grid;
   grid-template-columns: 51% 49%;
-  min-height: 100dvh;
-  padding: 18px;
+  height: 100dvh;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 16px;
   color: #0b1021;
   font-family: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
 }
@@ -16,8 +18,10 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 24px clamp(24px, 4vw, 80px);
-  gap: 45px;
+  height: 100%;
+  min-height: 0;
+  padding: clamp(12px, 2.5vh, 24px) clamp(24px, 4vw, 80px);
+  gap: clamp(12px, 2.5vh, 32px);
 }
 
 .accessTop {
@@ -64,8 +68,8 @@
 
 .accessInputs {
   display: grid;
-  gap: 21px;
-  margin-top: 34px;
+  gap: clamp(12px, 1.8vh, 20px);
+  margin-top: clamp(16px, 3vh, 30px);
 }
 
 .accessInputs label {
@@ -83,7 +87,7 @@
   border: 1px solid #dfe2eb;
   padding: 0 15px;
   border-radius: 11px;
-  min-height: 50px;
+  min-height: clamp(44px, 6vh, 50px);
   color: #767e91;
   background: #ffffff;
 }
@@ -121,7 +125,7 @@
 }
 
 .accessInputs .accessSubmitBtn {
-  height: 50px;
+  height: clamp(44px, 6vh, 50px);
   font-size: 15px;
   font-weight: 600;
   border-radius: 11px;
@@ -146,7 +150,7 @@
 }
 
 .accessDemoBtn {
-  height: 46px;
+  height: clamp(42px, 5.5vh, 46px);
   font-size: 13.5px;
   font-weight: 560;
   border-radius: 11px;
@@ -175,6 +179,8 @@
 
 .accessArt {
   border-radius: 28px;
+  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -185,20 +191,22 @@
     linear-gradient(150deg, #4364ff, #253dfe 68%, #2033dc);
   color: #ffffff;
   overflow: hidden;
-  padding: 48px 24px;
+  padding: clamp(24px, 4vh, 48px) 24px;
 }
 
 .accessArt img {
-  width: min(57%, 325px);
+  width: min(50%, 300px);
+  max-height: 36dvh;
   height: auto;
+  object-fit: contain;
   filter: drop-shadow(0 24px 18px #0f248955);
-  margin: 0 0 46px;
+  margin: 0 0 clamp(20px, 4vh, 42px);
   user-select: none;
 }
 
 .accessArt h2 {
   display: block;
-  font-size: clamp(38px, 4vw, 72px);
+  font-size: clamp(32px, 3.6vw, 64px);
   line-height: 1.04;
   letter-spacing: -0.062em;
   font-weight: 690;
@@ -229,16 +237,19 @@
   .accessPage {
     display: block;
     padding: 0;
+    height: 100dvh;
+    overflow: hidden;
   }
   .accessLeft {
-    min-height: 100dvh;
-    padding: 26px 6%;
+    height: 100dvh;
+    padding: clamp(16px, 3vh, 26px) 6%;
+    gap: 12px;
   }
   .accessHint {
     justify-content: center;
     font-size: 11px;
   }
   .accessCopy h1 {
-    font-size: 37px;
+    font-size: clamp(28px, 7vw, 37px);
   }
 }
