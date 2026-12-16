@@ -13,6 +13,7 @@ import {
 } from "@/lib/reports";
 import { listReportViews } from "@/lib/report-views";
 import { SavedViews } from "./saved-views";
+import { ReportsDemandChart } from "@/components/reports-demand-chart";
 
 export const metadata = { title: "Reports" };
 
@@ -112,6 +113,8 @@ export default async function ReportsPage({
             No confirmed orders in this period.
           </p>
         ) : (
+          <>
+          <ReportsDemandChart items={demand} />
           <div className="card overflow-x-auto">
             <table className="table">
               <thead>
@@ -150,6 +153,7 @@ export default async function ReportsPage({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 
@@ -166,6 +170,8 @@ export default async function ReportsPage({
             No stock movements in this period.
           </p>
         ) : (
+          <>
+          <ReportsDemandChart items={demand} />
           <div className="card overflow-x-auto">
             <table className="table">
               <thead>
@@ -190,6 +196,7 @@ export default async function ReportsPage({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 
@@ -206,6 +213,8 @@ export default async function ReportsPage({
             Everyone is settled — nobody owes, and nothing is owed.
           </p>
         ) : (
+          <>
+          <ReportsDemandChart items={demand} />
           <div className="card overflow-x-auto">
             <table className="table">
               <thead>
@@ -235,6 +244,7 @@ export default async function ReportsPage({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>

@@ -1,638 +1,348 @@
-import { currencySymbol } from "@/lib/locale";
-import type { ReactNode } from "react";
-import { BRAND_NAME } from "@/lib/brand";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
 import {
   ArrowRight,
-  BadgeCheck,
   Check,
-  CheckCheck,
-  Lock,
-  MessageCircle,
-  Package,
+  Inbox,
+  PackageCheck,
+  Play,
+  Plus,
   ReceiptText,
-  Sparkles,
-  Truck,
-  Undo2,
-  Users,
 } from "lucide-react";
-import { Logo } from "@/components/logo";
-import { Avatar } from "@/components/avatar";
+import "./landing.css";
+import {
+  DispatchWordmark,
+  LandingHeader,
+  LandingWalkthrough,
+} from "@/components/landing-walkthrough";
 
-/**
- * Public marketing page (served at "/"; signed-in users are sent to /dashboard).
- *
- * Every visual here is built from the product's own UI vocabulary (chat bubbles, order tickets,
- * the stepper, stock bars) rather than stock art, and every claim maps to something the app
- * actually does. No testimonials, customer logos, statistics or prices are shown because none
- * are real yet — add them only when they are.
- */
-const S = currencySymbol();
-
-export default async function LandingPage() {
-  // Signed-in users go straight to the dashboard (src/proxy.ts does the same before this runs).
-  const session = await auth();
-  if (session?.user) redirect("/dashboard");
-
+function FlareStar({ className = "flare" }: { className?: string }) {
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-ink">
-      <a href="#main" className="skip-link">Skip to main content</a>
-      <SiteHeader />
-      <main id="main" tabIndex={-1} className="outline-none">
-        <Hero />
-        <LifecycleTicker />
-        <HowItWorks />
-        <Features />
-        <Principles />
-        <FinalCta />
-      </main>
-      <SiteFooter />
-    </div>
-  );
-}
-
-/* ── Header ──────────────────────────────────────────────────────────────── */
-
-function SiteHeader() {
-  return (
-    <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/85 backdrop-blur">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5">
-        <Link href="/" aria-label={`${BRAND_NAME} home`}>
-          <Logo />
-        </Link>
-        <nav aria-label="Page sections" className="hidden items-center gap-8 text-sm font-medium text-text-muted md:flex">
-          <a href="#how" className="transition-colors hover:text-ink">
-            How it works
-          </a>
-          <a href="#features" className="transition-colors hover:text-ink">
-            What&apos;s inside
-          </a>
-          <a href="#principles" className="transition-colors hover:text-ink">
-            Why trust it
-          </a>
-        </nav>
-        <Link href="/login" className="btn btn-dark">
-          Sign in
-        </Link>
-      </div>
-    </header>
-  );
-}
-
-/* ── Hero ────────────────────────────────────────────────────────────────── */
-
-function Hero() {
-  return (
-    <section className="mx-auto w-full max-w-6xl px-5 pb-10 pt-10 md:pt-20">
-      <div className="anim-rise max-w-4xl">
-        <h1 className="font-display text-[44px] font-extrabold leading-[0.98] tracking-[-0.035em] sm:text-7xl lg:text-[88px]">
-          Chats come in.
-          <br />
-          <span className="relative whitespace-nowrap">
-            <span className="relative z-10">Orders go out.</span>
-            <span aria-hidden="true" className="absolute inset-x-[-0.08em] bottom-[0.06em] z-0 h-[0.34em] rounded-md bg-gold" />
-          </span>
-        </h1>
-        <p className="mt-5 max-w-xl text-lg leading-relaxed text-text-muted md:text-xl">
-          Every WhatsApp enquiry becomes a tracked order, with a status and an owner.
-        </p>
-        <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Link href="/login" className="btn btn-primary btn-lg">
-            Sign in
-            <ArrowRight size={17} />
-          </Link>
-          <a href="#how" className="text-[15px] font-semibold text-ink underline-offset-4 hover:underline">
-            See how it works
-          </a>
-        </div>
-      </div>
-
-      <HeroScene />
-    </section>
-  );
-}
-
-/** The product story in one picture: a chat on the left becomes an order on the right. */
-function HeroScene() {
-  return (
-    <div
-      className="anim-rise relative mt-10 overflow-hidden rounded-[28px] bg-accent p-3 sm:p-8 lg:p-12"
-      style={{ animationDelay: "0.15s" }}
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
     >
-      {/* Dot grid: a quiet texture that says "workspace" without a gradient blob. */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 opacity-25"
-        style={{
-          backgroundImage: "radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.9) 1px, transparent 0)",
-          backgroundSize: "22px 22px",
-        }}
-      />
-      <div className="relative grid items-center gap-3 lg:grid-cols-[1fr_auto_1.1fr] lg:gap-6">
-        <ChatCard />
+      <path d="M12 1.5L14.4 9.6L22.5 12L14.4 14.4L12 22.5L9.6 14.4L1.5 12L9.6 9.6L12 1.5Z" />
+    </svg>
+  );
+}
 
-        <div className="flex items-center justify-center lg:flex-col">
-          <span className="hidden h-12 w-px bg-white/40 lg:block" />
-          <span className="flex items-center gap-2 rounded-full bg-gold px-3.5 py-2 text-xs font-bold text-gold-ink shadow-pop">
-            <Sparkles size={14} />
-            Becomes an order
-          </span>
-          <span className="hidden h-12 w-px bg-white/40 lg:block" />
-        </div>
+const BELT_ITEMS = [
+  "Every WhatsApp chat tracked",
+  "Instant AI stock quotes",
+  "Transfer receipts verified",
+  "Zero missed wholesale orders",
+];
 
-        <div className="relative">
-          <OrderTicket />
-          <div
-            className="anim-pop absolute -bottom-5 -left-3 hidden items-center gap-2.5 rounded-2xl bg-surface px-4 py-3 shadow-pop sm:flex lg:-left-10"
-            style={{ animationDelay: "0.9s" }}
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-status-success-bg text-status-success-fg">
-              <BadgeCheck size={17} />
+const FEATURES = [
+  {
+    icon: Inbox,
+    title: "AI Inbox & Staff Handoff",
+    desc: "Every WhatsApp, Instagram, and Web chat lands in one queue. Let AI draft replies from live stock, or pause AI and jump in with one click.",
+    cta: "Explore Inbox",
+    href: "/login",
+  },
+  {
+    icon: ReceiptText,
+    title: "Orders, Invoices & Receipts",
+    desc: "Convert approved quotes straight into ORD references, reserve inventory automatically, verify bank transfer slips with vision AI, and print clean invoices.",
+    cta: "See Order Flow",
+    href: "/login",
+  },
+  {
+    icon: PackageCheck,
+    title: "Live Catalogue & Ops Control",
+    desc: "Keep SKUs, wholesale MOQs, low-stock alerts, and rider dispatches synced across your entire team with full role-based access.",
+    cta: "Try Live Storefront",
+    href: "/chat/adaeze",
+  },
+];
+
+const PRICING = [
+  {
+    name: "Starter",
+    price: "₦15,000",
+    period: "/ month",
+    desc: "For solo wholesale vendors moving off scattered chat threads.",
+    bullets: [
+      "Up to 300 orders / month",
+      "1 WhatsApp / Web storefront",
+      "AI catalogue matching & quotes",
+      "Printable customer invoices",
+    ],
+    cta: "Start with Starter",
+    href: "/login",
+  },
+  {
+    name: "Growth",
+    price: "₦39,000",
+    period: "/ month",
+    desc: "For busy fashion & goods distributors with staff teams.",
+    bullets: [
+      "Unlimited wholesale orders",
+      "Vision AI bank receipt verification",
+      "Multi-staff inbox & SLA alerts",
+      "Daily AI Operations Brief",
+    ],
+    cta: "Launch Growth",
+    href: "/login",
+  },
+  {
+    name: "Wholesale Pro",
+    price: "₦85,000",
+    period: "/ month",
+    desc: "For multi-branch wholesalers and high-volume supply hubs.",
+    bullets: [
+      "Everything in Growth",
+      "Custom MCP & webhook integrations",
+      "Dedicated onboarding & data import",
+      "Priority WhatsApp Cloud support",
+    ],
+    cta: "Get Wholesale Pro",
+    href: "/login",
+  },
+];
+
+const FAQS = [
+  {
+    q: "Does Dispatch work with our existing WhatsApp number?",
+    a: "Yes. Connect your WhatsApp Business Cloud number or share your Dispatch Web Storefront link so every buyer enquiry lands in one shared team inbox.",
+  },
+  {
+    q: "How does transfer receipt verification work?",
+    a: "When a buyer uploads a bank transfer screenshot in chat, Dispatch extracts the amount, sender, bank, and reference, flags duplicates, and lets staff approve and mark the order Paid in one tap.",
+  },
+  {
+    q: "Can staff pause the AI when handling custom negotiations?",
+    a: "Any team member can pause AI per conversation, edit or send manual replies, and hand the thread back to AI whenever they are ready.",
+  },
+  {
+    q: "Are our customer lists and order ledgers isolated?",
+    a: "Every merchant workspace runs with strict database row-level security (RLS) and role-based permissions for Owners, Managers, Staff, and Riders.",
+  },
+];
+
+export default function LandingPage() {
+  return (
+    <div className="marketing">
+      <LandingHeader />
+
+      <main>
+        {/* Hero */}
+        <section className="bound splash" style={{ paddingBottom: "clamp(48px, 6vw, 84px)" }}>
+          <div className="intro">
+            <span className="whatsLabel">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.31 20.62C8.76 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.04 14.69 2 12.04 2ZM17.47 15.9C17.24 16.55 16.12 17.14 15.59 17.22C15.11 17.29 14.5 17.32 13.83 17.11C13.42 16.98 12.9 16.81 12.23 16.52C9.42 15.31 7.59 12.48 7.45 12.29C7.31 12.1 6.31 10.78 6.31 9.41C6.31 8.04 7.03 7.37 7.28 7.1C7.53 6.83 7.83 6.76 8.01 6.76C8.19 6.76 8.38 6.76 8.54 6.77C8.71 6.78 8.94 6.71 9.17 7.25C9.4 7.81 9.96 9.18 10.03 9.32C10.1 9.46 10.15 9.63 10.05 9.82C9.96 10.01 9.91 10.13 9.77 10.29C9.63 10.45 9.48 10.65 9.36 10.77C9.22 10.91 9.08 11.06 9.24 11.34C9.4 11.62 9.96 12.53 10.78 13.26C11.84 14.2 12.73 14.5 13.01 14.64C13.29 14.78 13.45 14.76 13.61 14.57C13.77 14.38 14.31 13.76 14.5 13.48C14.69 13.2 14.88 13.25 15.13 13.34C15.39 13.43 16.76 14.11 17.04 14.25C17.32 14.39 17.5 14.46 17.57 14.57C17.64 14.69 17.64 15.25 17.47 15.9Z" />
+              </svg>
+              Built for WhatsApp sellers
             </span>
-            <div className="text-sm leading-tight">
-              <p className="font-semibold">Payment verified</p>
-              <p className="font-tabular text-xs text-text-muted">{S}222,000 · Paystack</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
-function ChatCard() {
-  return (
-    <div className="rounded-2xl bg-surface p-4 shadow-pop sm:p-5">
-      <div className="flex items-center gap-3 border-b border-line pb-3">
-        <Avatar name="Blessing Nwachukwu" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">Blessing Nwachukwu</p>
-          <p className="flex items-center gap-1.5 text-xs text-text-muted">
-            <span className="h-1.5 w-1.5 rounded-full bg-wa" /> WhatsApp
-          </p>
-        </div>
-        <span className="rounded-full bg-status-attention-bg px-2 py-0.5 text-xs font-semibold text-status-attention-fg">
-          Awaiting staff
-        </span>
-      </div>
-      <div className="flex flex-col gap-2.5 pt-4 text-sm">
-        <Bubble side="in" delay={0.3}>
-          Good morning. Do you still have the Ankara two-piece in red? I need 12 in size M.
-        </Bubble>
-        <Bubble side="out" delay={0.55} label="Drafted by AI · sent by Chidinma">
-          We do — 15 in stock. 12 × {S}18,500 comes to {S}222,000. Shall I confirm it for you?
-        </Bubble>
-        <div className="hidden sm:block">
-          <Bubble side="in" delay={0.8}>
-            Yes please, confirm.
-          </Bubble>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Bubble({ side, children, label, delay }: { side: "in" | "out"; children: ReactNode; label?: string; delay?: number }) {
-  return (
-    <div className={`anim-pop flex ${side === "in" ? "justify-start" : "justify-end"}`} style={{ animationDelay: `${delay ?? 0}s` }}>
-      <div
-        className={`max-w-[85%] px-3.5 py-2.5 leading-snug ${
-          side === "in" ? "rounded-2xl rounded-bl-md bg-paper text-ink" : "rounded-2xl rounded-br-md bg-ink text-white"
-        }`}
-      >
-        {label && <p className="mb-1 text-[11px] font-semibold text-gold">{label}</p>}
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function OrderTicket() {
-  return (
-    <div className="rounded-2xl bg-surface p-4 shadow-pop sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-mono text-xs text-text-muted">ORD-1004</p>
-          <p className="mt-0.5 font-display text-3xl font-bold tracking-tight">{S}222,000</p>
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-status-progress-bg px-2 py-0.5 text-xs font-semibold text-status-progress-fg">
-          <span className="h-1.5 w-1.5 rounded-full bg-current" />
-          Confirmed
-        </span>
-      </div>
-
-      <div className="mt-4 grid grid-cols-4 gap-1.5">
-        {["Draft", "Confirmed", "Paid", "Fulfilled"].map((s, i) => (
-          <div key={s} className="flex flex-col gap-1.5">
-            <span className={`h-1.5 rounded-full ${i === 0 ? "bg-status-success-fg" : i === 1 ? "bg-accent" : "bg-line"}`} />
-            <span className={`text-xs ${i === 1 ? "font-semibold text-ink" : "text-text-muted"}`}>{s}</span>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-4 hidden rounded-xl border border-line sm:block">
-        <div className="flex items-center justify-between gap-3 px-3.5 py-3 text-sm">
-          <div className="min-w-0">
-            <p className="truncate font-medium">Ankara Two-Piece Set</p>
-            <p className="text-xs text-text-muted">Red / M · 12 × {S}18,500</p>
-          </div>
-          <p className="font-tabular font-semibold">{S}222,000</p>
-        </div>
-        <div className="flex items-center justify-between gap-3 border-t border-line bg-paper/60 px-3.5 py-2.5 text-xs">
-          <span className="text-text-muted">Stock reserved</span>
-          <span className="flex items-center gap-2 font-semibold">
-            <span className="flex h-1.5 w-20 overflow-hidden rounded-full bg-line">
-              <span className="w-4/5 bg-accent" />
-            </span>
-            12 of 15
-          </span>
-        </div>
-      </div>
-
-      <div className="mt-3 hidden items-center justify-between text-xs text-text-muted sm:flex">
-        <span className="flex items-center gap-2">
-          <Avatar name="Chidinma Okafor" size="xs" />
-          Assigned to Chidinma
-        </span>
-        <span>Confirmed 09:42</span>
-      </div>
-    </div>
-  );
-}
-
-/* ── Lifecycle ticker ────────────────────────────────────────────────────── */
-
-function LifecycleTicker() {
-  const stages = ["Enquiry", "Draft", "Confirmed", "Stock reserved", "Paid", "Packed", "Shipped", "Delivered", "Returned, if it must"];
-  const row = (hidden: boolean) => (
-    <div className="flex shrink-0 items-center" aria-hidden={hidden}>
-      {stages.map((s) => (
-        <span key={s} className="flex items-center gap-6 pr-6 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-          {s}
-          <ArrowRight size={22} className="text-gold" />
-        </span>
-      ))}
-    </div>
-  );
-  return (
-    <section aria-label="An order's lifecycle" className="overflow-hidden bg-ink py-5 text-white">
-      <div className="anim-marquee flex w-max">
-        {row(false)}
-        {row(true)}
-      </div>
-    </section>
-  );
-}
-
-/* ── How it works ────────────────────────────────────────────────────────── */
-
-function HowItWorks() {
-  return (
-    <section id="how" className="mx-auto w-full max-w-6xl scroll-mt-20 px-5 py-14 md:py-24">
-      <SectionHeading title="How it works" />
-      <ol className="mt-8 grid gap-3 md:mt-12 md:gap-5 lg:grid-cols-3">
-        <Step
-          n={1}
-          title="A customer messages you"
-          body="Chats and photos land in one shared inbox."
-        >
-          <div className="flex flex-col gap-2 text-sm">
-            <div className="flex items-center gap-2 text-xs font-semibold text-text-muted">
-              <span className="h-1.5 w-1.5 rounded-full bg-wa" /> New on WhatsApp
-            </div>
-            <div className="max-w-[90%] rounded-2xl rounded-bl-md bg-paper px-3.5 py-2.5">
-              How much are the heels and the sneakers?
-            </div>
-            <div className="max-w-[90%] rounded-2xl rounded-bl-md bg-paper px-3.5 py-2.5">I want 6 pairs each.</div>
-          </div>
-        </Step>
-        <Step
-          n={2}
-          title="It becomes an order"
-          body="AI drafts it from your catalogue. A person confirms."
-        >
-          <div className="flex flex-col gap-2 text-sm">
-            {[
-              ["Strappy Block Heel", `6 × ${S}22,000`],
-              ["Chunky Sole Sneaker", `6 × ${S}26,500`],
-            ].map(([name, calc]) => (
-              <div key={name} className="flex items-center justify-between rounded-xl border border-line px-3 py-2">
-                <span className="font-medium">{name}</span>
-                <span className="font-tabular text-xs text-text-muted">{calc}</span>
-              </div>
-            ))}
-            <div className="flex items-center justify-between px-1 pt-1">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-status-neutral-bg px-2 py-0.5 text-xs font-semibold text-status-neutral-fg">
-                <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                Draft
+            <h1>
+              Chats come in.
+              <br />
+              <span>
+                Orders{" "}
+                <span className="scribble">
+                  go out.
+                  <svg viewBox="0 0 260 28" fill="none" preserveAspectRatio="none" aria-hidden="true">
+                    <path
+                      d="M4 20C58 7 154 5 255 15"
+                      stroke="currentColor"
+                      strokeWidth="12"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
               </span>
-              <span className="font-tabular font-semibold">{S}291,000</span>
+            </h1>
+
+            <p>
+              Every WhatsApp enquiry becomes a tracked order, with live stock matching,
+              transfer receipt verification, and a clear owner from quote to dispatch.
+            </p>
+
+            <div className="siteActions row">
+              <Link href="/login" className="pill">
+                Sign in
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <a href="#walkthrough" className="pill seeDemo">
+                <Play className="h-4 w-4" />
+                See how it works
+              </a>
             </div>
           </div>
-        </Step>
-        <Step
-          n={3}
-          title="Confirm, get paid, ship"
-          body="Stock is reserved, payment verified, every step recorded."
-        >
-          <ul className="flex flex-col gap-2 text-sm">
-            {[
-              [<Lock key="i" size={15} />, "Stock reserved", "12 pairs held"],
-              [<BadgeCheck key="i" size={15} />, "Payment verified", `${S}291,000`],
-              [<Truck key="i" size={15} />, "Shipped", "2 of 2 parcels"],
-            ].map(([icon, label, meta], i) => (
-              <li key={i} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-status-success-bg text-status-success-fg">{icon}</span>
-                <span className="flex-1 font-medium">{label}</span>
-                <span className="font-tabular text-xs text-text-muted">{meta}</span>
-              </li>
+
+          <div className="parcel" aria-hidden="true">
+            <img src="/parcel.webp" alt="Wholesale parcel ready for dispatch" />
+
+            <svg className="flight" viewBox="0 0 500 470" fill="none">
+              <path
+                d="M48 395C118 446 392 438 438 118"
+                stroke="currentColor"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeDasharray="9 11"
+              />
+              <path
+                d="M417 132L439 111L452 138"
+                stroke="currentColor"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+
+            <div className="sparkPair">
+              <FlareStar />
+              <FlareStar />
+            </div>
+
+            <div className="pop request row">
+              <span className="avatar">BN</span>
+              <div>
+                <b>12 × Ankara Two-Piece</b>
+                <small>Blessing N. · WhatsApp</small>
+              </div>
+            </div>
+
+            <div className="pop confirmed row">
+              <span>
+                <Check strokeWidth={2.8} />
+              </span>
+              <div>
+                <b>ORD-1004 confirmed</b>
+                <small>₦222,000 · Receipt verified</small>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Dark Ticker Belt */}
+        <div className="belt">
+          <div className="bound row">
+            {BELT_ITEMS.map((item, i) => (
+              <div key={item} className="row" style={{ gap: 18 }}>
+                {i > 0 ? <FlareStar /> : null}
+                <span>{item}</span>
+              </div>
             ))}
-          </ul>
-        </Step>
-      </ol>
-    </section>
-  );
-}
-
-function Step({ n, title, body, children }: { n: number; title: string; body: string; children: ReactNode }) {
-  return (
-    <li className="flex flex-col rounded-3xl border border-line bg-surface p-4 shadow-card sm:p-6">
-      <div className="mb-6 hidden min-h-[168px] rounded-2xl bg-paper/70 p-4 md:block">
-        <div className="rounded-xl bg-surface p-3.5 shadow-card">{children}</div>
-      </div>
-      <div className="flex items-center gap-4 md:items-start">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink font-display text-lg font-bold text-gold">
-          {n}
-        </span>
-        <div>
-          <h3 className="font-display text-lg font-bold tracking-tight md:text-xl">{title}</h3>
-          <p className="mt-0.5 text-[15px] leading-snug text-text-muted">{body}</p>
+          </div>
         </div>
-      </div>
-    </li>
-  );
-}
 
-function SectionHeading({ title }: { title: string }) {
-  return <h2 className="max-w-3xl font-display text-3xl font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-5xl">{title}</h2>;
-}
+        {/* Interactive Walkthrough */}
+        <LandingWalkthrough />
 
-/* ── Features (bento) ────────────────────────────────────────────────────── */
+        {/* Capabilities */}
+        <section id="features" className="capabilities">
+          <div className="bound">
+            <span className="eyeline">What&apos;s inside</span>
+            <h2>Everything between &ldquo;How much?&rdquo; and &ldquo;Delivered.&rdquo;</h2>
 
-function Features() {
-  return (
-    <section id="features" className="scroll-mt-20 border-y border-line bg-surface">
-      <div className="mx-auto w-full max-w-6xl px-5 py-14 md:py-24">
-        <SectionHeading title="Everything an order touches, in one place" />
+            <div className="featureShelf">
+              {FEATURES.map((f) => {
+                const Icon = f.icon;
+                return (
+                  <Link key={f.title} href={f.href}>
+                    <Icon />
+                    <h3>{f.title}</h3>
+                    <p>{f.desc}</p>
+                    <b>
+                      {f.cta}
+                      <ArrowRight className="h-4 w-4" />
+                    </b>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
 
-        <div className="mt-8 grid gap-3 md:mt-12 md:grid-cols-6 md:gap-4">
-          {/* Inbox — wide */}
-          <Tile className="md:col-span-4" icon={<MessageCircle size={18} />} title="A shared inbox" body="Every chat has a status and an owner.">
-            <div className="grid gap-2 sm:grid-cols-2">
-              {[
-                ["Funmilayo Adebayo", "Ok let me know, I'll take the 4 for now", "Awaiting staff", "attention"],
-                ["Chioma Okonkwo", "Do you sell the tote bags wholesale?", "New", "neutral"],
-                ["Blessing Nwachukwu", "Yes please, confirm.", "AI handling", "progress"],
-                ["Ngozi Eze", "Received, thank you!", "Resolved", "success"],
-              ].map(([name, msg, status, tone]) => (
-                <div key={name} className="flex items-start gap-3 rounded-xl border border-line bg-surface p-3">
-                  <Avatar name={name} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{name}</p>
-                    <p className="truncate text-xs text-text-muted">{msg}</p>
-                    <span className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONE[tone]}`}>
-                      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                      {status}
+        {/* Pricing */}
+        <section id="pricing">
+          <div className="bound">
+            <span className="eyeline">Pricing</span>
+            <h2>Simple plans that grow with your dispatch volume.</h2>
+
+            <div className="rates">
+              {PRICING.map((tier) => (
+                <div key={tier.name}>
+                  <h3>{tier.name}</h3>
+                  <b>
+                    {tier.price}{" "}
+                    <span style={{ fontSize: 15, fontWeight: 500, color: "#62687b" }}>
+                      {tier.period}
                     </span>
+                  </b>
+                  <p style={{ marginTop: 10 }}>{tier.desc}</p>
+
+                  <div>
+                    {tier.bullets.map((b) => (
+                      <p key={b}>
+                        <Check className="h-4 w-4 shrink-0 text-[#304fff]" />
+                        <span>{b}</span>
+                      </p>
+                    ))}
                   </div>
+
+                  <Link href={tier.href} className="pill">
+                    {tier.cta}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
                 </div>
               ))}
             </div>
-          </Tile>
+          </div>
+        </section>
 
-          {/* Stock — ink tile */}
-          <Tile className="md:col-span-2" tone="ink" icon={<Package size={18} />} title="Stock you can promise" body="Available means on the shelf, not reserved, not damaged.">
-            <div className="rounded-xl bg-white/[0.07] p-4">
-              <div className="flex items-end justify-between">
-                <div>
-                  <p className="text-xs text-white/55">Available</p>
-                  <p className="font-display text-4xl font-bold text-gold">14</p>
-                </div>
-                <p className="text-xs text-white/55">of 30 on the shelf</p>
-              </div>
-              <div className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full">
-                <span className="bg-gold" style={{ flexGrow: 14 }} />
-                <span className="bg-[#7c8cf8]" style={{ flexGrow: 12 }} />
-                <span className="bg-[#f2766b]" style={{ flexGrow: 4 }} />
-              </div>
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/70">
-                <Legend color="bg-gold" label="Available 14" />
-                <Legend color="bg-[#7c8cf8]" label="Reserved 12" />
-                <Legend color="bg-[#f2766b]" label="Damaged 4" />
-              </div>
+        {/* FAQ */}
+        <section id="faq">
+          <div className="bound questions">
+            <div>
+              <span className="eyeline">FAQ</span>
+              <h2>Questions wholesale teams ask first.</h2>
             </div>
-          </Tile>
 
-          {/* Orders */}
-          <Tile className="md:col-span-2" icon={<ReceiptText size={18} />} title="Orders with a status" body="Draft, confirmed, paid, shipped. Ship in parts if you need to.">
-            <div className="flex flex-col gap-2">
-              {[
-                ["ORD-1002", `${S}170,000`, "Draft", "neutral"],
-                ["ORD-1003", `${S}159,000`, "Confirmed", "progress"],
-                ["ORD-1001", `${S}277,500`, "Fulfilled", "success"],
-              ].map(([ref, total, status, tone]) => (
-                <div key={ref} className="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2.5 text-sm">
-                  <span className="font-mono text-xs">{ref}</span>
-                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONE[tone]}`}>
-                    <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                    {status}
-                  </span>
-                  <span className="font-tabular font-semibold">{total}</span>
-                </div>
+            <div>
+              {FAQS.map((item) => (
+                <details key={item.q}>
+                  <summary>
+                    <span>{item.q}</span>
+                    <Plus />
+                  </summary>
+                  <p>{item.a}</p>
+                </details>
               ))}
             </div>
-          </Tile>
+          </div>
+        </section>
 
-          {/* Payments — citron tile */}
-          <Tile className="md:col-span-2" tone="gold" icon={<BadgeCheck size={18} />} title="Payments with proof" body="Paid means verified, never a customer saying so.">
-            <div className="rounded-xl bg-ink p-4 text-white">
-              <p className="text-xs text-white/55">Paid so far</p>
-              <p className="mt-0.5 font-display text-3xl font-bold">
-                {S}100,000 <span className="text-base font-medium text-white/50">of {S}159,000</span>
-              </p>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/15">
-                <div className="h-full w-[63%] rounded-full bg-gold" />
-              </div>
-              <p className="mt-2 text-xs text-white/60">{S}59,000 still to come.</p>
-            </div>
-          </Tile>
-
-          {/* Customers */}
-          <Tile className="md:col-span-2" icon={<Users size={18} />} title="Customers remembered" body="Agreed prices, and who owes what.">
-            <div className="rounded-xl border border-line bg-surface p-3.5">
-              <div className="flex items-center gap-3">
-                <Avatar name="Ngozi Eze" />
-                <div>
-                  <p className="text-sm font-semibold">Ngozi Eze</p>
-                  <p className="text-xs text-text-muted">7 orders · agreed prices on 3 products</p>
-                </div>
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-lg bg-paper px-3 py-2">
-                  <p className="text-text-muted">Owes you</p>
-                  <p className="font-tabular text-base font-semibold">{S}159,000</p>
-                </div>
-                <div className="rounded-lg bg-paper px-3 py-2">
-                  <p className="text-text-muted">You owe</p>
-                  <p className="font-tabular text-base font-semibold text-status-attention-fg">{S}37,000</p>
-                </div>
-              </div>
-            </div>
-          </Tile>
-
-          {/* Reports — wide */}
-          <Tile className="md:col-span-4" icon={<CheckCheck size={18} />} title="Reports that don't flatter" body="Revenue, cash and what's owed, kept separate.">
-            <div className="flex items-end gap-2 rounded-xl border border-line bg-surface p-4 sm:gap-3">
-              {[38, 52, 44, 67, 58, 80, 72, 91, 64, 86, 100, 78].map((h, i) => (
-                <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
-                  <div className="flex h-28 w-full items-end">
-                    <div className={`w-full rounded-t-md ${i === 10 ? "bg-accent" : "bg-accent/20"}`} style={{ height: `${h}%` }} />
-                  </div>
-                  <span className="text-[10px] text-text-muted">{"JFMAMJJASOND"[i]}</span>
-                </div>
-              ))}
-            </div>
-          </Tile>
-
-          {/* Returns */}
-          <Tile className="md:col-span-2" icon={<Undo2 size={18} />} title="Returns handled" body="Refunds need an owner. Returned goods go back into stock.">
-            <ul className="flex flex-col gap-2 text-sm">
-              {["Requested by customer", "Approved by owner", "Goods received", "Refund paid"].map((s, i) => (
-                <li key={s} className="flex items-center gap-2.5">
-                  <span className={`flex h-5 w-5 items-center justify-center rounded-full ${i < 3 ? "bg-status-success-fg text-white" : "border border-line-strong text-transparent"}`}>
-                    <Check size={12} strokeWidth={3} />
-                  </span>
-                  <span className={i < 3 ? "font-medium" : "text-text-muted"}>{s}</span>
-                </li>
-              ))}
-            </ul>
-          </Tile>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const TONE: Record<string, string> = {
-  neutral: "bg-status-neutral-bg text-status-neutral-fg",
-  progress: "bg-status-progress-bg text-status-progress-fg",
-  success: "bg-status-success-bg text-status-success-fg",
-  attention: "bg-status-attention-bg text-status-attention-fg",
-};
-
-function Legend({ color, label }: { color: string; label: string }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      <span className={`h-2 w-2 rounded-full ${color}`} />
-      {label}
-    </span>
-  );
-}
-
-function Tile({
-  className = "",
-  tone = "light",
-  icon,
-  title,
-  body,
-  children,
-}: {
-  className?: string;
-  tone?: "light" | "ink" | "gold";
-  icon: ReactNode;
-  title: string;
-  body: string;
-  children: ReactNode;
-}) {
-  const surface =
-    tone === "ink" ? "bg-ink text-white" : tone === "gold" ? "bg-gold text-gold-ink" : "bg-paper text-ink";
-  const bodyColor = tone === "ink" ? "text-white/70" : tone === "gold" ? "text-gold-ink/80" : "text-text-muted";
-  const iconColor = tone === "ink" ? "bg-white/10 text-gold" : tone === "gold" ? "bg-ink text-gold" : "bg-ink text-white";
-  // On a phone a tile is icon + title + one line. The mini visuals show only on the two colour
-  // tiles there (they are short); every tile gets its visual from sm up.
-  return (
-    <article className={`flex flex-col gap-4 rounded-3xl p-4 sm:gap-5 sm:p-6 ${surface} ${className}`}>
-      <div className="flex items-center gap-3.5 sm:block">
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconColor}`}>{icon}</span>
-        <div>
-          <h3 className="font-display text-lg font-bold tracking-tight sm:mt-4 sm:text-2xl">{title}</h3>
-          <p className={`text-[15px] leading-snug sm:mt-1.5 ${bodyColor}`}>{body}</p>
-        </div>
-      </div>
-      <div className={`mt-auto ${tone === "light" ? "hidden sm:block" : ""}`}>{children}</div>
-    </article>
-  );
-}
-
-/* ── Principles ──────────────────────────────────────────────────────────── */
-
-function Principles() {
-  const items = [
-    ["Stock is a ledger", "Every unit in or out is a recorded movement."],
-    ["A payment needs evidence", "Nothing is marked paid on a promise."],
-    ["Agreed prices stay agreed", "An order's prices lock when it's made."],
-    ["Every change has a name", "Who did what, and when, is logged."],
-    ["Your data stays yours", "Each business's records are isolated in the database."],
-    ["People stay in charge", "AI drafts. Confirming and refunding stay human decisions."],
-  ];
-  return (
-    <section id="principles" className="scroll-mt-20 bg-ink text-white">
-      <div className="mx-auto w-full max-w-6xl px-5 py-14 md:py-24">
-        <SectionHeading title="Numbers you can believe" />
-        <dl className="mt-8 grid gap-x-10 sm:grid-cols-2 md:mt-12 lg:grid-cols-3">
-          {items.map(([title, body]) => (
-            <div key={title} className="border-t border-white/15 py-4 md:py-5">
-              <dt className="font-display text-lg font-bold tracking-tight">{title}</dt>
-              <dd className="mt-0.5 text-[15px] leading-snug text-white/70">{body}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
-  );
-}
-
-/* ── Final CTA + footer ──────────────────────────────────────────────────── */
-
-function FinalCta() {
-  return (
-    <section className="mx-auto w-full max-w-6xl px-5 py-10 md:py-24">
-      <div className="relative overflow-hidden rounded-[28px] bg-gold px-6 py-10 text-gold-ink sm:px-12 md:py-20">
-        <h2 className="max-w-3xl font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl">
-          Stop scrolling chats to find an order.
-        </h2>
-        <div className="mt-8">
-          <Link href="/login" className="btn btn-dark btn-lg">
-            Sign in
-            <ArrowRight size={17} />
+        {/* Outro */}
+        <div className="outro">
+          <FlareStar />
+          <h2>Stop losing orders inside chat threads.</h2>
+          <p style={{ maxWidth: "34ch", marginInline: "auto", marginTop: 16 }}>
+            Sign in to your Dispatch workspace or test the live storefront right now.
+          </p>
+          <Link href="/login" className="pill inkPill" style={{ width: "fit-content" }}>
+            Open Dispatch workspace
+            <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
-      </div>
-    </section>
-  );
-}
+      </main>
 
-function SiteFooter() {
-  return (
-    <footer className="border-t border-line">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-6 text-sm text-text-muted">
-        <Logo />
-        <Link href="/login" className="font-medium text-ink underline-offset-4 hover:underline">
-          Sign in
+      <footer className="bound row">
+        <DispatchWordmark />
+        <a href="#walkthrough">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <Link href="/chat/adaeze">Live storefront</Link>
+        <Link href="/login" className="footerAction" style={{ fontWeight: 600, color: "#141927" }}>
+          Sign in →
         </Link>
-      </div>
-    </footer>
+      </footer>
+    </div>
   );
 }

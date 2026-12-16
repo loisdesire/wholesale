@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Order bot demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 769px; overflow: hidden; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background: #0b1020; color: #fff; display: flex; }
+  .left { width: 560px; padding: 70px 40px 0 64px; position: relative; background:
+      radial-gradient(520px 380px at 20% 0%, rgba(35,71,245,.45), transparent 70%),
+      radial-gradient(420px 320px at 90% 100%, rgba(216,244,74,.18), transparent 70%), #0b1020; }
+  .tag { display: inline-block; font-size: 15px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #d8f44a; margin-bottom: 20px; }
+  h1 { font-size: 50px; line-height: 1.08; font-weight: 800; letter-spacing: -.02em; }
+  h1 span { color: #d8f44a; }
+  ul { list-style: none; margin-top: 36px; display: grid; gap: 16px; }
+  li { font-size: 21px; font-weight: 600; display: flex; align-items: center; gap: 14px; color: #e8ecff; }
+  li i { width: 28px; height: 28px; border-radius: 50%; background: #d8f44a; color: #0b1020; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 16px; flex: none; }
+  .chips { position: absolute; left: 64px; bottom: 56px; display: flex; gap: 12px; }
+  .chip { padding: 9px 16px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: 16px; font-weight: 600; border: 1px solid rgba(255,255,255,.18); }
+
+  .right { flex: 1; display: grid; place-items: center; background: #11182f; }
+  .chat { width: 600px; height: 715px; background: #e6ebee; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 30px 80px rgba(0,0,0,.55); color: #111; }
+  .bar { background: #2b5278; color: #fff; padding: 12px 18px; display: flex; align-items: center; gap: 12px; flex: none; }
+  .av { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg,#2347f5,#6c8bff); display: grid; place-items: center; font-weight: 800; font-size: 17px; }
+  .bar b { display: block; font-size: 16px; } .bar small { font-size: 12.5px; opacity: .8; }
+  .msgs { flex: 1; padding: 10px 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; overflow: hidden; }
+  .m { max-width: 82%; padding: 8px 12px; border-radius: 14px; font-size: 14px; line-height: 1.3; white-space: pre-line; box-shadow: 0 1px 1px rgba(0,0,0,.12); display: none; }
+  .m.show { display: block; animation: pop .35s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .c { align-self: flex-end; background: #eaffd0; border-bottom-right-radius: 4px; }
+  .b { align-self: flex-start; background: #fff; border-bottom-left-radius: 4px; }
+  .m small { display: block; text-align: right; font-size: 11px; color: #8a97a3; margin-top: 2px; }
+  .photos { display: flex; gap: 6px; margin-bottom: 7px; }
+  .ph { width: 108px; border-radius: 9px; overflow: hidden; border: 1px solid #dde3e8; }
+  .ph .img { height: 62px; position: relative; }
+  .ph .cap { font-size: 11px; padding: 4px 6px; background: #f6f8fa; line-height: 1.25; }
+  .red   { background: repeating-linear-gradient(45deg,#c1272d 0 10px,#f4b400 10px 14px,#8e1b20 14px 24px,#fff 24px 27px); }
+  .red2  { background: repeating-linear-gradient(-45deg,#b3202a 0 9px,#f6c343 9px 13px,#7a1519 13px 22px,#fff 22px 25px); }
+  .black { background: repeating-linear-gradient(45deg,#1b1b1f 0 10px,#e0a526 10px 14px,#34343a 14px 24px,#fff 24px 27px); }
+  .ph .img::after { content: ""; position: absolute; left: 50%; top: 52%; width: 30px; height: 42px; transform: translate(-50%,-50%); background: rgba(255,255,255,.28); clip-path: polygon(30% 0,70% 0,100% 28%,82% 40%,82% 100%,18% 100%,18% 40%,0 28%); }
+  .pay { background: #fffbe0; border: 1px dashed #d9b800; border-radius: 8px; padding: 6px 9px; margin-top: 6px; font-size: 13.5px; }
+  .pay em { display: block; font-size: 11px; color: #8a7400; font-style: normal; font-weight: 700; margin-bottom: 2px; letter-spacing: .04em; }
+  .typing { align-self: flex-start; background: #fff; border-radius: 14px; border-bottom-left-radius: 4px; padding: 11px 14px; display: none; gap: 4px; box-shadow: 0 1px 1px rgba(0,0,0,.12); }
+  .typing.on { display: flex; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: #9aa6b2; animation: bl 1s infinite; }
+  .typing span:nth-child(2){animation-delay:.15s} .typing span:nth-child(3){animation-delay:.3s}
+  @keyframes bl { 0%,60%,100%{opacity:.3;transform:none} 30%{opacity:1;transform:translateY(-3px)} }
+  .input { background: #fff; padding: 11px 16px; display: flex; align-items: center; gap: 10px; flex: none; border-top: 1px solid #d6dde2; }
+  .field { flex: 1; font-size: 14.5px; color: #8a97a3; min-height: 20px; }
+  .field.typed { color: #111; }
+  .send { width: 30px; height: 30px; border-radius: 50%; background: #2b8cd6; flex: none; }
+  .sample { position: absolute; right: 14px; bottom: 8px; font-size: 11px; color: rgba(255,255,255,.4); }
+  #catalogue { white-space: normal; } .t { white-space: pre-line; }
+</style>
+</head>
+<body>
+  <div class="left">
+    <span class="tag">AI order bot</span>
+    <h1>Takes orders in your chat, <span>day and night</span></h1>
+    <ul>
+      <li><i>✓</i>Shows your product photos</li>
+      <li><i>✓</i>Answers price &amp; stock questions</li>
+      <li><i>✓</i>Logs the order, sends payment details</li>
+      <li><i>✓</i>Works on Telegram &amp; WhatsApp</li>
+    </ul>
+    <div class="chips"><span class="chip">Telegram</span><span class="chip">WhatsApp</span></div>
+  </div>
+  <div class="right">
+    <div class="chat">
+      <div class="bar"><div class="av">S</div><div><b>Sample Fashion Wholesale</b><small>bot · online</small></div></div>
+      <div class="msgs" id="msgs">
+        <div class="m c" data-t="Hi, good morning">Hi, good morning<small>9:41</small></div>
+        <div class="m b">Good morning! What can I help you find today?<small>9:41</small></div>
+        <div class="m c" data-t="Do you have the ankara two piece?">Do you have the ankara two piece?<small>9:42</small></div>
+        <div class="m b" id="catalogue">
+          <div class="photos">
+            <div class="ph"><div class="img red"></div><div class="cap"><b>Ankara Two-Piece</b><br>Red · M · ₦18,500</div></div>
+            <div class="ph"><div class="img red2"></div><div class="cap"><b>Ankara Two-Piece</b><br>Red · L · ₦18,500</div></div>
+            <div class="ph"><div class="img black"></div><div class="cap"><b>Ankara Two-Piece</b><br>Black · M · ₦18,500</div></div>
+          </div><div class="t">Yes, we have the Ankara Two-Piece Set in these options:
+• M / Black: ₦18,500 each, 50 in stock
+• M / Red: ₦18,500 each, 50 in stock
+• L / Red: ₦18,500 each, 50 in stock
+
+Which size, colour and quantity would you like?</div><small>9:42</small>
+        </div>
+        <div class="m c" data-t="Red, medium. I need 3 please">Red, medium. I need 3 please<small>9:43</small></div>
+        <div class="m b">Your 3 red medium Ankara Two-Piece Sets are logged at ₦55,500.
+
+Reference: ORD-1001
+
+Next up is payment — we'll share the details.<small>9:43</small></div>
+        <div class="m b">Hi Sample, your order ORD-1001 is confirmed. Total: ₦55,500.
+<div class="pay"><em>SAMPLE DETAILS</em>Sample Bank · 0000000000
+Sample Wholesale Ltd</div><small>9:44</small></div>
+        <div class="typing" id="typing"><span></span><span></span><span></span></div>
+      </div>
+      <div class="input"><div class="field" id="field">Message</div><div class="send"></div></div>
+    </div>
+  </div>
+<script>
+  const msgs = [...document.querySelectorAll('.m')];
+  const typing = document.getElementById('typing');
+  const field = document.getElementById('field');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const params = new URLSearchParams(location.search);
+  async function typeInto(text) {
+    field.classList.add('typed');
+    for (let i = 1; i <= text.length; i++) { field.textContent = text.slice(0, i); await sleep(55); }
+    await sleep(500);
+    field.textContent = 'Message'; field.classList.remove('typed');
+  }
+  async function play() {
+    await sleep(1200);
+    for (const m of msgs) {
+      if (m.classList.contains('c')) { await typeInto(m.dataset.t); }
+      else { typing.classList.add('on'); document.getElementById('msgs').appendChild(typing); await sleep(m.id === 'catalogue' ? 2200 : 1700); typing.classList.remove('on'); }
+      m.classList.add('show');
+      await sleep(m.classList.contains('c') ? 1100 : 2000);
+    }
+    window.__done = true;
+  }
+  if (params.get('still')) { msgs.slice(3).forEach((m) => m.classList.add('show')); window.__done = true; } else play();
+</script>
+</body>
+</html>

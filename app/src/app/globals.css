@@ -7,42 +7,40 @@
  * separate family on purpose, so "needs attention" never looks like "the primary action".
  */
 :root {
-  /* Near-black with a blue cast — the text colour and the dark-surface colour. */
-  --ink: #0b1020;
+  --ink: #141927;
   --ink-2: #1b2238;
-  /* Cool canvas (not cream): the page. White cards read as objects on top of it. */
-  --paper: #f3f4f7;
+  --paper: #f7f8fa;
   --surface: #ffffff;
-  --line: #e3e6ec;
+  --line: #e5e7ee;
   --line-strong: #cdd2dc;
   --line-subtle: #eef0f4;
 
-  /* Cobalt: the one brand colour. Primary actions, links-as-actions and selected state. */
-  --accent: #2347f5;
-  --accent-2: #1a35c4;
+  --accent: #304fff;
+  --accent-2: #1633de;
   --accent-ink: #ffffff;
-  --accent-soft: #ecefff;
-  /* Citron: the highlighter. Only on dark (ink) surfaces and in marketing visuals. */
-  --gold: #d8f44a;
-  --gold-ink: #1d2400;
-  /* WhatsApp's own green — used only where the WhatsApp channel itself is depicted. */
+  --accent-soft: #edf0ff;
+  --gold: #daff45;
+  --gold-ink: #0b1021;
   --wa: #1faa59;
   --wa-soft: #e3f8ea;
 
-  --text: #0b1020;
-  --text-muted: #5b6275;
+  --text: #141927;
+  --text-muted: #697184;
 
   --status-neutral-fg: #485064;
   --status-neutral-bg: #eaecf1;
-  --status-progress-fg: #8f5200;
-  --status-progress-bg: #fff0d1;
-  --status-success-fg: #08774a;
-  --status-success-bg: #dcf6e7;
-  --status-attention-fg: #c2261d;
-  --status-attention-bg: #fde7e4;
+  --status-progress-fg: #3656d9;
+  --status-progress-bg: #eef1ff;
+  --status-success-fg: #068151;
+  --status-success-bg: #e3f7ed;
+  --status-attention-fg: #ab6206;
+  --status-attention-bg: #fff3df;
+  --status-return-fg: #9445bb;
+  --status-return-bg: #faedff;
+  --status-destructive: #b43442;
 
-  --shadow-card: 0 1px 2px rgb(11 16 32 / 0.04), 0 1px 1px rgb(11 16 32 / 0.02);
-  --shadow-pop: 0 12px 32px -8px rgb(11 16 32 / 0.18), 0 2px 6px rgb(11 16 32 / 0.06);
+  --shadow-card: 0 2px 4px rgb(20 34 70 / 0.02);
+  --shadow-pop: 0 12px 32px -8px rgb(20 25 39 / 0.16), 0 2px 6px rgb(20 25 39 / 0.06);
 }
 
 @theme inline {
@@ -167,9 +165,15 @@ input[type="radio"] {
 @layer components {
   /* Older components still say card-base / card-hover; same surfaces as .card. */
   .card-base {
-    border-radius: 1rem;
+    border-radius: 17px;
     border: 1px solid var(--line);
     background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+  .dispatch-brief {
+    border-radius: 17px;
+    border: 1px solid #dfe5ff;
+    background: linear-gradient(130deg, #f1f4ff, #ecebff 55%, #f2f2ff);
     box-shadow: var(--shadow-card);
   }
   .card-hover {
@@ -185,13 +189,14 @@ input[type="radio"] {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 0.625rem;
-    padding: 0.5rem 0.875rem;
-    font-size: 0.875rem;
+    min-height: 40px;
+    border-radius: 9px;
+    padding: 0 15px;
+    font-size: 13px;
     line-height: 1.25rem;
     font-weight: 550;
     white-space: nowrap;
-    transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.05s;
+    transition: background-color 0.16s, border-color 0.16s, color 0.16s, box-shadow 0.16s, transform 0.05s;
     cursor: pointer;
   }
   .btn:active {
@@ -566,5 +571,27 @@ input[type="radio"] {
   .anim-pop,
   .anim-marquee {
     animation: none;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #141927 !important;
+  }
+  aside,
+  nav,
+  .no-print,
+  .back-link,
+  .skip-link {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  .card,
+  .card-base {
+    box-shadow: none !important;
+    break-inside: avoid;
   }
 }

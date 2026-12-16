@@ -24,5 +24,5 @@ export const config = {
   // api/webhooks/* receives unauthenticated calls from third parties (Meta's
   // WhatsApp webhook) verified by its own signature check, not a session —
   // it must never go through session-based auth.
-  matcher: ["/((?!api/auth|api/webhooks|api/chat|api/mcp|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!api/auth|api/webhooks|api/chat|api/mcp|_next/static|_next/image|favicon.ico|.*\\.(?:webp|png|jpg|jpeg|svg|ico)$).*)"],
 };

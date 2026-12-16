@@ -12,6 +12,7 @@ import { getReturnableQuantities } from "@/lib/returns";
 import { findDuplicateOrders } from "@/lib/orders";
 import { listOrganizationMembers } from "@/lib/membership";
 import { AssigneeControl } from "@/components/assignee-control";
+import { PrintButton } from "@/components/print-button";
 import { removeOrderItemAction } from "../actions";
 import { OrderActions } from "./order-actions";
 import { OrderDetailsForm, QuantityForm } from "./order-edit-forms";
@@ -145,9 +146,12 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     <div className="flex flex-col gap-6">
       {/* Who, how much, where it is in its journey, and the next step — in that order. */}
       <header className="flex flex-col gap-4">
-        <Link href="/orders" className="back-link self-start">
-          ← Orders
-        </Link>
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/orders" className="back-link self-start">
+            ← Orders
+          </Link>
+          <PrintButton label="Print invoice" />
+        </div>
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h1 className="page-title truncate">

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ImagePlus, Mic, Sparkles } from "lucide-react";
+import { ArrowRight, ImagePlus, Mic, Sparkles } from "lucide-react";
 
 export function CatalogueMediaAgent() {
   const router = useRouter();
@@ -42,26 +42,33 @@ export function CatalogueMediaAgent() {
   };
 
   return (
-    <div className="card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="grid h-8 w-8 place-items-center rounded-xl bg-accent-soft text-accent">
-            <Sparkles size={16} />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-ink">AI Photo &amp; Voice Catalogue Agent</p>
-            <p className="text-xs text-text-muted">
-              Drop up to 15 product photos + a voice or text note to batch-create SKUs, prices, and embeddings.
-            </p>
-          </div>
+    <section className="agentBanner" aria-label="Photo and voice agent">
+      <div className="agentBannerTop">
+        <div>
+          <h2>
+            <Sparkles size={20} fill="currentColor" />
+            Photo &amp; voice agent
+          </h2>
+          <p className="agentSub">
+            Turn product photos and a voice note into a batch of editable listings.
+          </p>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            className="btn btn-primary agentStartBtn"
+          >
+            {open ? "Close batch" : "Start a batch"}
+            <ArrowRight size={15} />
+          </button>
         </div>
-        <button type="button" onClick={() => setOpen((v) => !v)} className="btn btn-secondary btn-sm">
-          {open ? "Close" : "Batch upload with AI"}
-        </button>
+        <img src="/camera.webp" alt="" className="cameraArt" />
       </div>
 
       {open && (
-        <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
+        <form
+          onSubmit={onSubmit}
+          className="mt-5 flex flex-col gap-3 rounded-[14px] border border-[#dfe3ff] bg-surface/95 p-4 backdrop-blur-xs"
+        >
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5 text-xs font-medium text-ink">
               <span className="inline-flex items-center gap-1.5">
@@ -113,6 +120,6 @@ export function CatalogueMediaAgent() {
           </div>
         </form>
       )}
-    </div>
+    </section>
   );
 }

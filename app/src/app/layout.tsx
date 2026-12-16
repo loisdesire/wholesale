@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Figtree, Geist_Mono } from "next/font/google";
+import { Inter, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { BRAND_DESCRIPTION, BRAND_NAME } from "@/lib/brand";
 
-// UI/body face. Tabular figures (see .font-tabular) keep money columns aligned.
-const sans = Figtree({ variable: "--font-sans", subsets: ["latin"] });
+// UI/body face. Inter Variable with tabular figures (.font-tabular) for money alignment.
+const sans = Inter({ variable: "--font-sans", subsets: ["latin"] });
 
 // SKUs and order references only — where telling 0 from O matters.
 const mono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"] });
