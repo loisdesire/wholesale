@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import type { Plan } from "@prisma/client";
 import { getSubscriptionPaymentLinkAction, type SubscriptionLinkState } from "./actions";
-import { PLAN_LIMITS } from "@/lib/billing";
+import { PLAN_LIMITS } from "@/lib/plans";
 import { formatMoney } from "@/lib/format";
 
 /** Starts a Paystack payment for one period of the selected plan and shows the hosted page link. */
