@@ -15,6 +15,7 @@ import { isSessionRevoked } from "@/lib/session-revocation";
 export const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
+  trustHost: true,
   // A week, renewed daily while in use: a lost or copied login stops working on its own sooner than the
   // library default of 30 days. Signing out ends it immediately (see RevokedSession).
   session: { strategy: "jwt", maxAge: SESSION_MAX_AGE_SECONDS, updateAge: 24 * 60 * 60 },
