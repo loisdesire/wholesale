@@ -5,9 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowUpRight,
-  Check,
   CheckCheck,
-  PanelRight,
   ShoppingBag,
   ReceiptText,
   X,
@@ -132,19 +130,25 @@ export function InboxThreadClient({
             <ArrowLeft />
           </Link>
 
-          <Link href={`/customers/${customer.id}`} className="buyer">
+          {/* Tapping the customer opens their details; the profile link lives in there. */}
+          <button
+            type="button"
+            className="buyer buyerToggle"
+            aria-label={`${customer.name}, show customer details`}
+            aria-expanded={info}
+            onClick={() => setInfo((v) => !v)}
+          >
             <Avatar name={customer.name} />
             <span>
               <b>{customer.name}</b>
               <small>{channelName}</small>
             </span>
-          </Link>
+          </button>
 
           <div className="tools">
             {status !== "RESOLVED" ? (
               <form action={markResolvedAction.bind(null, conversationId)}>
                 <button type="submit" className="action">
-                  <Check />
                   Resolve
                 </button>
               </form>
@@ -153,13 +157,6 @@ export function InboxThreadClient({
                 Resolved
               </span>
             )}
-            <button
-              type="button"
-              aria-label="Customer details"
-              onClick={() => setInfo((v) => !v)}
-            >
-              <PanelRight />
-            </button>
           </div>
         </div>
 

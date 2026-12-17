@@ -915,20 +915,20 @@
   .dx.dx .mail.reading .chatMeta {
     padding: 8px 14px;
   }
-  /* Phone: the pause button is just its icon. */
-  .dx .chatMeta .aiToggleLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .dx .chatMeta .aiToggle {
-    width: 32px;
+  /* Phone: the pause button says what it does, no icon. */
+  .dx.dx.dx .chatMeta .aiToggle {
+    width: auto;
+    height: 32px;
+    min-height: 32px;
+    padding: 0 10px;
     justify-content: center;
     border: 1px solid var(--line);
     border-radius: 8px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .dx.dx.dx .chatMeta .aiToggle svg {
+    display: none;
   }
   .dx .chatMeta select {
     max-width: 110px;
@@ -1069,4 +1069,70 @@
 }
 .dx.dx.dx .mail .draft > form > p {
   margin-top: 8px !important;
+}
+
+/* Chat head: the customer name is the button that opens their details. */
+.dx.dx .chatHead .buyerToggle {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+/* Chat head: channel badge sits beside the name, not under it. */
+.dx.dx.dx .chatHead .buyer > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dx.dx.dx .chatHead .buyer > span b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dx.dx.dx .chatHead .buyer > span small {
+  flex: none;
+}
+
+/* Order chip in the meta row never runs into its neighbours. */
+.dx.dx .chatMeta .chatMetaOrder {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.dx.dx .chatMeta .chatMetaOrder .orderStripLink {
+  overflow: hidden;
+}
+@media (max-width: 760px) {
+  /* Phone: reference and status are enough; the total is one tap away. */
+  .dx.dx .chatMeta .orderStripLink > span:last-child {
+    display: none;
+  }
+}
+.dx.dx.dx .chatHead .buyerToggle .avatar {
+  flex: none;
+  text-align: center;
+  display: inline-grid;
+  place-items: center;
+}
+
+/* Assignee picker hugs its text, so the arrow sits right after the name. */
+.dx.dx.dx .chatMeta select {
+  width: auto;
+  min-width: 0;
+  field-sizing: content;
+  padding: 2px 22px 2px 4px;
+  background-position: right 4px center;
+}
+@media (max-width: 760px) {
+  /* Phones draw their own arrow inside the box, so no extra right padding. */
+  .dx.dx.dx .chatMeta select {
+    padding-right: 2px;
+  }
 }

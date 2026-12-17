@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, Lock, Package, Paperclip, Send, ShoppingBag, X, PenLine, Zap } from "lucide-react";
+import { ArrowRight, Lock, Package, Paperclip, Send, X, PenLine, Zap } from "lucide-react";
 import { formatMoney } from "@/lib/format";
 import {
   discardDraftAction,
@@ -353,13 +353,6 @@ export function InboxComposer({
                 {isDrafting ? "Drafting..." : "Ask AI to draft"}
               </button>
             )}
-            <Link
-              href={`/orders/new?customerId=${customerId}&conversationId=${conversationId}`}
-              className="link"
-            >
-              <ShoppingBag size={13} />
-              Create order
-            </Link>
           </div>
         </form>
       )}
