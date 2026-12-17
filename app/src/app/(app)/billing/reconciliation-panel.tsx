@@ -35,7 +35,7 @@ export function ReconciliationPanel() {
           </p>
           {state.result.discrepancies.length === 0 ? (
             <p className="empty">
-              No discrepancies. Everything Paystack says it charged matches what is recorded here.
+              Everything matches Paystack.
             </p>
           ) : (
             <div>

@@ -22,7 +22,7 @@ export function PaymentLinkButton({ orderId }: { orderId: string }) {
       {state.error && <p className="text-sm text-status-attention-fg">{state.error}</p>}
       {state.authorizationUrl && (
         <div className="flex flex-col gap-1 card p-3">
-          <p className="text-xs text-text-muted">Send this link to the customer — it covers the outstanding balance:</p>
+          <p className="text-xs text-text-muted">Send this link to the customer. It covers the balance due.</p>
           <a
             href={state.authorizationUrl}
             target="_blank"

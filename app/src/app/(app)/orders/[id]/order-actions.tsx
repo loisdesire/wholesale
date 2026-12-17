@@ -121,10 +121,10 @@ export function OrderActions({
             label="Cancel order and refund"
             pendingLabel="Cancelling…"
             variant="danger"
-            confirmMessage="Cancel this paid order? Its stock is released and the full amount becomes a refund you owe the customer."
+            confirmMessage="Cancel this paid order? The full amount becomes a refund."
           />
         ) : (
-          <p className="self-center text-sm text-text-muted">Cancelling a paid order means a refund · only an owner can do it.</p>
+          <p className="self-center text-sm text-text-muted">Only an owner can cancel a paid order.</p>
         )}
       </div>
     );

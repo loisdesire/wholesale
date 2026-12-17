@@ -480,8 +480,15 @@
   min-width: 0;
 }
 
+/* Full width by default, but layered so Tailwind width utilities (w-1/3, flex-1, w-28…) win.
+   Unlayered, this beat every utility and crushed flex-1 inputs to ~26px on phones. */
+@layer components {
+  .dx .input {
+    width: 100%;
+  }
+}
+
 .dx .input {
-  width: 100%;
   min-width: 0;
   max-width: 100%;
   background: white;
@@ -853,12 +860,6 @@
   padding: 5px 9px;
 }
 
-.dx .status i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
 
 .dx .Waiting {
   background: #eef1ff;

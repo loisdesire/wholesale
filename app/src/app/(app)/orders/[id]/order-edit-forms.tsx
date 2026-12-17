@@ -23,8 +23,9 @@ export function QuantityForm({
     updateItemQuantityAction.bind(null, orderId, orderItemId),
     { error: null } as FormState
   );
+  // Inline display: .orderUI forms are one-column grids, which stacked Update under the input.
   return (
-    <form {...formProps} className="flex items-center justify-end gap-2">
+    <form {...formProps} className="flex items-center justify-end gap-2" style={{ display: "flex" }}>
       <input
         name="quantity"
         type="number"
@@ -33,9 +34,10 @@ export function QuantityForm({
         defaultValue={quantity}
         key={quantity}
         aria-label="Quantity"
-        className={`${inputClass} w-20 px-2 py-1 text-right font-tabular`}
+        className={`${inputClass} min-h-11 w-20 md:min-h-9 px-2 py-1 text-right font-tabular`}
+        style={{ width: "5.5rem" }} // .orderUI sets every input to 100% width
       />
-      <button type="submit" disabled={pending} className="text-xs text-ink underline-offset-2 hover:underline disabled:opacity-60">
+      <button type="submit" disabled={pending} className="btn btn-secondary btn-sm min-h-11 md:min-h-9">
         {pending ? "Saving…" : "Update"}
       </button>
       {state.error && (
@@ -72,15 +74,15 @@ export function OrderDetailsForm({
       <dl className="grid gap-4 text-sm">
         <div>
           <dt className="text-xs text-text-muted">Delivery address</dt>
-          <dd className="mt-1 whitespace-pre-wrap text-ink">{deliveryAddress ?? "—"}</dd>
+          <dd className="mt-1 whitespace-pre-wrap text-ink">{deliveryAddress ?? "Not set"}</dd>
         </div>
         <div>
           <dt className="text-xs text-text-muted">Notes</dt>
-          <dd className="mt-1 whitespace-pre-wrap text-ink">{notes ?? "—"}</dd>
+          <dd className="mt-1 whitespace-pre-wrap text-ink">{notes ?? "None"}</dd>
         </div>
         <div>
           <dt className="text-xs text-text-muted">Due</dt>
-          <dd className="mt-1 text-ink">{dueAt ? dueAt.toLocaleDateString("en", { dateStyle: "medium" }) : "—"}</dd>
+          <dd className="mt-1 text-ink">{dueAt ? dueAt.toLocaleDateString("en", { dateStyle: "medium" }) : "Not set"}</dd>
         </div>
       </dl>
     );

@@ -278,7 +278,7 @@ export default async function OrderDetailPage({
                     )}
                   </b>
                   {order.status === "DRAFT" && (
-                    <div className="flex w-full items-center justify-end gap-3 pt-1">
+                    <div className="flex w-full items-center justify-end gap-2 pt-1">
                       <QuantityForm
                         orderId={order.id}
                         orderItemId={item.id}
@@ -294,7 +294,7 @@ export default async function OrderDetailPage({
                       >
                         <button
                           type="submit"
-                          className="text-xs text-[#b43442] hover:underline"
+                          className="btn btn-danger btn-sm min-h-11 md:min-h-9"
                         >
                           Remove
                         </button>
@@ -412,8 +412,7 @@ export default async function OrderDetailPage({
                   />
                 ) : (
                   <small>
-                    Closing the rest of the order short means a refund · only an
-                    owner can do it.
+                    Only an owner can close an order short.
                   </small>
                 ))}
               {shipments.map((sh) => (

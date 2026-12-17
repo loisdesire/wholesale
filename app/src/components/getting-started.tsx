@@ -28,7 +28,7 @@ export function GettingStarted({
       body: channelConnected
         ? "Connected. New messages land in your inbox."
         : isOwner
-          ? "Add your channel details to the server settings, then message your number to test."
+          ? "Add your channel details, then message your number to test."
           : "Ask the owner to connect a channel.",
       href: "/inbox",
       cta: "Open inbox",

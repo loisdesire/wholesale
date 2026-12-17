@@ -148,7 +148,7 @@ function ReceiveGoodsButton({ returnId }: { returnId: string }) {
   return (
     <form {...formProps} className="flex items-center gap-3">
       <button type="submit" disabled={pending} className={secondaryButton}>
-        {pending ? "Recording…" : "Goods received — update stock"}
+        {pending ? "Recording…" : "Goods received"}
       </button>
       <ErrorLine error={state.error} />
     </form>
@@ -167,13 +167,12 @@ function RequestProviderRefundButton({ returnId }: { returnId: string }) {
           {pending ? "Requesting…" : "Request Paystack refund"}
         </button>
         {state.paystackStatus && !state.error && (
-          <span className="text-sm text-status-success-fg">Requested — Paystack says “{state.paystackStatus}.”</span>
+          <span className="text-sm text-status-success-fg">Requested. Paystack status: {state.paystackStatus}.</span>
         )}
         <ErrorLine error={state.error} />
       </div>
       <p className="text-xs text-text-muted">
-        Only works if this order was paid through Paystack. Paystack accepting the request isn’t
-        the same as the money landing — once it has, confirm with “Mark refund as paid” below.
+        Paystack orders only. Once the money lands, use “Mark refund as paid” below.
       </p>
     </form>
   );
@@ -187,7 +186,7 @@ function ApproveReturnForm({ returnId, valueNaira }: { returnId: string; valueNa
   return (
     <form {...formProps} className="flex flex-wrap items-end gap-2">
       <label className="flex flex-col gap-1 text-xs text-text-muted">
-        Refund ({currencySymbol()}) — leave blank for the full {valueNaira.toLocaleString("en")}
+        Refund ({currencySymbol()}), blank for the full {valueNaira.toLocaleString("en")}
         <input
           name="refundNaira"
           type="number"
@@ -221,7 +220,7 @@ export function ReturnActions({
   valueNaira: number;
 }) {
   const nothingForStaff = (what: string) => (
-    <p className="text-sm text-text-muted">{what} — only an owner can do this.</p>
+    <p className="text-sm text-text-muted">{what}: owner only.</p>
   );
 
   return (

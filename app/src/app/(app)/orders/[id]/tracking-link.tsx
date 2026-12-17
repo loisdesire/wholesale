@@ -20,7 +20,7 @@ export function TrackingLink({ path }: { path: string }) {
   return (
     <div className="card flex flex-col gap-2 p-4 text-sm">
       <p className="font-semibold">Customer status link</p>
-      <p className="text-text-muted">Anyone with this link can see this order’s progress. It shows no phone number, address or prices.</p>
+      <p className="text-text-muted">Shows progress only. No phone, address or prices.</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={copy} className="btn btn-secondary btn-sm">
           {copied ? "Copied" : "Copy link"}

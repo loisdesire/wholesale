@@ -37,8 +37,7 @@ export function WebChatLinkCard({
     <div className="prefDivider">
       <h3>Public web chat link</h3>
       <p>
-        Share this link on Instagram, WhatsApp status, or your storefront so buyers can chat with your assistant, send
-        product photos, and place orders directly in their browser, no Meta verification required.
+        Share it anywhere. Buyers chat and order in their browser.
       </p>
       <div className="prefCodeRow" style={{ marginTop: 12 }}>
         <code className="prefCode">{chatPath}</code>

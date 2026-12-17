@@ -151,7 +151,6 @@ export function DashboardAttentionConsole({
               {t.typeLabel}
             </span>
             <span className={"status " + t.statusClass}>
-              <i />
               {t.statusLabel}
             </span>
             <span className="time">{t.time}</span>

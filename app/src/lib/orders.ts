@@ -19,7 +19,7 @@ export class OrderStateError extends Error {}
 export class DuplicateOrderError extends OrderStateError {
   constructor(public readonly references: string[]) {
     super(
-      `This looks like a repeat of ${listInWords(references)} — same customer, same items, within a day. ` +
+      `This looks like a repeat of ${listInWords(references)}: same customer, same items, within a day. ` +
         `Confirm anyway only if the customer really wants it twice.`
     );
   }
@@ -442,7 +442,7 @@ export async function amendConfirmedOrder(params: {
     }
 
     const remainingLines = [...target.values()].filter((q) => q > 0).length + newLines.length;
-    if (remainingLines === 0) throw new OrderStateError("An order needs at least one item — cancel the order instead.");
+    if (remainingLines === 0) throw new OrderStateError("An order needs at least one item. Cancel the order instead.");
 
     const productIds = [...new Set([...order.items.map((i) => i.productId), ...newLines.map((l) => l.productId)])];
     const products = await tx.product.findMany({
@@ -842,9 +842,9 @@ export async function cancelOrder(params: {
     if (!cancellable.includes(order.status)) {
       throw new OrderStateError(
         order.status === OrderStatus.FULFILLED
-          ? "A fulfilled order can't be cancelled — record a return instead."
+          ? "A fulfilled order can't be cancelled. Record a return instead."
           : order.status === OrderStatus.PARTIALLY_FULFILLED
-            ? "Part of this order has already shipped — close the remainder short, or record a return for what was sent."
+            ? "Part of this order has shipped. Close the rest short, or record a return."
             : "This order can't be cancelled."
       );
     }

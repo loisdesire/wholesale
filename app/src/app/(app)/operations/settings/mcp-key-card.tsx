@@ -35,8 +35,7 @@ export function McpKeyCard({ hasKey }: { hasKey: boolean }) {
         <div>
           <strong>Store MCP Server</strong>
           <small>
-            Connect external AI agents to <code>/api/mcp</code> using a Bearer key to query open orders, check stock,
-            and run desk checks.
+            Let outside AI agents use <code>/api/mcp</code> with a key.
           </small>
         </div>
         <button type="button" disabled={pending} onClick={onRotate} className="action">
@@ -46,7 +45,6 @@ export function McpKeyCard({ hasKey }: { hasKey: boolean }) {
       </div>
 
       <span className={"status " + (hasKey || newKey ? "" : "offline")}>
-        <i />
         {hasKey || newKey ? "Active key configured" : "No MCP key generated yet"}
       </span>
 

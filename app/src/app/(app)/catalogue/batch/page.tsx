@@ -150,8 +150,8 @@ export default function CatalogueBatchPage() {
           <h1>Photo &amp; voice agent</h1>
           <p>
             {result
-              ? "Your draft listings are staged for approval."
-              : "Prepare up to 15 listings in one batch."}
+              ? "Drafts are waiting for approval."
+              : "Up to 15 listings at a time."}
           </p>
         </div>
         <span className="batchStep">Step {result ? 2 : 1} of 2</span>
@@ -212,8 +212,7 @@ export default function CatalogueBatchPage() {
               Voice or text note
             </h2>
             <p>
-              Attach a voice note or type pricing, MOQ, and stock details. Audio is transcribed
-              automatically.
+              Add a voice note or type prices, MOQ and stock.
             </p>
             <div className="voiceLine">
               <label className="btn">
@@ -271,7 +270,7 @@ export default function CatalogueBatchPage() {
                 </p>
               )}
               <p>
-                Review and publish your staged listings from the Action Card on your Dashboard.
+                Review and publish them from your dashboard.
               </p>
               <Link href="/dashboard" className="btn primary">
                 <Check size={16} />
@@ -293,8 +292,7 @@ export default function CatalogueBatchPage() {
                 <b>{audioFile ? "Attached" : "None"}</b>
               </div>
               <p>
-                Upload product photos and an optional voice or text note. AI will draft SKUs, names,
-                and pricing for your approval.
+                Add photos and a note. AI drafts the listings for you to approve.
               </p>
               <button
                 type="button"

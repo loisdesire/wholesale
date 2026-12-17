@@ -35,7 +35,7 @@ async function loadPair(tx: TxClient, organizationId: string, sourceId: string, 
   ]);
   if (!source || !target) throw new CustomerError("Customer not found.");
   if (source.mergedIntoId) throw new CustomerError("The record to merge away has already been merged into another customer.");
-  if (target.mergedIntoId) throw new CustomerError("The record to keep has itself been merged into another customer — choose the one it points to.");
+  if (target.mergedIntoId) throw new CustomerError("The record to keep was already merged into another customer. Choose that one instead.");
   return { source, target };
 }
 
@@ -79,7 +79,7 @@ async function computePlan(tx: TxClient, source: Customer, target: Customer): Pr
 
   const warnings: string[] = [];
   if (source.name && target.name && norm(source.name) !== norm(target.name)) {
-    warnings.push(`The names differ ("${source.name}" and "${target.name}") — make sure this is the same person.`);
+    warnings.push(`The names differ ("${source.name}" and "${target.name}"). Check it's the same person.`);
   }
   warnings.push(
     `Different phone numbers: after merging, messages from ${source.phone} will be filed under ${target.name ?? target.phone}.`
@@ -87,12 +87,12 @@ async function computePlan(tx: TxClient, source: Customer, target: Customer): Pr
   const openConversations = conversations.filter((c) => c.status !== "RESOLVED").length;
   if (openConversations > 0) warnings.push(`${openConversations} open conversation${openConversations === 1 ? "" : "s"} will move too.`);
   const unpaid = orders.filter((o) => o.status === "CONFIRMED").length;
-  if (unpaid > 0) warnings.push(`${unpaid} confirmed unpaid order${unpaid === 1 ? "" : "s"} will move — the balance follows them.`);
+  if (unpaid > 0) warnings.push(`${unpaid} confirmed unpaid order${unpaid === 1 ? "" : "s"} will move, with their balance.`);
   const pendingRefunds = returns.filter((r) => r.refundStatus === "PENDING").length;
   if (pendingRefunds > 0) warnings.push(`${pendingRefunds} refund${pendingRefunds === 1 ? "" : "s"} still to be paid will move too.`);
   if (priceConflicts.length > 0) {
     warnings.push(
-      `${priceConflicts.length} agreed price${priceConflicts.length === 1 ? "" : "s"} conflict — the kept customer's price wins and the other stays on the archived record.`
+      `${priceConflicts.length} agreed price${priceConflicts.length === 1 ? "" : "s"} conflict. The kept customer's price wins.`
     );
   }
 
@@ -251,7 +251,7 @@ export async function undoMerge(params: { organizationId: string; mergeId: strin
     ]);
     if (source.mergedIntoId !== target.id) throw new CustomerError("That record is no longer merged into this customer.");
     if (target.mergedIntoId) {
-      throw new CustomerError("The surviving customer has since been merged into another record — undo that merge first.");
+      throw new CustomerError("The kept customer was merged again since. Undo that merge first.");
     }
 
     const snap = merge.snapshot as unknown as Snapshot;

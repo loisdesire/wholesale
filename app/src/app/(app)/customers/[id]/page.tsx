@@ -298,8 +298,7 @@ export default async function CustomerDetailPage({
         <section className="privateNote crmBanner" style={{ margin: "0 0 20px" }}>
           <h2>Possible duplicate customers</h2>
           <p style={{ color: "#604016" }}>
-            These records might be the same person. Nothing is merged automatically.
-            Check before treating them as one.
+            These might be the same person. Nothing merges automatically.
           </p>
           <ul>
             {duplicates.map((d) => (

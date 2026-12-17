@@ -174,7 +174,6 @@ export default async function OrdersPage({
       <div className="heading between">
         <div>
           <h1>Orders</h1>
-          <p>Track payments and fulfilment.</p>
         </div>
         <div className="tools">
           <ExportOrdersCsvButton rows={csvRows} />
@@ -215,7 +214,7 @@ export default async function OrdersPage({
         </div>
       </section>
 
-      <section className="card records">
+      <section className="card records relative">
         <div className="between">
           <h2>
             Orders
@@ -231,17 +230,17 @@ export default async function OrdersPage({
                 name="q"
                 type="search"
                 defaultValue={filters.q}
-                placeholder="Search name or reference"
+                placeholder="Search orders"
                 aria-label="Search orders by reference, customer, phone or product"
               />
             </label>
-            <details className="relative" open={hasExtraFilters}>
+            <details className="lg:relative" open={hasExtraFilters}>
               <summary className="btn btn-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                 <SlidersHorizontal size={14} />
                 Filters
               </summary>
-              <div className="card mt-2 flex flex-col gap-3 p-3.5 lg:absolute lg:right-0 lg:z-20 lg:w-80">
-                <div className="grid grid-cols-2 gap-2">
+              <div className="card absolute inset-x-4 z-20 mt-2 flex flex-col gap-3 p-3.5 shadow-[var(--shadow-pop)] lg:inset-x-auto lg:right-0 lg:w-80">
+                <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
                   <label className="flex flex-col gap-1 text-xs text-[#697184]">
                     From
                     <input
@@ -273,7 +272,7 @@ export default async function OrdersPage({
                         <Link
                           key={f.label}
                           href={link({ assignee: f.value, page: undefined })}
-                          className={`rounded-md px-2 py-1 text-xs font-medium ${
+                          className={`inline-flex min-h-9 items-center rounded-md px-2.5 text-xs font-medium ${
                             active
                               ? "bg-[#edf0ff] text-[#304fff]"
                               : "bg-[#f7f8fa] text-[#697184] hover:text-[#141927]"

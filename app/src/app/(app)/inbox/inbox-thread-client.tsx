@@ -146,7 +146,6 @@ export function InboxThreadClient({
               </form>
             ) : (
               <span className="status">
-                <i />
                 Resolved
               </span>
             )}

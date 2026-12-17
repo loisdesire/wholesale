@@ -11,21 +11,11 @@ import { EditProductForm } from "./edit-product-form";
 import { StockMovementForm } from "./stock-movement-form";
 import { ProductImages } from "./product-images";
 import "../catalogue.css";
+import { STOCK_REASON_LABEL } from "@/lib/stock-reason-labels";
 
 const LOW_STOCK_THRESHOLD = 8;
 
-const REASON_LABEL: Record<string, string> = {
-  INITIAL_STOCK: "Opening balance",
-  PURCHASE_RECEIVED: "Purchase received",
-  SALE_RESERVED: "Sale reserved",
-  SALE_FULFILLED: "Sale fulfilled",
-  RESERVATION_RELEASED: "Reservation released",
-  RETURN: "Customer return",
-  RETURN_DAMAGED: "Customer return (damaged)",
-  DAMAGE: "Set aside as damaged",
-  DAMAGE_WRITTEN_OFF: "Damaged stock written off",
-  MANUAL_ADJUSTMENT: "Manual adjustment",
-};
+const REASON_LABEL = STOCK_REASON_LABEL;
 
 export const metadata = { title: "Product" };
 
@@ -66,22 +56,18 @@ export default async function ProductDetailPage({
 
   const stockBadge = !product.active ? (
     <span className="stockLabel off">
-      <i />
       Inactive
     </span>
   ) : figures.available <= 0 ? (
     <span className="stockLabel zero">
-      <i />
       Sold out
     </span>
   ) : figures.available <= LOW_STOCK_THRESHOLD ? (
     <span className="stockLabel few">
-      <i />
       Low · {figures.available} left
     </span>
   ) : (
     <span className="stockLabel">
-      <i />
       {figures.available} in stock
     </span>
   );

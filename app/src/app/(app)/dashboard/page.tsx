@@ -342,7 +342,6 @@ export default async function DashboardPage() {
                     {risk.variant && <small className="truncate">{risk.variant}</small>}
                   </div>
                   <span className={`status ${URGENCY_CLASS[risk.urgency] ?? "Neutral"}`}>
-                    <i />
                     {risk.available} left
                   </span>
                 </Link>

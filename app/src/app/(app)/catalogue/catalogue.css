@@ -332,13 +332,6 @@
   white-space: nowrap;
 }
 
-.dx .stockLabel i {
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-}
 
 .dx .stockLabel.few {
   color: #996009;
@@ -556,17 +549,32 @@
   border-radius: 10px;
 }
 
-.dx .photoStrip button {
+/* Only the delete ✕ — on the product page the photo itself is a zoom <button> too. */
+.dx .photoStrip button[aria-label="Remove photo"] {
   position: absolute;
-  right: 3px;
-  top: 3px;
+  right: 4px;
+  top: 4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
   background: white;
   border-radius: 50%;
-  padding: 3px;
   box-shadow: 0 1px 4px #14192722;
 }
 
-.dx .photoStrip button svg {
+.dx .photoStrip > div > button {
+  display: block;
+}
+
+/* 28px visual, 44px hit area (DESIGN_SYSTEM: aim for 44px on phones). */
+.dx .photoStrip button[aria-label="Remove photo"]::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.dx .photoStrip button[aria-label="Remove photo"] svg {
   width: 14px;
   height: 14px;
 }

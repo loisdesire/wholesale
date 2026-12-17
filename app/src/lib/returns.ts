@@ -381,14 +381,14 @@ export async function requestProviderRefund(params: { organizationId: string; re
 
     const payments = await tx.payment.findMany({ where: { orderId: ret.orderId, method: "PROVIDER" } });
     if (payments.length === 0) {
-      throw new ReturnStateError("This order wasn't paid through Paystack — record the refund as paid by hand instead.");
+      throw new ReturnStateError("Not paid through Paystack. Mark the refund paid by hand.");
     }
     if (payments.length > 1) {
-      throw new ReturnStateError("This order has more than one Paystack payment — record this refund as paid by hand instead.");
+      throw new ReturnStateError("More than one Paystack payment. Mark the refund paid by hand.");
     }
     const payment = payments[0];
     if (ret.refundCents > payment.amountCents) {
-      throw new ReturnStateError("The refund is more than the original Paystack payment — record it as paid by hand instead.");
+      throw new ReturnStateError("Refund is more than the Paystack payment. Mark it paid by hand.");
     }
     return { ret, payment };
   });

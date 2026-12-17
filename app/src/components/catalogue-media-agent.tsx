@@ -10,7 +10,7 @@ export function CatalogueMediaAgent() {
           Photo &amp; voice agent
         </h2>
         <p>
-          Turn product photos and a voice note into a batch of editable listings.
+          Turn photos and a voice note into listings.
         </p>
         <Link href="/catalogue/batch" className="btn primary">
           Start a batch <ArrowRight size={16} />

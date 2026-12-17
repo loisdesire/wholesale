@@ -23,7 +23,7 @@ export default async function BillingPage() {
         <div className="heading between">
           <div>
             <h1>Billing</h1>
-            <p>Billing affects the whole team, so only an owner can see it.</p>
+            <p>Only an owner can see billing.</p>
           </div>
           <Link href="/dashboard" className="btn">
             <ArrowLeft size={16} />
@@ -74,7 +74,6 @@ export default async function BillingPage() {
       <div className="heading between">
         <div>
           <h1>Billing</h1>
-          <p>Manage your subscription plan, monthly usage, and Paystack payments.</p>
         </div>
         <Link href="/dashboard" className="btn">
           <ArrowLeft size={16} />
@@ -163,7 +162,7 @@ export default async function BillingPage() {
         <div className="between">
           <h2>Subscription payments</h2>
         </div>
-        <p>Payment history recorded for this workspace. Use Compare charges for a read-only Paystack check.</p>
+        <p>Payments recorded for this workspace.</p>
 
         {payments.length === 0 ? (
           <p className="empty">No subscription payments recorded yet.</p>

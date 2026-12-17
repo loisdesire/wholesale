@@ -398,7 +398,7 @@ export async function findPossibleDuplicates(organizationId: string, customerId:
       }
       if (customer.email && other.email?.toLowerCase() === customer.email) reasons.push("Same email address");
       if (customer.name && other.name?.trim().toLowerCase() === customer.name.trim().toLowerCase()) {
-        reasons.push("Same name (weak signal — could be different people)");
+        reasons.push("Same name (could be different people)");
       }
       return { customer: { id: other.id, name: other.name, phone: other.phone }, reasons };
     })

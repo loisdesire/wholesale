@@ -21,7 +21,7 @@ export function ZoomableImage({ src, alt, className }: { src: string; alt: strin
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="cursor-zoom-in" aria-label={`${alt} — click to view full size`}>
+      <button type="button" onClick={() => setOpen(true)} className="cursor-zoom-in" aria-label={`${alt}, view full size`}>
         {/* eslint-disable-next-line @next/next/no-img-element -- tenant-private, authenticated route, not a static asset Next's image optimizer can handle */}
         <img src={src} alt={alt} className={className} />
       </button>

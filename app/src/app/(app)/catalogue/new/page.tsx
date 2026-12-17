@@ -63,8 +63,8 @@ export default async function NewProductPage({
           <h1>{from ? "New variant" : "New product"}</h1>
           <p>
             {from
-              ? "Create a separate SKU with its own stock count."
-              : "Add a product and opening stock to your catalogue."}
+              ? "A separate SKU with its own stock."
+              : "Add a product and its opening stock."}
           </p>
         </div>
       </div>

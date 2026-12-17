@@ -140,12 +140,9 @@ export default async function ReturnsPage({
       <div className="heading between">
         <div>
           <h1>Returns &amp; refunds</h1>
-          <p>
-            Manage shipments and returns.
-            {(from || to) && (
-              <>
-                {" "}
-                · {params.from ?? "…"} to {params.to ?? "…"} ·{" "}
+          {(from || to) && (
+            <p>
+                {params.from ?? "…"} to {params.to ?? "…"} ·{" "}
                 <Link
                   href={link({
                     from: undefined,
@@ -156,9 +153,8 @@ export default async function ReturnsPage({
                 >
                   Show all dates
                 </Link>
-              </>
-            )}
-          </p>
+            </p>
+          )}
         </div>
         <div className="tools">
           <Link href="/orders" className="btn">

@@ -45,7 +45,7 @@ export function AIAssist({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-ink">AI assist</p>
-          <p className="text-xs text-text-muted">Writes a reply for you to check. Nothing is sent until you press Send.</p>
+          <p className="text-xs text-text-muted">Drafts a reply. Nothing sends until you press Send.</p>
         </div>
         <form action={requestDraft}>
           <button type="submit" disabled={busy} className="btn btn-secondary btn-sm">
@@ -61,7 +61,7 @@ export function AIAssist({
           <input type="hidden" name="draftId" value={draft.id} />
           <input type="hidden" name="seenMessageId" value={latestInboundId ?? ""} />
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-text-muted">Draft — not sent yet</span>
+            <span className="text-xs font-medium text-text-muted">Draft, not sent yet</span>
             <textarea name="body" defaultValue={draft.body} rows={Math.min(14, draft.body.split("\n").length + 2)} required maxLength={4096} className="input field-sizing-content" />
           </label>
 
@@ -94,12 +94,12 @@ export function AIAssist({
           )}
           {draft.needsStaff && (
             <p role="alert" className="text-sm text-status-attention-fg">
-              This message says someone will follow up. Answer it yourself here, or send it and follow up.
+              This promises a follow-up. Answer it yourself or follow up after sending.
             </p>
           )}
           {draft.outOfDate && (
             <p role="alert" className="text-sm text-status-attention-fg">
-              The customer has written since this draft. Check it still fits, or press Write again.
+              The customer wrote again. Check the draft still fits.
             </p>
           )}
           {sending.error && <p role="alert" className="text-sm text-status-attention-fg">{sending.error}</p>}

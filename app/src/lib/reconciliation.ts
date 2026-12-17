@@ -110,7 +110,7 @@ export async function reconcileProviderPayments(organizationId: string, sinceDay
         amountCents: t.amount,
         paystackStatus: t.status,
         paidAt: t.paid_at,
-        note: "Paystack shows this as a successful charge, but nothing was recorded for it here — the webhook may not have arrived or may have been rejected.",
+        note: "Paystack shows a successful charge that isn't recorded here. The webhook may have failed.",
       });
     } else if (recordedAmountCents !== t.amount) {
       discrepancies.push({ kind: "AMOUNT_MISMATCH", reference: t.reference, recordedAmountCents, paystackAmountCents: t.amount });

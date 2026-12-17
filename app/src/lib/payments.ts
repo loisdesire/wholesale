@@ -78,7 +78,7 @@ export async function initializePayment(params: {
 }): Promise<{ authorizationUrl: string; reference: string }> {
   const secret = process.env.PAYSTACK_SECRET_KEY;
   if (!secret) throw new PaystackError("Paystack isn't configured (missing PAYSTACK_SECRET_KEY).");
-  if (params.amountCents <= 0) throw new PaystackError("Nothing to charge — the amount is zero.");
+  if (params.amountCents <= 0) throw new PaystackError("Nothing to charge. The amount is zero.");
 
   const reference = buildPaymentReference(params.organizationId, params.orderId);
 
@@ -120,7 +120,7 @@ export async function createPaystackRefund(params: {
 }): Promise<{ paystackStatus: string }> {
   const secret = process.env.PAYSTACK_SECRET_KEY;
   if (!secret) throw new PaystackError("Paystack isn't configured (missing PAYSTACK_SECRET_KEY).");
-  if (params.amountCents <= 0) throw new PaystackError("Nothing to refund — the amount is zero.");
+  if (params.amountCents <= 0) throw new PaystackError("Nothing to refund. The amount is zero.");
 
   const res = await fetch("https://api.paystack.co/refund", {
     method: "POST",
@@ -285,7 +285,7 @@ async function applyPayment(params: {
       const order = await tx.order.findFirst({ where: { id: params.orderId, organizationId: params.organizationId } });
       if (!order) throw new PaymentError("Order not found.");
       if (!PAYABLE_STATUSES.includes(order.status)) {
-        throw new PaymentError(`This order is ${order.status === OrderStatus.DRAFT ? "still a draft" : "cancelled"} — nothing to pay.`);
+        throw new PaymentError(`This order is ${order.status === OrderStatus.DRAFT ? "still a draft" : "cancelled"}. Nothing to pay.`);
       }
 
       return writePayment(tx, order, params);

@@ -301,7 +301,7 @@ export function NewOrderForm({
                           aria-label="Remove product"
                           disabled={cart.length === 1}
                           onClick={() => removeLine(i)}
-                          className="p-2 text-[#697184] hover:text-[#b43442] disabled:opacity-35"
+                          className="h-11 w-10 shrink-0 justify-center rounded-lg text-[#697184] hover:text-[#b43442] disabled:opacity-35"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -364,7 +364,7 @@ export function NewOrderForm({
                 <span>
                   {line.quantity} × {product.name}
                 </span>
-                <b>{formatMoney(unitPrice * line.quantity)}</b>
+                <b className="shrink-0 whitespace-nowrap">{formatMoney(unitPrice * line.quantity)}</b>
               </div>
             );
           })}
@@ -382,15 +382,19 @@ export function NewOrderForm({
             Drafts stay editable and don&apos;t affect inventory. Confirm on the
             next step to reserve stock.
           </small>
-          {state.error && <p role="alert">{state.error}</p>}
-          <button
-            type="submit"
-            disabled={pending || cart.length === 0 || moqInvalid}
-            className="btn primary"
-          >
-            {pending ? "Creating…" : "Create draft order"}
-            <ArrowRight size={16} />
-          </button>
+          {/* On phones this becomes the fixed bottom action bar and replaces the tab bar
+              (MOBILE.md); on wider screens .confirmBar is display: contents. */}
+          <div className="confirmBar">
+            {state.error && <p role="alert">{state.error}</p>}
+            <button
+              type="submit"
+              disabled={pending || cart.length === 0 || moqInvalid}
+              className="btn primary"
+            >
+              {pending ? "Creating…" : "Create draft order"}
+              <ArrowRight size={16} />
+            </button>
+          </div>
         </section>
       </div>
     </form>

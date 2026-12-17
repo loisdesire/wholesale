@@ -211,7 +211,7 @@ export async function getAttentionItems(organizationId: string, now = new Date()
   }
   for (const o of unpaid) {
     const h = hoursSince(o.confirmedAt ?? o.createdAt);
-    add({ ...orderBase(o, o.confirmedAt ?? o.createdAt), severity: tiered(h, sla.paymentOverdueCriticalHours), reason: `Payment overdue — confirmed ${formatAge(h)} ago` });
+    add({ ...orderBase(o, o.confirmedAt ?? o.createdAt), severity: tiered(h, sla.paymentOverdueCriticalHours), reason: `Payment overdue, confirmed ${formatAge(h)} ago` });
   }
   for (const o of unshipped) {
     const h = hoursSince(o.paidAt ?? o.createdAt);
@@ -375,7 +375,7 @@ export async function getOperationalMetrics(
       value: String(attentionCounts.critical + attentionCounts.warning),
       raw: attentionCounts.critical + attentionCounts.warning,
       detail: `${attentionCounts.critical} critical and ${attentionCounts.warning} warning items past their allowed wait (right now, not just this period).${
-        attention.truncated ? " At least one category has more than can be shown here — narrow it down below." : ""
+        attention.truncated ? " Some categories have more than fits here. Filter below." : ""
       }`,
       href: "/operations#attention",
     },
@@ -390,7 +390,7 @@ export async function getOperationalMetrics(
     {
       key: "fulfilment",
       label: "Time to ship after payment",
-      value: fulfilN === 0 || medians.fulfil?.m == null ? "—" : formatDuration(medians.fulfil.m),
+      value: fulfilN === 0 || medians.fulfil?.m == null ? "No data" : formatDuration(medians.fulfil.m),
       raw: medians.fulfil?.m ?? null,
       detail: fulfilN === 0 ? "No orders were fulfilled in this period." : `Median over ${fulfilN} order${fulfilN === 1 ? "" : "s"} fulfilled in the period (paid → fully shipped).`,
       href: `/orders?status=FULFILLED&${period}`,
@@ -398,7 +398,7 @@ export async function getOperationalMetrics(
     {
       key: "payment",
       label: "Time to payment after confirmation",
-      value: payN === 0 || medians.pay?.m == null ? "—" : formatDuration(medians.pay.m),
+      value: payN === 0 || medians.pay?.m == null ? "No data" : formatDuration(medians.pay.m),
       raw: medians.pay?.m ?? null,
       detail: payN === 0 ? "No orders were marked paid in this period." : `Median over ${payN} order${payN === 1 ? "" : "s"} paid in the period (confirmed → marked paid).`,
       href: `/orders?status=PAID&${period}`,
@@ -406,7 +406,7 @@ export async function getOperationalMetrics(
     {
       key: "response",
       label: "First response time",
-      value: answered === 0 || medians.response?.m == null ? "—" : formatDuration(medians.response.m / 60),
+      value: answered === 0 || medians.response?.m == null ? "No data" : formatDuration(medians.response.m / 60),
       raw: medians.response?.m != null ? medians.response.m / 60 : null,
       detail:
         answered + unanswered === 0
@@ -417,7 +417,7 @@ export async function getOperationalMetrics(
     {
       key: "cancellation",
       label: "Cancellation rate",
-      value: cancelRate === null ? "—" : `${cancelRate.toFixed(0)}%`,
+      value: cancelRate === null ? "No data" : `${cancelRate.toFixed(0)}%`,
       raw: cancelRate,
       detail: created === 0 ? "No orders created in this period." : `${cancelled} of the ${created} orders created in this period were cancelled.`,
       href: `/orders?status=CANCELLED&${period}`,
@@ -425,7 +425,7 @@ export async function getOperationalMetrics(
     {
       key: "returns",
       label: "Return rate",
-      value: returnRate === null ? "—" : `${returnRate.toFixed(0)}%`,
+      value: returnRate === null ? "No data" : `${returnRate.toFixed(0)}%`,
       raw: returnRate,
       detail: fulfilledCount === 0 ? "No orders were fulfilled in this period." : `${fulfilledWithReturn} of the ${fulfilledCount} orders fulfilled in this period have a return against them.`,
       href: `/returns?${period}`,
@@ -433,7 +433,7 @@ export async function getOperationalMetrics(
     {
       key: "refunds",
       label: "Refunds as a share of cash paid",
-      value: refundRate === null ? "—" : `${refundRate.toFixed(1)}%`,
+      value: refundRate === null ? "No data" : `${refundRate.toFixed(1)}%`,
       raw: refundRate,
       detail:
         paidCents === 0
@@ -444,7 +444,7 @@ export async function getOperationalMetrics(
     {
       key: "escalation",
       label: "AI conversations needing a person",
-      value: aiHandled === 0 ? "—" : `${aiEscalated} of ${aiHandled}`,
+      value: aiHandled === 0 ? "No data" : `${aiEscalated} of ${aiHandled}`,
       raw: aiHandled === 0 ? null : (aiEscalated / aiHandled) * 100,
       detail:
         aiHandled === 0

@@ -15,7 +15,6 @@ export default function NewCustomerPage() {
       <div className="between heading" style={{ marginBottom: 22 }}>
         <div>
           <h1>New customer</h1>
-          <p>Add a buyer to your directory.</p>
         </div>
       </div>
       <NewCustomerForm />

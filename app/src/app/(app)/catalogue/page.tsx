@@ -132,7 +132,6 @@ export default async function CataloguePage({
     if (!active) {
       return (
         <span className="stockLabel off">
-          <i />
           Inactive
         </span>
       );
@@ -140,7 +139,6 @@ export default async function CataloguePage({
     if (stock <= 0) {
       return (
         <span className="stockLabel zero">
-          <i />
           Sold out
         </span>
       );
@@ -148,14 +146,12 @@ export default async function CataloguePage({
     if (stock <= LOW_STOCK_THRESHOLD) {
       return (
         <span className="stockLabel few">
-          <i />
           Low · {stock} left
         </span>
       );
     }
     return (
       <span className="stockLabel">
-        <i />
         {stock} in stock
       </span>
     );

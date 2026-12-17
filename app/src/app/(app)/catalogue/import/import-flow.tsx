@@ -86,8 +86,8 @@ export function ImportFlow() {
           <h1>{review ? "Review products" : "Import & export"}</h1>
           <p>
             {review
-              ? "Only approved changes enter your catalogue."
-              : "Transfer product details with a spreadsheet."}
+              ? "Only approved rows are saved."
+              : "Upload a CSV of products."}
           </p>
         </div>
         <span className="batchStep">Step {review ? 2 : 1} of 2</span>
@@ -116,8 +116,7 @@ export function ImportFlow() {
                 />
               </label>
               <p>
-                Required columns: sku, name and price. Use whole naira. Matching SKUs update
-                existing items without changing available stock.
+                Needs sku, name and price (whole naira). Matching SKUs are updated.
               </p>
               <div className="tools">
                 <button type="button" className="link" onClick={downloadTemplate}>
@@ -206,7 +205,7 @@ export function ImportFlow() {
 
                 {row.action === "update" && (
                   <small className="text-text-muted">
-                    Existing stock stays unchanged. Adjust it from the product page.
+                    Stock stays unchanged.
                   </small>
                 )}
 

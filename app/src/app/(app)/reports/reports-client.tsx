@@ -19,6 +19,7 @@ import { formatMoney } from "@/lib/format";
 import { useSubmitAction } from "@/lib/use-submit-action";
 import type { OutstandingRow, SalesReport, StockMovementRow } from "@/lib/reports";
 import { deleteReportViewAction, saveReportViewAction, type FormState } from "./actions";
+import { STOCK_REASON_LABEL } from "@/lib/stock-reason-labels";
 
 export type ReportTab = "Orders" | "Products" | "Balances now" | "Stock movement";
 
@@ -271,7 +272,7 @@ export function ReportsClient({
       <div className="heading between">
         <div>
           <h1>Reports</h1>
-          <p>Track sales, collections and product demand. {rangeLabel}</p>
+          <p>{rangeLabel}</p>
         </div>
         <div className="tools">
           <label className="btn">
@@ -623,7 +624,7 @@ export function ReportsClient({
               <tbody>
                 {stockMovements.map((r) => (
                   <tr key={r.reason}>
-                    <td>{r.reason}</td>
+                    <td>{STOCK_REASON_LABEL[r.reason] ?? r.reason}</td>
                     <td>{r.movements}</td>
                     <td>{signed(r.physical)}</td>
                     <td>{signed(r.reserved)}</td>

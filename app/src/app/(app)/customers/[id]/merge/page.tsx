@@ -38,7 +38,7 @@ export default async function MergePage({
         {back}
         <section className="card padded mergePanel">
           <p>
-            Merging customers changes history, so only an owner can do it.
+            Only an owner can merge customers.
           </p>
         </section>
       </div>
@@ -176,8 +176,7 @@ export default async function MergePage({
                 {plan.orders.length} orders, {plan.returnIds.length} returns,{" "}
                 {plan.conversationIds.length} conversations and{" "}
                 {plan.addressesToMove.length} addresses will move to{" "}
-                {label(target)}. Original contact details and notes will be
-                archived. You can undo this from their profile.
+                {label(target)}. You can undo this later.
               </p>
 
               {plan.priceConflicts.length > 0 && (

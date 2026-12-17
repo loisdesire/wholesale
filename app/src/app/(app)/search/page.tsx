@@ -23,7 +23,6 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       <div className="between heading">
         <div>
           <h1>Search</h1>
-          <p>Find orders, customers, products and returns.</p>
         </div>
       </div>
 

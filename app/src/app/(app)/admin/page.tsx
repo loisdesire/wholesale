@@ -75,7 +75,6 @@ export default async function PlatformAdminPage() {
       <div className="heading between">
         <div>
           <h1>Platform admin</h1>
-          <p>Every organization. Support actions are logged in that tenant&apos;s audit trail.</p>
         </div>
       </div>
 
@@ -114,7 +113,7 @@ export default async function PlatformAdminPage() {
       </section>
 
       <small style={{ marginTop: 14 }}>
-        Operators cannot see customer records, stock, or messages from here.
+        Customer records, stock and messages stay hidden here.
       </small>
     </div>
   );

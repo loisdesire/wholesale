@@ -146,7 +146,7 @@ export function SettingsTabs({
         {tab === "Integrations" && (
           <div>
             <p style={{ marginBottom: 16 }}>
-              Connected messaging channels and external AI tools for this workspace.
+              Messaging channels and AI tools.
             </p>
 
             <div className="integration">
@@ -160,7 +160,6 @@ export function SettingsTabs({
                 </div>
               </div>
               <span className={"status " + (whatsappConnected ? "" : "offline")}>
-                <i />
                 {whatsappConnected ? "Connected" : "Not connected"}
               </span>
             </div>
@@ -175,12 +174,11 @@ export function SettingsTabs({
                   <small>
                     {telegramBotUsername
                       ? `Connected as @${telegramBotUsername}`
-                      : "Telegram bot channel for customer enquiries"}
+                      : "Customer enquiries through a bot"}
                   </small>
                 </div>
               </div>
               <span className={"status " + (telegramBotUsername ? "" : "offline")}>
-                <i />
                 {telegramBotUsername ? "Connected" : "Not connected"}
               </span>
             </div>
@@ -207,7 +205,7 @@ export function SettingsTabs({
               <Bell size={20} />
               <b>
                 Open notifications feed
-                <small>Review unread activity, filter by topic, or mark items read.</small>
+                <small>Unread activity and alerts.</small>
               </b>
               <ChevronRight size={18} />
             </Link>

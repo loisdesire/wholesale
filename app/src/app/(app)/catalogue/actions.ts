@@ -482,7 +482,7 @@ export async function commitImportAction(
 
   const csvText = formData.get("csvText");
   if (typeof csvText !== "string" || csvText.trim() === "") {
-    return { error: "Missing CSV data — go back and choose the file again." };
+    return { error: "CSV data is missing. Choose the file again." };
   }
 
   // Re-parse against current catalogue state rather than trusting the

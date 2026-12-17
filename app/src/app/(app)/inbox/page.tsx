@@ -29,7 +29,7 @@ export default async function InboxPage() {
           <div>
             <h2>Your inbox is ready for its first chat</h2>
             <p>
-              Customer messages appear here as soon as a channel is connected.
+              Connect a channel to see messages here.
             </p>
           </div>
           <ol className="flex flex-col gap-3 text-sm">

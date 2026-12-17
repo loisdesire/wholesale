@@ -7,6 +7,7 @@ import { webChatUrl } from "@/lib/web-chat";
 import { signOutAction } from "@/app/(app)/actions";
 import "@/components/dispatch/preferences/preferences.css";
 import { SettingsTabs } from "./settings-tabs";
+import { isWhatsAppConfigured } from "@/lib/whatsapp";
 
 export const metadata = { title: "Settings" };
 
@@ -24,14 +25,13 @@ export default async function OperationsSettingsPage({
         <div className="between heading">
           <div>
             <h1>Settings</h1>
-            <p>Manage your profile and workspace.</p>
           </div>
           <Link href="/operations" className="btn">
             Back to Operations
           </Link>
         </div>
         <div className="card padded">
-          <p>Changing these thresholds affects the whole team, so only an owner can do it.</p>
+          <p>Only an owner can change these.</p>
         </div>
       </>
     );
@@ -59,7 +59,6 @@ export default async function OperationsSettingsPage({
       <div className="between heading">
         <div>
           <h1>Settings</h1>
-          <p>Manage your profile and workspace.</p>
         </div>
         <form action={signOutAction}>
           <button type="submit" className="btn">
@@ -77,7 +76,8 @@ export default async function OperationsSettingsPage({
         orgName={org.name}
         chatPath={webChatUrl(org.slug ?? organizationId)}
         currentSlug={org.slug ?? ""}
-        whatsappConnected={Boolean(org.whatsappPhoneNumberId)}
+        // Same test the inbox uses: a saved number alone does not mean messages can be sent.
+        whatsappConnected={Boolean(org.whatsappPhoneNumberId) && isWhatsAppConfigured()}
         telegramBotUsername={org.telegramBotUsername}
         hasMcpKey={Boolean(org.mcpKeyHash)}
         notifyOnShip={org.notifyCustomerOnShip}

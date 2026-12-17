@@ -247,10 +247,13 @@
     min-height: 40px;
   }
 
+  /* One sideways-scrolling chip row on phones. !important because each page's own CSS
+     (customers, orders, inbox, admin…) loads later and re-declares flex-wrap: wrap. */
   .dx .segments {
-    flex-wrap: nowrap;
+    flex-wrap: nowrap !important;
     overflow-x: auto;
-    scrollbar-width: thin;
+    max-width: 100%;
+    scrollbar-width: none;
   }
 
   .dx .segments button,
@@ -565,7 +568,11 @@
     overscroll-behavior: contain;
   }
 
+  /* Full sheet on phones: a 310px pane left a sliver of clipped chat showing behind it. */
   .dx .mail .contextPane {
+    width: 100%;
+    border-left: 0;
+    box-shadow: none;
     z-index: 3;
     padding-top: calc(16px + var(--top-safe));
   }

@@ -139,8 +139,7 @@ export function CustomerProfileTabs({
       {tab === "Agreed prices" && (
         <>
           <p>
-            Set a customer-specific unit price for new order lines. Existing orders keep
-            their prices.
+            Applies to new orders only.
           </p>
           {isOwner ? (
             <AgreedPriceForm customerId={customerId} products={products} />

@@ -135,7 +135,7 @@ export function AdminTable({ overview }: Props) {
           })}
         </div>
 
-        <div style={{ position: "relative", minWidth: 230 }}>
+        <div className="w-full md:w-auto" style={{ position: "relative", minWidth: 230 }}>
           <Search
             size={15}
             style={{
@@ -162,11 +162,47 @@ export function AdminTable({ overview }: Props) {
           <Building2 size={28} style={{ margin: "0 auto 8px", color: "var(--muted)" }} />
           <b>No organizations match filter</b>
           <small style={{ marginTop: 4 }}>
-            Try adjusting your search query or switching the status filter tab above.
+            Try another search or status.
           </small>
         </div>
       ) : (
-        <div style={{ overflowX: "auto" }}>
+        <>
+        {/* Phones: stacked rows (design rule: no side-scrolling tables below md). */}
+        <ul className="divide-y divide-line border-t border-line md:hidden">
+          {filtered.map((org) => {
+            const planLimit = PLAN_LIMITS[org.plan];
+            return (
+              <li key={org.id} className="flex flex-col gap-2 py-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <b className="block truncate">{org.name}</b>
+                    <small className="block text-text-muted">
+                      Joined {formatDateTime(org.createdAt).split(",")[0]}
+                    </small>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="status Neutral">{planLimit.label}</span>
+                    <SubscriptionStatusBadge status={org.subscriptionStatus} />
+                  </div>
+                </div>
+                <div className="text-sm">{getRunwayLabel(org)}</div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-muted font-tabular">
+                  <span className={org.staffSeats > planLimit.staffSeats ? "owed" : undefined}>
+                    Seats {org.staffSeats}/{planLimit.staffSeats}
+                  </span>
+                  <span className={org.ordersThisPeriod > planLimit.ordersPerMonth ? "owed" : undefined}>
+                    Orders {org.ordersThisPeriod}/{planLimit.ordersPerMonth}
+                  </span>
+                  <span className={org.aiRepliesThisPeriod > planLimit.aiRepliesPerMonth ? "owed" : undefined}>
+                    AI {org.aiRepliesThisPeriod}/{planLimit.aiRepliesPerMonth}
+                  </span>
+                </div>
+                <AdminRowActions organizationId={org.id} status={org.subscriptionStatus} />
+              </li>
+            );
+          })}
+        </ul>
+        <div className="hidden md:block" style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
               <tr style={{ borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)", background: "#fafbfc", color: "var(--muted)", fontSize: 12, textAlign: "left" }}>
@@ -275,6 +311,7 @@ export function AdminTable({ overview }: Props) {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

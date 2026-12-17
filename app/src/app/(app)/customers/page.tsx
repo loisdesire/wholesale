@@ -247,7 +247,6 @@ export default async function CustomersPage({
       <div className="between heading">
         <div>
           <h1>Customers</h1>
-          <p>Manage your buyers, balances and relationships.</p>
         </div>
         <div className="tools">
           <ExportCustomersButton rows={exportRows} />

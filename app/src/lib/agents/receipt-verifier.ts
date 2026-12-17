@@ -128,7 +128,7 @@ export async function verifyTransferReceipt(params: {
 
   // 2. Status check
   if (parsed.statusText && /pending|fail|declin|revers/i.test(parsed.statusText)) {
-    warnings.push(`Receipt status reads "${parsed.statusText}" — do not ship until bank credit settles.`);
+    warnings.push(`Receipt says "${parsed.statusText}". Don't ship until the money arrives.`);
   }
 
   // 3. Recipient check against Organization.paymentInstructions

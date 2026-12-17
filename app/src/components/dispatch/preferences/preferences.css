@@ -430,6 +430,9 @@
   color: #778097;
   padding: 6px;
   border-radius: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
 }
 
 .dx .notice.fresh > :last-child {

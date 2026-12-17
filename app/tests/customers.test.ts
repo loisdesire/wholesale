@@ -385,7 +385,7 @@ describe("customer records", () => {
       const a = await create({ name: "Ngozi Okeke" });
       const b = await create({ name: "ngozi okeke" });
       const found = await findPossibleDuplicates(organizationId, a.id);
-      expect(found.find((f) => f.customer.id === b.id)?.reasons).toEqual(["Same name (weak signal — could be different people)"]);
+      expect(found.find((f) => f.customer.id === b.id)?.reasons).toEqual(["Same name (could be different people)"]);
     });
 
     it("only reports; it never merges or changes anything", async () => {

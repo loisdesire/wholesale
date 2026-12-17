@@ -41,7 +41,6 @@ export default async function OperationsPage({
       <div className="heading between">
         <div>
           <h1>Operations</h1>
-          <p>Overdue work, operational metrics, and team workload.</p>
         </div>
         <div className="tools" style={{ marginTop: 0 }}>
           {isOwner && (
@@ -62,11 +61,11 @@ export default async function OperationsPage({
           className="card padded"
           style={{ background: "#fff8eb", borderColor: "#f3d8a8", marginBottom: 22 }}
         >
-          <div className="between">
+          <div className="between flex-wrap">
             <b className="owed">
               {outOfStock.length} active product{outOfStock.length === 1 ? " is" : "s are"} out of stock
             </b>
-            <Link href="/catalogue" className="link">
+            <Link href="/catalogue" className="link whitespace-nowrap">
               Review the catalogue
               <ArrowRight size={14} />
             </Link>
@@ -97,8 +96,7 @@ export default async function OperationsPage({
         {attentionTruncated && (
           <div className="seatInfo" style={{ marginTop: 14, background: "#fff3df" }}>
             <small className="owed">
-              At least one category below has more overdue items than fit here, so some are not shown. Clear the ones
-              you see and check back.
+              Some overdue items are hidden. Clear these to see more.
             </small>
           </div>
         )}
@@ -132,9 +130,10 @@ export default async function OperationsPage({
         )}
       </section>
 
-      <section className="card padded workload">
-        <div className="between">
+      <section className="card padded workload relative">
+        <div className="between flex-wrap gap-3">
           <h2>Performance · {formatRangeLabel(range)}</h2>
+          <div className="flex min-w-0 items-center gap-2">
           <div className="segments" style={{ margin: 0 }}>
             {[
               { label: "7 days", days: 7 },
@@ -153,30 +152,21 @@ export default async function OperationsPage({
                 </Link>
               );
             })}
-            <details style={{ position: "relative" }}>
+          </div>
+            <details className="shrink-0 md:relative">
               <summary className="btn btn-sm" style={{ listStyle: "none" }}>
                 Custom
               </summary>
               <form
                 action="/operations"
-                className="card padded"
-                style={{
-                  position: "absolute",
-                  right: 0,
-                  top: "calc(100% + 6px)",
-                  zIndex: 10,
-                  display: "flex",
-                  alignItems: "flex-end",
-                  gap: 10,
-                  minWidth: 320,
-                  boxShadow: "0 10px 30px #14192718",
-                }}
+                className="card padded absolute inset-x-4 z-10 mt-1.5 flex items-end gap-2.5 md:inset-x-auto md:right-0 md:top-[calc(100%+6px)] md:mt-0 md:w-80"
+                style={{ boxShadow: "0 10px 30px #14192718" }}
               >
-                <label style={{ flex: 1 }}>
+                <label className="min-w-0 flex-1">
                   <small>From</small>
                   <input name="from" type="date" defaultValue={dateInput(range.from)} />
                 </label>
-                <label style={{ flex: 1 }}>
+                <label className="min-w-0 flex-1">
                   <small>To</small>
                   <input name="to" type="date" defaultValue={dateInput(range.to)} />
                 </label>

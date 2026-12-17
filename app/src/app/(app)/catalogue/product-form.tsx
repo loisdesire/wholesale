@@ -187,7 +187,7 @@ export function ProductForm({
           </button>
         </div>
         <p className="text-xs text-text-muted">
-          Colour, size, or anything else specific to this business (material, model, packaging).
+          Colour, size, material and so on.
         </p>
         {attributes.map((attr, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -236,7 +236,7 @@ export function ProductForm({
           </button>
         </div>
         <p className="text-xs text-text-muted">
-          Quantity breaks (e.g. 10+ units at a lower price). The base price above applies below the lowest tier.
+          Lower prices for bigger quantities.
         </p>
         {tiers.map((tier, i) => (
           <div key={i} className="flex items-center gap-2">

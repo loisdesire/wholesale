@@ -449,7 +449,7 @@ export async function runAIAssist(params: {
       const replyText =
         formatAIReply(collapseRepeat(content)) ||
         (draftOrder
-          ? `Your order is logged under ${draftOrder.reference}.\n\nTotal: ${formatMoneyExact(draftOrder.totalCents)}\n\nNext up is payment — we'll share the details.`
+          ? `Your order is logged under ${draftOrder.reference}.\n\nTotal: ${formatMoneyExact(draftOrder.totalCents)}\n\nNext up is payment. We'll share the details.`
           : "Let me check and get back to you.");
       return {
         replyText,
@@ -880,7 +880,7 @@ export async function runAIAssist(params: {
   // instead of telling the customer we'll "check" something that already happened.
   if (draftOrder) {
     return {
-      replyText: `Your order is logged under ${draftOrder.reference}.\n\nTotal: ${formatMoneyExact(draftOrder.totalCents)}\n\nNext up is payment — we'll share the details.`,
+      replyText: `Your order is logged under ${draftOrder.reference}.\n\nTotal: ${formatMoneyExact(draftOrder.totalCents)}\n\nNext up is payment. We'll share the details.`,
       draftOrder,
       toolCalls: toolCallLog,
       matchedProductImages: requestedProductImages,

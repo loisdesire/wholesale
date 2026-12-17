@@ -493,8 +493,7 @@ export function Nav({
               </button>
             </div>
             <p>
-              Use the daily brief on the dashboard to open urgent chats, unpaid orders, or shipments. Press Ctrl or{" "}
-              ⌘ + K anywhere to search orders, customers, and products.
+              Press Ctrl or ⌘ + K anywhere to search.
             </p>
           </section>
         </div>

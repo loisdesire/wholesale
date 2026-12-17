@@ -494,6 +494,7 @@ input[type="radio"] {
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
+    min-height: 2.75rem; /* 44px tap row on phones */
     font-size: 0.9375rem;
     font-weight: 650;
     color: var(--ink);
