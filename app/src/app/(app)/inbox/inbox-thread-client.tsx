@@ -8,7 +8,7 @@ import {
   Check,
   CheckCheck,
   PanelRight,
-  Plus,
+  ShoppingBag,
   ReceiptText,
   X,
   Play,
@@ -181,7 +181,7 @@ export function InboxThreadClient({
                 href={`/orders/new?customerId=${customer.id}&conversationId=${conversationId}`}
                 className="link"
               >
-                <Plus size={13} />
+                <ShoppingBag size={14} />
                 Create order
               </Link>
             )}

@@ -979,3 +979,88 @@
     display: none;
   }
 }
+
+/* Suggested reply: title and Discard on top, the full-width text, then the two actions. */
+.dx.dx.dx .mail .draft {
+  display: block;
+  padding: 12px 14px;
+}
+.dx.dx.dx .mail .draft > .between:first-child {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.dx.dx.dx .mail .draft > .between:first-child .tools {
+  width: auto;
+  gap: 8px;
+}
+.dx.dx.dx .mail .draft .action {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.dx.dx.dx .mail .draft form > .between {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.dx.dx.dx .mail .draft .btn {
+  min-height: 38px;
+  height: 38px;
+}
+.dx.dx.dx .mail .draft .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* Chat head: back, avatar, name and channel on the left. */
+.dx .chatHead .buyer small {
+  display: inline-block;
+  width: fit-content;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e8f7ef;
+  font-size: 12px;
+}
+.dx .chatHead .buyer > span {
+  display: grid;
+  gap: 2px;
+}
+.dx .replyMode button,
+.dx .chatActions button,
+.dx .chatActions .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+@media (max-width: 800px) {
+  .dx.dx .chatHead .buyer {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+  }
+  .dx.dx .chatHead .buyer .avatar {
+    display: grid;
+    width: 36px;
+    height: 36px;
+  }
+  .dx.dx .chatHead .action svg {
+    display: block;
+  }
+}
+.dx.dx.dx .mail .draft textarea {
+  min-height: 0;
+  height: auto;
+  field-sizing: content;
+  max-height: 160px;
+  margin-top: 10px;
+}
+.dx.dx.dx .mail .draft form > p {
+  margin: 8px 0 0;
+}
+.dx.dx.dx .mail .draft form > .between {
+  margin-top: 10px !important;
+}

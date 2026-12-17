@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, Paperclip, Plus, Send, X, PenLine } from "lucide-react";
+import { ArrowRight, Lock, Package, Paperclip, Send, ShoppingBag, X, PenLine, Zap } from "lucide-react";
 import { formatMoney } from "@/lib/format";
 import {
   discardDraftAction,
@@ -217,6 +217,7 @@ export function InboxComposer({
             }
           }}
         >
+          <Lock size={13} />
           Internal note
         </button>
       </div>
@@ -332,12 +333,14 @@ export function InboxComposer({
               type="button"
               onClick={() => setTools(tools === "quick" ? "" : "quick")}
             >
+              <Zap size={13} />
               Quick replies
             </button>
             <button
               type="button"
               onClick={() => setTools(tools === "product" ? "" : "product")}
             >
+              <Package size={13} />
               Share product
             </button>
             {aiReady && !draft && (
@@ -354,7 +357,7 @@ export function InboxComposer({
               href={`/orders/new?customerId=${customerId}&conversationId=${conversationId}`}
               className="link"
             >
-              <Plus />
+              <ShoppingBag size={13} />
               Create order
             </Link>
           </div>
