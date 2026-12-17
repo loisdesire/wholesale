@@ -12,7 +12,13 @@ export type NewChatCustomerItem = {
   conversationId: string | null;
 };
 
-export function NewChatDrawer({ customers }: { customers: NewChatCustomerItem[] }) {
+export function NewChatDrawer({
+  customers,
+  compact = false,
+}: {
+  customers: NewChatCustomerItem[];
+  compact?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -28,10 +34,22 @@ export function NewChatDrawer({ customers }: { customers: NewChatCustomerItem[] 
 
   return (
     <>
-      <button type="button" className="btn primary" onClick={() => setOpen(true)}>
-        <Plus />
-        New chat
-      </button>
+      {compact ? (
+        <button
+          type="button"
+          className="newChatIcon"
+          aria-label="New chat"
+          title="New chat"
+          onClick={() => setOpen(true)}
+        >
+          <Plus size={18} />
+        </button>
+      ) : (
+        <button type="button" className="btn primary" onClick={() => setOpen(true)}>
+          <Plus />
+          New chat
+        </button>
+      )}
 
       {open && (
         <dialog

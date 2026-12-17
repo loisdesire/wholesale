@@ -28,9 +28,11 @@ type FilterName = (typeof FILTERS)[number];
 export function InboxSidebar({
   conversations,
   currentUserId,
+  newChat,
 }: {
   conversations: InboxSidebarItem[];
   currentUserId: string;
+  newChat?: React.ReactNode;
 }) {
   const params = useParams<{ id?: string }>();
   const activeId = typeof params?.id === "string" ? params.id : null;
@@ -56,15 +58,18 @@ export function InboxSidebar({
 
   return (
     <div className="threads">
-      <label className="find">
-        <Search size={16} />
-        <input
-          aria-label="Search conversations"
-          placeholder="Search conversations"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </label>
+      <div className="threadsTop">
+        <label className="find">
+          <Search size={16} />
+          <input
+            aria-label="Search conversations"
+            placeholder="Search conversations"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        {newChat}
+      </div>
 
       <div className="segments" role="tablist" aria-label="Filter conversations">
         {FILTERS.map((name) => (

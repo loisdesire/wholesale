@@ -127,8 +127,8 @@
 .dx .mail {
   display: grid;
   grid-template-columns: clamp(270px, 23vw, 340px) minmax(0, 1fr);
-  height: calc(100dvh - 220px);
-  min-height: 540px;
+  height: calc(100dvh - 130px);
+  min-height: 480px;
   overflow: hidden;
   position: relative;
 }
@@ -144,8 +144,37 @@
   border-right: 1px solid var(--line);
 }
 
-.dx .threads .find {
-  margin: 18px 14px 12px;
+.dx .threads .threadsTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 14px 12px;
+}
+.dx .threads .threadsTop .find {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.dx .newChatIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: white;
+}
+.dx .newChatIcon:hover {
+  filter: brightness(1.08);
+}
+
+/* Desktop: the inbox fills the screen; the top bar already names the page
+   and New chat sits beside the search. */
+@media (min-width: 801px) {
+  .dx article:has(.mail) > .heading {
+    display: none;
+  }
 }
 
 .dx .threads .segments {
@@ -942,4 +971,11 @@
 }
 .dx .chatDesk > section > .between:first-child {
   display: none;
+}
+
+/* Phone: New chat stays in the page head, so hide the one by the search. */
+@media (max-width: 800px) {
+  .dx .threads .newChatIcon {
+    display: none;
+  }
 }

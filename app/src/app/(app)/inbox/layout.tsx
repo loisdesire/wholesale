@@ -88,7 +88,11 @@ export default async function InboxLayout({ children }: { children: React.ReactN
         </div>
       </div>
       <InboxMailShell>
-        <InboxSidebar conversations={sidebarItems} currentUserId={session!.user.id} />
+        <InboxSidebar
+          conversations={sidebarItems}
+          currentUserId={session!.user.id}
+          newChat={<NewChatDrawer customers={drawerCustomers} compact />}
+        />
         {children}
       </InboxMailShell>
     </>
