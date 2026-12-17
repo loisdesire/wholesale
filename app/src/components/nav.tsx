@@ -252,7 +252,7 @@ export function Nav({
 
         <div className="bottom">
           {userRole === "OWNER" && (
-            <Link href="/operations/settings">
+            <Link href="/operations/settings?tab=integrations">
               <Link2 />
               Integrations
             </Link>
@@ -261,12 +261,6 @@ export function Nav({
             <LifeBuoy />
             Help center
           </button>
-          {userRole === "OWNER" && (
-            <Link href="/operations/settings">
-              <Settings />
-              Settings
-            </Link>
-          )}
           <div className="profile">
             <Avatar name={userName || "?"} />
             <strong style={{ minWidth: 0, flex: 1 }}>

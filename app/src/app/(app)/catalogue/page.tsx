@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {
   ArrowUpDown,
-  CheckCircle2,
   ChevronRight,
   LayoutGrid,
   List,
@@ -163,19 +162,19 @@ export default async function CataloguePage({
         <div>
           <h1>Catalogue</h1>
           <p>
-            {activeCount} active {activeCount === 1 ? "product" : "products"}, {totalUnits} units available
+            {activeCount} active, {totalUnits} in stock
           </p>
         </div>
         <div className="tools">
           {org?.slug && (
-            <Link href={`/chat/${org.slug}`} className="btn">
+            <Link href={`/chat/${org.slug}`} className="btn catToolBtn" aria-label="View store" title="View store">
               <Store size={16} />
-              View store
+              <span>View store</span>
             </Link>
           )}
-          <Link href="/catalogue/import" className="btn">
+          <Link href="/catalogue/import" className="btn catToolBtn" aria-label="Import or export CSV" title="Import or export CSV">
             <ArrowUpDown size={16} />
-            CSV
+            <span>CSV</span>
           </Link>
           <Link href="/catalogue/new" className="btn primary">
             <Plus size={16} />
@@ -188,7 +187,7 @@ export default async function CataloguePage({
 
       <div className="catToolbar">
         <div className="segments" role="navigation" aria-label="Filter by status">
-          {tabs.map((f) => {
+          {tabs.filter((f) => f.value === undefined || f.count > 0).map((f) => {
             const active = statusFilter === f.value;
             return (
               <Link
@@ -213,7 +212,7 @@ export default async function CataloguePage({
             name="q"
             defaultValue={query}
             aria-label="Search catalogue"
-            placeholder="Search name or SKU..."
+            placeholder="Search products"
           />
         </form>
 
@@ -252,7 +251,7 @@ export default async function CataloguePage({
             const thumbnail = p.images[0];
             const isIndexed = Boolean(thumbnail && thumbnail.embedding.length > 0);
             const variantLine = variant
-              ? Object.values(variant).filter(Boolean).join(" / ") || "Standard"
+              ? [...new Set(Object.values(variant).filter(Boolean))].join(", ") || "Standard"
               : "Standard";
 
             return (
@@ -268,19 +267,21 @@ export default async function CataloguePage({
                   ) : (
                     <Avatar name={p.name} size={isList ? "thumb" : "lg"} shape="tile" />
                   )}
-                  {!isList && isIndexed && (
-                    <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-surface/95 px-2 py-0.5 text-[12px] font-semibold text-status-success-fg shadow-2xs">
-                      <CheckCircle2 size={11} />
-                      Indexed
+                  {!isList && thumbnail && !isIndexed && (
+                    <span className="photoFlag" title="Customers can't find this product by sending a photo yet">
+                      Photo search off
                     </span>
                   )}
+                  {!isList && <span className="photoStock">{stockBadge(p.active, stock)}</span>}
                 </span>
 
                 <span className="catName min-w-0 flex-1">
                   <strong>{p.name}</strong>
-                  <small>
-                    {p.sku}, {variantLine}
-                  </small>
+                  {isList && (
+                    <small>
+                      {p.sku}, {variantLine}
+                    </small>
+                  )}
                 </span>
 
                 <span className="catBottom">

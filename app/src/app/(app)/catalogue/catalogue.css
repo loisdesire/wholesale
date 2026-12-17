@@ -802,3 +802,92 @@
     font-size: 12px;
   }
 }
+
+/* Photo tile flags: desktop warns only when photo search is off; phones show stock on the photo. */
+.dx .catTile .catPhoto .photoFlag,
+.dx .catTile .catPhoto .photoStock {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.dx .catTile .catPhoto .photoFlag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-status-warning-bg, #fff7e6);
+  color: var(--color-status-warning-fg, #8a5a00);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dx .catTile .catPhoto .photoStock {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  /* Header: title left, icon tools right. */
+  .dx.dx.dx .catalogue3 > .heading {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .dx.dx.dx .catalogue3 > .heading .tools {
+    width: auto;
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .dx.dx.dx .catalogue3 > .heading .tools .btn {
+    flex: none;
+    height: 40px;
+    min-height: 40px;
+  }
+  .dx.dx.dx .catalogue3 > .heading .tools .catToolBtn {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .dx.dx.dx .catalogue3 > .heading .tools .catToolBtn span {
+    display: none;
+  }
+
+  /* Agent banner: one slim row. */
+  .dx.dx.dx .agentBanner {
+    padding: 10px 10px 10px 14px;
+  }
+  .dx.dx.dx .agentBanner::before,
+  .dx.dx.dx .agentBanner img,
+  .dx.dx.dx .agentBanner p {
+    display: none;
+  }
+  .dx.dx.dx .agentBanner > div {
+    max-width: none;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .dx.dx.dx .agentBanner h2 {
+    margin: 0;
+    font-size: 14px;
+    flex: 1;
+    min-width: 0;
+  }
+  .dx.dx.dx .agentBanner .btn {
+    margin: 0;
+    flex: none;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  /* Tiles: stock on the photo, price alone below. */
+  .dx.dx.dx .catTile .catPhoto .photoFlag,
+  .dx.dx.dx .catTile .catBottom .stockLabel {
+    display: none;
+  }
+  .dx.dx.dx .catTile .catPhoto .photoStock {
+    display: block;
+  }
+  .dx.dx.dx .catTile .catPhoto .photoStock .stockLabel {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+}
