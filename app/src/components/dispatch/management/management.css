@@ -428,3 +428,68 @@
     text-align: right;
   }
 }
+
+/* Operations: title with a Reports link; attention rows put the facts first. */
+.dx .opsHead {
+  flex-direction: row;
+  align-items: center;
+}
+.dx .attnRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.dx .attnText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.dx .attnText b {
+  font-weight: 600;
+  font-size: 14px;
+}
+.dx .attnText small {
+  font-size: 13px;
+}
+.dx .attnFoot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+.dx.dx .attnFoot select {
+  height: 34px;
+  min-height: 34px;
+  max-width: 160px;
+  width: auto;
+  padding: 0 28px 0 10px;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .dx .attnRow {
+    display: grid;
+    gap: 8px;
+  }
+  .dx .attnFoot {
+    gap: 10px;
+  }
+  .dx .attnFoot > b {
+    margin-right: auto;
+  }
+}
+.dx.dx.dx .opsStockLink {
+  margin-top: 8px;
+  min-height: 0;
+}
+.dx.dx.dx .attnFoot select {
+  height: 36px;
+  min-height: 36px;
+  max-width: 170px;
+  font-size: 13px;
+}
+.dx .attnFoot > :last-child {
+  margin-left: auto;
+}

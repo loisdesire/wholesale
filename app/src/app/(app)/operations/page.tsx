@@ -38,22 +38,12 @@ export default async function OperationsPage({
 
   return (
     <div className="admin">
-      <div className="heading between">
-        <div>
-          <h1>Operations</h1>
-        </div>
-        <div className="tools" style={{ marginTop: 0 }}>
-          {isOwner && (
-            <Link href="/operations/settings" className="btn">
-              <SlidersHorizontal size={16} />
-              Alert thresholds
-            </Link>
-          )}
-          <Link href="/reports" className="btn">
-            Reports
-            <ArrowUpRight size={16} />
-          </Link>
-        </div>
+      <div className="heading between opsHead">
+        <h1>Operations</h1>
+        <Link href="/reports" className="link">
+          Reports
+          <ArrowUpRight size={15} />
+        </Link>
       </div>
 
       {outOfStock.length > 0 && (
@@ -61,22 +51,20 @@ export default async function OperationsPage({
           className="card padded"
           style={{ background: "#fff8eb", borderColor: "#f3d8a8", marginBottom: 22 }}
         >
-          <div className="between flex-wrap">
-            <b className="owed">
-              {outOfStock.length} active product{outOfStock.length === 1 ? " is" : "s are"} out of stock
-            </b>
-            <Link href="/catalogue" className="link whitespace-nowrap">
-              Review the catalogue
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-          <p style={{ marginTop: 6 }}>
+          <b className="owed">
+            {outOfStock.length} {outOfStock.length === 1 ? "product is" : "products are"} out of stock
+          </b>
+          <p style={{ marginTop: 4 }}>
             {outOfStock
               .slice(0, 8)
               .map((p) => `${p.name} (${p.sku})`)
               .join(", ")}
-            {outOfStock.length > 8 ? `, and ${outOfStock.length - 8} more` : ""}.
+            {outOfStock.length > 8 ? `, and ${outOfStock.length - 8} more` : ""}
           </p>
+          <Link href="/catalogue" className="link opsStockLink">
+            Review the catalogue
+            <ArrowRight size={14} />
+          </Link>
         </section>
       )}
 
@@ -106,16 +94,17 @@ export default async function OperationsPage({
         ) : (
           <div style={{ marginTop: 14 }}>
             {attention.map((item) => (
-              <div key={item.key} className="workRow">
-                <SeverityBadge severity={item.severity} />
-                <Link href={item.href} className="workLink">
+              <div key={item.key} className="attnRow">
+                <Link href={item.href} className="attnText">
                   <b>
                     {item.reference}
                     {item.customer ? `, ${item.customer}` : ""}
                   </b>
-                  <small>{item.reasons.join(". ")}</small>
+                  <small>{item.reasons.join(", ")}</small>
                 </Link>
-                {item.amountCents !== null && <b>{formatMoney(item.amountCents)}</b>}
+                <div className="attnFoot">
+                <SeverityBadge severity={item.severity} />
+                {item.amountCents !== null && <b className="font-tabular">{formatMoney(item.amountCents)}</b>}
                 <AssigneeControl
                   kind={item.kind}
                   id={item.id}
@@ -124,6 +113,7 @@ export default async function OperationsPage({
                   isOwner={isOwner}
                   currentUserId={session!.user.id}
                 />
+                </div>
               </div>
             ))}
           </div>

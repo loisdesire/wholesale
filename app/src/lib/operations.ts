@@ -203,41 +203,41 @@ export async function getAttentionItems(organizationId: string, now = new Date()
       amountCents: null,
       assignee: c.assignedTo,
       severity: tiered(h, sla.conversationWaitingCriticalHours),
-      reason: `Customer has been waiting ${formatAge(h)} for a reply`,
+      reason: `Waiting ${formatAge(h)} for a reply`,
     });
   }
   for (const o of drafts) {
-    add({ ...orderBase(o, o.createdAt), severity: "info", reason: `Draft not confirmed after ${formatAge(hoursSince(o.createdAt))}` });
+    add({ ...orderBase(o, o.createdAt), severity: "info", reason: `Draft for ${formatAge(hoursSince(o.createdAt))}, not confirmed` });
   }
   for (const o of unpaid) {
     const h = hoursSince(o.confirmedAt ?? o.createdAt);
-    add({ ...orderBase(o, o.confirmedAt ?? o.createdAt), severity: tiered(h, sla.paymentOverdueCriticalHours), reason: `Payment overdue, confirmed ${formatAge(h)} ago` });
+    add({ ...orderBase(o, o.confirmedAt ?? o.createdAt), severity: tiered(h, sla.paymentOverdueCriticalHours), reason: `Payment overdue, unpaid ${formatAge(h)}` });
   }
   for (const o of unshipped) {
     const h = hoursSince(o.paidAt ?? o.createdAt);
-    add({ ...orderBase(o, o.paidAt ?? o.createdAt), severity: tiered(h, sla.shipOverdueCriticalHours), reason: `Paid ${formatAge(h)} ago and not shipped` });
+    add({ ...orderBase(o, o.paidAt ?? o.createdAt), severity: tiered(h, sla.shipOverdueCriticalHours), reason: `Paid ${formatAge(h)} ago, not shipped` });
   }
   for (const o of partial) {
     const last = o.shipments[0]?.createdAt ?? o.paidAt ?? o.createdAt;
     const h = hoursSince(last);
     if (h >= sla.partialStaleWarnHours) {
-      add({ ...orderBase(o, last), severity: "warning", reason: `Part-shipped and nothing new has gone out for ${formatAge(h)}` });
+      add({ ...orderBase(o, last), severity: "warning", reason: `Part-shipped, nothing sent for ${formatAge(h)}` });
     }
   }
   for (const o of pastDue) {
-    add({ ...orderBase(o, o.dueAt!), severity: "critical", reason: `Past its due date by ${formatAge(hoursSince(o.dueAt!))}` });
+    add({ ...orderBase(o, o.dueAt!), severity: "critical", reason: `Past due by ${formatAge(hoursSince(o.dueAt!))}` });
   }
   for (const r of returnsWaiting) {
     const h = hoursSince(r.createdAt);
-    add({ ...returnBase(r, r.createdAt), severity: tiered(h, sla.returnDecisionCriticalHours), reason: `Return waiting ${formatAge(h)} for the owner's decision` });
+    add({ ...returnBase(r, r.createdAt), severity: tiered(h, sla.returnDecisionCriticalHours), reason: `Return waiting ${formatAge(h)} for a decision` });
   }
   for (const r of returnsToReceive) {
     const h = hoursSince(r.decidedAt!);
-    add({ ...returnBase(r, r.decidedAt!), severity: "warning", reason: `Approved ${formatAge(h)} ago but the goods haven't been booked in` });
+    add({ ...returnBase(r, r.decidedAt!), severity: "warning", reason: `Approved ${formatAge(h)} ago, goods not booked in` });
   }
   for (const r of refundsToPay) {
     const h = hoursSince(r.decidedAt!);
-    add({ ...returnBase(r, r.decidedAt!), severity: tiered(h, sla.refundPayCriticalHours), reason: `Refund approved ${formatAge(h)} ago and still unpaid` });
+    add({ ...returnBase(r, r.decidedAt!), severity: tiered(h, sla.refundPayCriticalHours), reason: `Refund unpaid ${formatAge(h)} after approval` });
   }
 
   const truncated = [conversations, drafts, unpaid, unshipped, partial, pastDue, returnsWaiting, returnsToReceive, refundsToPay].some(

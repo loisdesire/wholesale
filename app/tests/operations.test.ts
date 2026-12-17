@@ -282,7 +282,7 @@ describe("operations: assignment, notifications, attention, reports", () => {
       const matches = items.filter((i) => i.id === o.id);
       expect(matches).toHaveLength(1);
       expect(matches[0].severity).toBe("critical"); // past-due always critical
-      expect(matches[0].reasons).toEqual([expect.stringMatching(/Past its due date/), expect.stringMatching(/Payment overdue/)]);
+      expect(matches[0].reasons).toEqual([expect.stringMatching(/Past due by/), expect.stringMatching(/Payment overdue/)]);
     });
 
     it("a waiting customer conversation is flagged with the right tier, and its name isn't duplicated", async () => {
