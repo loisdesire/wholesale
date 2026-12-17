@@ -8,7 +8,7 @@
   background: white;
   color: var(--ink);
   overflow: clip;
-  font-family: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-size: 15px;
 }
 .marketing *,

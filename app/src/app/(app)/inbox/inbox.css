@@ -645,6 +645,90 @@
   }
 }
 
+@media (max-width: 760px) {
+  .dx .mail.reading .chatHead {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    min-height: 58px;
+  }
+
+  .dx .mail.reading .chatMeta {
+    background: #ffffff;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--line);
+    gap: 10px;
+  }
+
+  .dx .mail.reading .orderStrip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    padding: 8px 14px;
+    gap: 12px;
+    background: #f9faff;
+  }
+
+  .dx .mail.reading .orderStrip .link {
+    flex: none;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .dx .mail.reading .messages {
+    background: #f4f6fb;
+    padding: 16px 14px;
+    font-size: 14px;
+    line-height: 1.48;
+  }
+
+  .dx .mail.reading .messages > small {
+    display: table;
+    margin: 10px auto 14px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(20, 25, 39, 0.06);
+    color: #5b6378;
+    font-size: 11px;
+    font-weight: 560;
+  }
+
+  .dx .mail.reading .messages > div:not(.tools) {
+    max-width: 84%;
+    border-radius: 18px 18px 18px 5px;
+    padding: 11px 14px;
+    margin: 8px 0;
+    box-shadow: 0 1px 2px rgba(20, 25, 39, 0.04);
+  }
+
+  .dx .mail.reading .messages > div.mine {
+    border-radius: 18px 18px 5px 18px;
+    box-shadow: 0 2px 10px rgba(48, 79, 255, 0.2);
+  }
+
+  .dx .mail.reading .msgMeta {
+    font-size: 11px;
+    margin-top: 5px;
+    opacity: 0.78;
+  }
+
+  .dx .mail.reading .composer {
+    background: #ffffff;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 18px rgba(20, 25, 39, 0.05);
+    padding: 8px 12px calc(10px + var(--bottom-safe));
+  }
+
+  .dx .mail.reading .composer > .between {
+    border-radius: 22px;
+    background: #f4f6fb;
+    border-color: #e3e6f0;
+    padding: 4px 6px 4px 10px;
+  }
+}
+
 @media (max-width: 520px) {
   .dx .segments button {
     font-size: 12px;
@@ -655,33 +739,10 @@
     margin-top: -10px;
   }
 
-  .dx .orderStrip {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    white-space: nowrap;
-    scrollbar-width: none;
-    padding: 8px 14px;
-    gap: 12px;
-  }
-
-  .dx .orderStrip .link {
-    flex: none;
-  }
-
-  .dx .messages {
-    padding: 12px;
-    font-size: 13px;
-  }
-
   .dx .draft {
     padding: 10px;
     margin: 8px 8px 0;
     font-size: 12px;
-  }
-
-  .dx .composer {
-    padding: 10px;
-    gap: 8px;
   }
 
   .dx .drawer .buyer {
