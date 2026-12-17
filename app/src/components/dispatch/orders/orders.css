@@ -368,7 +368,7 @@
 }
 .dx .lineFields {
   display: grid;
-  grid-template-columns: 1.25fr 0.65fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
   gap: 12px;
 }
 .dx .buildLine .goods {
@@ -607,13 +607,8 @@
     font-size: 12px;
     padding-inline: 11px;
   }
-  /* Variant takes its own row (mobile.css); qty and price share the next one. */
   .dx .lineFields {
     gap: 8px;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  }
-  .dx .lineFields label:first-child {
-    grid-column: 1 / -1;
   }
   .dx .lineFields input {
     padding: 10px 5px;

@@ -308,13 +308,6 @@ export function NewOrderForm({
                       </div>
                       <div className="lineFields">
                         <label>
-                          Variant
-                          <input
-                            readOnly
-                            value={product.variantLabel || "Standard"}
-                          />
-                        </label>
-                        <label>
                           Qty (min {product.moq})
                           <input
                             type="number"

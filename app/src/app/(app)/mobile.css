@@ -414,9 +414,6 @@
     gap: 10px;
   }
 
-  .dx .lineFields label:first-child {
-    grid-column: 1 / -1;
-  }
 
   .dx .lineFields input {
     padding: 10px;

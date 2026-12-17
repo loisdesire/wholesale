@@ -247,12 +247,8 @@ export default async function CataloguePage({
         <div className={isList ? "catList card" : "catGrid"}>
           {products.map((p) => {
             const stock = stockMap.get(p.id)?.available ?? 0;
-            const variant = p.variantAttributes as Record<string, string> | null;
             const thumbnail = p.images[0];
             const isIndexed = Boolean(thumbnail && thumbnail.embedding.length > 0);
-            const variantLine = variant
-              ? [...new Set(Object.values(variant).filter(Boolean))].join(", ") || "Standard"
-              : "Standard";
 
             return (
               <Link
@@ -277,11 +273,7 @@ export default async function CataloguePage({
 
                 <span className="catName min-w-0 flex-1">
                   <strong>{p.name}</strong>
-                  {isList && (
-                    <small>
-                      {p.sku}, {variantLine}
-                    </small>
-                  )}
+                  {isList && <small>{p.sku}</small>}
                 </span>
 
                 <span className="catBottom">

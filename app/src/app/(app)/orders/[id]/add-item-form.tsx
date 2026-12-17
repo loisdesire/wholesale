@@ -34,7 +34,7 @@ export function AddItemForm({ orderId, products }: { orderId: string; products: 
             {products.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
-                {p.variantLabel ? ` (${p.variantLabel})` : ""}, {formatMoney(p.priceCents)},{" "}
+                , {formatMoney(p.priceCents)},{" "}
                 {p.stock} in stock{p.moq > 1 ? `, MOQ ${p.moq}` : ""}
               </option>
             ))}

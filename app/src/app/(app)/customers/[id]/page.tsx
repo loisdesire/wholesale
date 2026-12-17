@@ -229,11 +229,7 @@ export default async function CustomerDetailPage({
 
   const productOptions = products.map((p) => ({
     id: p.id,
-    label: `${p.name}${
-      p.variantAttributes
-        ? ` (${Object.values(p.variantAttributes as Record<string, string>).join(" / ")})`
-        : ""
-    }, ${p.sku}`,
+    label: `${p.name}, ${p.sku}`,
     priceNaira: p.priceCents / 100,
   }));
 

@@ -134,7 +134,7 @@ export default async function OrderDetailPage({
   ]);
   const returnableLines = order.items.map((item) => ({
     orderItemId: item.id,
-    label: `${item.product.name}${item.variantLabel ? ` (${item.variantLabel})` : ""}`,
+    label: `${item.product.name}`,
     sku: item.product.sku,
     returnable: returnable.get(item.id) ?? 0,
     unit: item.product.unit,
@@ -165,7 +165,7 @@ export default async function OrderDetailPage({
   }
   const shipLines = order.items.map((item) => ({
     orderItemId: item.id,
-    label: `${item.product.name}${item.variantLabel ? ` (${item.variantLabel})` : ""}`,
+    label: `${item.product.name}`,
     sku: item.product.sku,
     ordered: item.quantity,
     shipped: shippedByItem.get(item.id) ?? 0,
@@ -266,7 +266,6 @@ export default async function OrderDetailPage({
                       <b>{item.product.name}</b>
                       <small>
                         {item.product.sku}
-                        {item.variantLabel ? `, ${item.variantLabel}` : ""}
                       </small>
                     </div>
                   </div>
@@ -331,19 +330,15 @@ export default async function OrderDetailPage({
                   orderId={order.id}
                   lines={order.items.map((item) => ({
                     orderItemId: item.id,
-                    label: `${item.product.name}${item.variantLabel ? ` (${item.variantLabel})` : ""}`,
+                    label: `${item.product.name}`,
                     sku: item.product.sku,
                     quantity: item.quantity,
                     moq: item.product.moq,
                   }))}
                   products={activeProducts.map((p) => {
-                    const variant = p.variantAttributes as Record<
-                      string,
-                      string
-                    > | null;
                     return {
                       id: p.id,
-                      label: `${p.name}${variant ? ` (${Object.values(variant).join(" / ")})` : ""}`,
+                      label: p.name,
                     };
                   })}
                 />
@@ -443,7 +438,7 @@ export default async function OrderDetailPage({
                     {sh.items
                       .map(
                         (it) =>
-                          `${it.quantity} × ${it.orderItem.product.name}${it.orderItem.variantLabel ? ` (${it.orderItem.variantLabel})` : ""}`,
+                          `${it.quantity} × ${it.orderItem.product.name}`,
                       )
                       .join(", ")}
                   </p>
@@ -494,9 +489,6 @@ export default async function OrderDetailPage({
                       >
                         <span>
                           {item.quantity} × {item.orderItem.product.name}
-                          {item.orderItem.variantLabel
-                            ? ` (${item.orderItem.variantLabel})`
-                            : ""}
                         </span>
                         <small>
                           {ret.kind !== "RETURN"
@@ -653,7 +645,6 @@ export default async function OrderDetailPage({
           <div className="between billRow" key={item.id}>
             <span>
               {item.product.name}
-              {item.variantLabel ? `, ${item.variantLabel}` : ""}
               <small>
                 {item.quantity} ×{" "}
                 {formatMoney(item.unitPriceCents, order.currency)}

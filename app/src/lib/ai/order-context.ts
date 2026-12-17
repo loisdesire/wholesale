@@ -40,7 +40,7 @@ export async function listOpenDrafts(organizationId: string, conversationId: str
       orderItemId: i.id,
       productId: i.productId,
       quantity: i.quantity,
-      label: `${i.product.name}${i.variantLabel ? ` (${i.variantLabel})` : ""}`,
+      label: `${i.product.name}`,
     })),
   }));
 }
@@ -118,7 +118,7 @@ export async function getCustomerOrdersForAI(organizationId: string, customerId:
       status: STATUS_TEXT[o.status],
       placedOn: o.createdAt.toISOString().slice(0, 10),
       total: formatMoney(o.totalCents),
-      items: o.items.map((i) => `${i.quantity} × ${i.product.name}${i.variantLabel ? ` (${i.variantLabel})` : ""}`),
+      items: o.items.map((i) => `${i.quantity} × ${i.product.name}`),
       shipments: o.shipments.map((s) => ({
         shippedOn: s.createdAt.toISOString().slice(0, 10),
         units: s.items.reduce((n, x) => n + x.quantity, 0),

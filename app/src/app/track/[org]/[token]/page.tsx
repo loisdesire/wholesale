@@ -114,12 +114,7 @@ export default async function TrackPage({
           <ul className="trackList">
             {view.items.map((i, n) => (
               <li key={n}>
-                <span>
-                  {i.name}
-                  {i.variantLabel ? (
-                    <span className="trackMuted"> ({i.variantLabel})</span>
-                  ) : null}
-                </span>
+                <span>{i.name}</span>
                 <span className="trackMuted" style={{ flexShrink: 0 }}>
                   {i.shipped > 0
                     ? `${i.shipped} of ${i.quantity} shipped`

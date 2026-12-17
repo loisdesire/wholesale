@@ -85,10 +85,9 @@ export async function createDraftOrder(params: {
           `${product.name} has a minimum order quantity of ${product.moq}, but ${item.quantity} was requested.`
         );
       }
-      const variant = product.variantAttributes as Record<string, string> | null;
       return {
         productId: product.id,
-        variantLabel: variant ? Object.values(variant).join(" / ") : null,
+        variantLabel: null,
         quantity: item.quantity,
         unitPriceCents: resolveUnitPriceCents(
           product.priceCents,
@@ -184,12 +183,11 @@ export async function addOrderItem(params: {
     }
 
     const agreedPrices = await getCustomerPriceMap(params.organizationId, order.customerId, [product.id], tx);
-    const variant = product.variantAttributes as Record<string, string> | null;
     await tx.orderItem.create({
       data: {
         orderId: order.id,
         productId: product.id,
-        variantLabel: variant ? Object.values(variant).join(" / ") : null,
+        variantLabel: null,
         quantity: params.quantity,
         unitPriceCents: resolveUnitPriceCents(
           product.priceCents,
@@ -483,13 +481,12 @@ export async function amendConfirmedOrder(params: {
     for (const line of newLines) {
       const product = productMap.get(line.productId);
       if (!product) throw new OrderStateError("One of the added products could not be found.");
-      const variant = product.variantAttributes as Record<string, string> | null;
       bump(line.productId, line.quantity);
       await tx.orderItem.create({
         data: {
           orderId: order.id,
           productId: product.id,
-          variantLabel: variant ? Object.values(variant).join(" / ") : null,
+          variantLabel: null,
           quantity: line.quantity,
           unitPriceCents: priceFor(line.productId, line.quantity),
         },

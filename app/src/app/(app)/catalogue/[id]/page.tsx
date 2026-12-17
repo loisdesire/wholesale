@@ -48,10 +48,6 @@ export default async function ProductDetailPage({
     }),
   ]);
 
-  const variant = product.variantAttributes as Record<string, string> | null;
-  const variantLine = variant
-    ? Object.values(variant).filter(Boolean).join(" / ") || "Standard"
-    : "Standard";
   const thumbnail = product.images[0];
 
   const stockBadge = !product.active ? (
@@ -66,11 +62,8 @@ export default async function ProductDetailPage({
     <span className="stockLabel few">
       Only {figures.available} left
     </span>
-  ) : (
-    <span className="stockLabel">
-      {figures.available} in stock
-    </span>
-  );
+  ) : null;
+  const simpleStock = figures.reserved === 0 && figures.damaged === 0;
 
   const movementRows: MovementRow[] = movements.map((m) => ({
     id: m.id,
@@ -101,15 +94,23 @@ export default async function ProductDetailPage({
           )}
           <div>
             <h1>{product.name}</h1>
-            <p>
-              {product.sku}, {variantLine}, {formatMoney(product.priceCents, product.currency)} per {product.unit}
+            <p className="prodPrice">
+              <b>{formatMoney(product.priceCents, product.currency)}</b>
+              {product.unit.trim().toLowerCase() !== "piece" && <> per {product.unit}</>}
             </p>
+            <p className="prodSku">SKU {product.sku}</p>
           </div>
         </div>
-        {stockBadge}
       </div>
 
-      {/* Stock at a glance: available, on hand, reserved, damaged */}
+      {/* Stock at a glance. Nothing reserved or damaged: one line. Otherwise the full split. */}
+      {simpleStock ? (
+        <div className="card stockOne">
+          <span>Available</span>
+          <b>{figures.available}</b>
+          {stockBadge}
+        </div>
+      ) : (
       <div className="card padded mb-5">
         <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[#eef0f6]" aria-hidden="true">
           {figures.available > 0 && (
@@ -139,6 +140,7 @@ export default async function ProductDetailPage({
           ))}
         </dl>
       </div>
+      )}
 
       <ProductDetailTabs
         detailsSlot={
@@ -149,7 +151,7 @@ export default async function ProductDetailPage({
               defaultValues={{
                 sku: product.sku,
                 name: product.name,
-                attributes: variant ?? undefined,
+                attributes: (product.variantAttributes as Record<string, string> | null) ?? undefined,
                 priceNaira: product.priceCents / 100,
                 costNaira: product.costCents ? product.costCents / 100 : undefined,
                 moq: product.moq,
