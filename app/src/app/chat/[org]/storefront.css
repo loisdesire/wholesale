@@ -602,7 +602,7 @@ body:has(.buySheet[open]) {
 }
 .boutique .buySheet label textarea {
   min-height: 82px;
-  resize: vertical;
+  resize: none;
 }
 .boutique .quoteDone {
   background: #eff3ff;

@@ -434,7 +434,7 @@
   padding: 9px 11px;
   font-size: 13px;
   color: #141927;
-  resize: vertical;
+  resize: none;
   margin-top: 8px;
 }
 
@@ -1063,4 +1063,10 @@
 }
 .dx.dx.dx .mail .draft form > .between {
   margin-top: 10px !important;
+}
+.dx.dx.dx .mail .draft > form {
+  gap: 0;
+}
+.dx.dx.dx .mail .draft > form > p {
+  margin-top: 8px !important;
 }

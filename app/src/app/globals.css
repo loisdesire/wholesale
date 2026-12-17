@@ -596,3 +596,8 @@ input[type="radio"] {
     break-inside: avoid;
   }
 }
+
+/* No drag-to-resize corner on text boxes anywhere; they size from their rows. */
+textarea {
+  resize: none;
+}
