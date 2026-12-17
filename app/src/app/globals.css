@@ -354,7 +354,7 @@ input[type="radio"] {
     color: var(--ink);
   }
   .eyebrow {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 650;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -390,7 +390,7 @@ input[type="radio"] {
   .thead-row {
     border-bottom: 1px solid var(--line);
     text-align: left;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 650;
     letter-spacing: 0.06em;
     text-transform: uppercase;

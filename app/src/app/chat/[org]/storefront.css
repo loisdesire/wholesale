@@ -172,7 +172,7 @@
   border-radius: 99px;
   min-width: 20px;
   padding: 3px 5px;
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 .boutique :is(.openBag, .heroCopy button, .buyAction):hover:not(:disabled) {
@@ -202,7 +202,7 @@
   width: 64%;
 }
 .boutique .eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.135em;
   text-transform: uppercase;
   color: #2645df;
@@ -726,7 +726,7 @@ body:has(.buySheet[open]) {
     margin: 13px 0 20px;
   }
   .boutique .eyebrow {
-    font-size: 9px;
+    font-size: 12px;
     letter-spacing: 0.06em;
   }
   .boutique .eyebrow:before {

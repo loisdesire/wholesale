@@ -191,7 +191,7 @@
 }
 
 .dx .thread small:last-child {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .dx .thread i {
@@ -373,7 +373,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.78;
 }
 
@@ -568,7 +568,7 @@
 /* Responsive breakpoints */
 @media (max-width: 1120px) {
   .dx .threads .segments button {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .dx .chatHead,
@@ -640,11 +640,11 @@
 
   .dx .mail .chatActions {
     gap: 9px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .dx .mail .chatActions .link {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .dx .drawer {
@@ -698,7 +698,7 @@
     border-radius: 999px;
     background: rgba(20, 25, 39, 0.06);
     color: #5b6378;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 560;
   }
 
@@ -718,7 +718,7 @@
   }
 
   .dx .mail.reading .msgMeta {
-    font-size: 11px;
+    font-size: 12px;
     margin-top: 5px;
     opacity: 0.78;
   }
@@ -756,5 +756,76 @@
 
   .dx .drawer .buyer {
     min-width: 0;
+  }
+}
+
+/* Chat row: name and time on top, last message and any flag under it. */
+.dx .thread {
+  align-items: center;
+}
+.dx .thread .threadText {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.dx .thread .threadLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.dx .thread .threadLine b {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dx .thread .threadLine time {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.dx .thread .threadLine small,
+.dx .thread .threadLine small:last-child {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+}
+.dx .thread .threadLine em {
+  flex: none;
+}
+.dx .thread .needsReply {
+  color: var(--blue);
+  font-weight: 600;
+}
+.dx .avatar {
+  line-height: 1;
+}
+
+@media (max-width: 800px) {
+  /* On a phone the list stands alone, so no row is "open" until tapped. */
+  .dx .mail:not(.reading) .thread.on {
+    background: none;
+  }
+
+  /* Title and New chat on one row; the count stays under the title. */
+  .dx article:has(.mail) > .heading {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .dx article:has(.mail) > .heading > .tools {
+    width: auto;
+  }
+  .dx article:has(.mail) > .heading > .tools > .btn {
+    flex: none;
+    min-height: 40px;
+    height: 40px;
+    padding: 0 16px;
   }
 }

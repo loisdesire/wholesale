@@ -236,7 +236,7 @@
   text-transform: uppercase;
   color: #9096a5;
   letter-spacing: 0.085em;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 620;
   margin: 29px 12px 11px;
 }
@@ -370,7 +370,7 @@
 .dx .search kbd {
   margin-left: auto;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   border: 1px solid var(--line);
   background: white;
   border-radius: 4px;
@@ -598,7 +598,7 @@
   flex: 1;
   min-height: 122px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .dx .gridline {
@@ -788,7 +788,7 @@
 }
 
 .dx .tabs span {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .dx .tabs .chosen {
@@ -1019,7 +1019,7 @@
     font-size: 13px;
   }
   .dx .status {
-    font-size: 11px;
+    font-size: 12px;
   }
   .dx .wave {
     width: 80%;
@@ -1116,7 +1116,7 @@
     padding-inline: 16px;
   }
   .dx .plot {
-    font-size: 10px;
+    font-size: 12px;
     margin-left: 42px;
   }
   .dx .sales {
@@ -1124,10 +1124,10 @@
     padding: 17px;
   }
   .dx .days span {
-    font-size: 10px;
+    font-size: 12px;
   }
   .dx .select {
-    font-size: 11px;
+    font-size: 12px;
   }
   .dx .labels {
     display: none;

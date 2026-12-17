@@ -269,7 +269,7 @@
   margin-top: 4px;
 }
 .dx .crmEvent > span:nth-child(2) small:last-child {
-  font-size: 11px;
+  font-size: 12px;
 }
 .dx .crmBody form,
 .dx .crmSide form,
@@ -477,7 +477,7 @@
     gap: 9px;
   }
   .dx .buyerRow .crmPerson small {
-    font-size: 11px;
+    font-size: 12px;
   }
   .dx .crmEvent {
     gap: 6px;

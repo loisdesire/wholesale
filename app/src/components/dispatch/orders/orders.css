@@ -475,7 +475,7 @@
     font-size: clamp(14px, 3vw, 19px);
   }
   .dx .stats small {
-    font-size: 11px;
+    font-size: 12px;
   }
   .dx .record {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -590,7 +590,7 @@
     justify-content: space-between;
   }
   .dx .orderTrack div {
-    font-size: 11px;
+    font-size: 12px;
     flex-direction: column;
     gap: 6px;
   }

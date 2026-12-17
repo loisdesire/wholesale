@@ -215,7 +215,7 @@
 
 .dx .reportSubMetrics .subHint {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -275,7 +275,7 @@
   position: absolute;
   right: calc(100% + 10px);
   transform: translateY(-50%);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .dx .salesPlot .bars {
@@ -315,7 +315,7 @@
   position: absolute;
   top: calc(100% + 11px);
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .dx .plotTip {
@@ -548,13 +548,13 @@
     gap: 6px;
   }
   .dx .reportMetrics small {
-    font-size: 11px;
+    font-size: 12px;
   }
   .dx .reportMetrics strong {
     font-size: 17px;
   }
   .dx .salesPlot button small {
-    font-size: 10px;
+    font-size: 12px;
     white-space: normal;
     width: 27px;
   }

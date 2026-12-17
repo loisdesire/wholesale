@@ -101,18 +101,24 @@ export function InboxSidebar({
             className={`thread ${isActive ? "on" : ""}`}
           >
             <Avatar name={x.customerName} />
-            <span>
-              <b>{x.customerName}</b>
-              <small>
-                {senderPrefix}
-                {x.lastMessageBody || "No messages yet"}
-              </small>
-              <small>
-                {formatRelativeTime(new Date(x.lastMessageAt))}
-                {waiting && <i aria-label="Needs reply" />}
-                {resolved && ", resolved"}
-                {x.lastMessageFailed && !resolved && ", not delivered"}
-              </small>
+            <span className="threadText">
+              <span className="threadLine">
+                <b>{x.customerName}</b>
+                <time dateTime={x.lastMessageAt}>{formatRelativeTime(new Date(x.lastMessageAt))}</time>
+              </span>
+              <span className="threadLine">
+                <small>
+                  {senderPrefix}
+                  {x.lastMessageBody || "No messages yet"}
+                </small>
+                {waiting ? (
+                  <em className="needsReply">Needs reply</em>
+                ) : x.lastMessageFailed && !resolved ? (
+                  <em className="threadFlag">Not delivered</em>
+                ) : resolved ? (
+                  <em className="threadFlag">Resolved</em>
+                ) : null}
+              </span>
             </span>
           </Link>
         );

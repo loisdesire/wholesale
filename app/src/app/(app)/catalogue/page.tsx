@@ -269,7 +269,7 @@ export default async function CataloguePage({
                     <Avatar name={p.name} size={isList ? "thumb" : "lg"} shape="tile" />
                   )}
                   {!isList && isIndexed && (
-                    <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-surface/95 px-2 py-0.5 text-[11px] font-semibold text-status-success-fg shadow-2xs">
+                    <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-surface/95 px-2 py-0.5 text-[12px] font-semibold text-status-success-fg shadow-2xs">
                       <CheckCircle2 size={11} />
                       Indexed
                     </span>

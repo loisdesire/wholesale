@@ -1186,7 +1186,7 @@ export function WebChatClient({
                             aria-label="Reply to this message"
                             style={{
                               marginTop: 6,
-                              fontSize: 11,
+                              fontSize: 12,
                               color: "#697184",
                             }}
                           >

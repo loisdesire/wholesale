@@ -62,7 +62,7 @@ export function ReportsDemandChart({ items }: { items: DemandBarItem[] }) {
                   title={`${item.name}: ${formatMoney(item.revenueCents)}`}
                 />
               </div>
-              <span className="w-full truncate text-center text-[11px] font-medium text-text-muted group-hover:text-ink">
+              <span className="w-full truncate text-center text-[12px] font-medium text-text-muted group-hover:text-ink">
                 {item.sku}
               </span>
             </button>

@@ -201,7 +201,7 @@
 }
 
 .dx .catToolbar .segments span {
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.8;
 }
 
@@ -322,7 +322,7 @@
 }
 
 .dx .stockLabel {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 560;
   background: #e7f8ef;
   color: #087153;
@@ -710,7 +710,7 @@
   }
 
   .dx .catEntry .catName small {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .dx .catalogue3 .heading .tools {
@@ -736,7 +736,7 @@
   }
 
   .dx .catName small {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .dx .catBottom {
@@ -795,7 +795,7 @@
   }
 
   .dx .stockLabel {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .dx .productEditor .segments button {
