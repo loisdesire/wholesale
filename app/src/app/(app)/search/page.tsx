@@ -98,7 +98,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 <strong style={{ fontFamily: "ui-monospace, monospace" }}>{r.reference}</strong>
                 <ReturnStatusBadge status={r.status} />
                 <small>
-                  {r.customer.name ?? r.customer.phone} · {r.order.reference}
+                  {r.customer.name ?? r.customer.phone}, {r.order.reference}
                 </small>
               </span>
               <span className="font-tabular" style={{ color: "var(--muted)" }}>

@@ -9,6 +9,13 @@ import { usePathname, useSearchParams } from "next/navigation";
  * starts the moment a link is pressed or a search form is sent, and stops when the URL changes.
  * It also registers a touchstart listener, which iOS Safari needs before it applies :active.
  */
+const START_EVENT = "dispatch:tap-navigate";
+
+/** Start the bar for a navigation made in code (router.push) rather than by a link. */
+export function startTapBar() {
+  window.dispatchEvent(new Event(START_EVENT));
+}
+
 export function TapFeedback() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
@@ -46,10 +53,13 @@ export function TapFeedback() {
     };
 
     // Capture phase: Next's <Link> calls preventDefault in its own handler, before a bubbling listener runs.
+    const onStart = () => setPending(true);
+    window.addEventListener(START_EVENT, onStart);
     document.addEventListener("click", onClick, true);
     document.addEventListener("submit", onSubmit);
     return () => {
       document.removeEventListener("touchstart", noop);
+      window.removeEventListener(START_EVENT, onStart);
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("submit", onSubmit);
     };

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, ShoppingBag, Users, Sparkles, ShieldAlert, ArrowLeft } from "lucide-react";
+import { Building2, ShoppingBag, Users, ShieldAlert, ArrowLeft, MessagesSquare } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { getPlatformOverview } from "@/lib/platform-admin";
 import { AdminTable } from "./admin-table";
@@ -45,7 +45,7 @@ export default async function PlatformAdminPage() {
       bubbleClass: "bubble",
       label: "Tenants",
       value: String(totalTenants),
-      note: `${activeTenants} active · ${trialingTenants} trialing${pastDueTenants > 0 ? ` · ${pastDueTenants} past due` : ""}`,
+      note: `${activeTenants} active, ${trialingTenants} trialing${pastDueTenants > 0 ? `, ${pastDueTenants} past due` : ""}`,
     },
     {
       icon: ShoppingBag,
@@ -62,7 +62,7 @@ export default async function PlatformAdminPage() {
       note: "With system access",
     },
     {
-      icon: Sparkles,
+      icon: MessagesSquare,
       bubbleClass: "bubble b3",
       label: "AI replies",
       value: totalAiReplies.toLocaleString(),

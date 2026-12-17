@@ -7,9 +7,9 @@ import {
   MessageCircle,
   Play,
   Plus,
-  Sparkles,
   Store,
   Users,
+  Eye,
 } from "lucide-react";
 import "./landing.css";
 import {
@@ -71,7 +71,7 @@ function Parcel() {
         </span>
         <div>
           <b>Order confirmed</b>
-          <small>₦222,000 · 12 items</small>
+          <small>12 items, ₦222,000</small>
         </div>
       </div>
     </div>
@@ -87,7 +87,7 @@ const FEATURES = [
     label: "Browse a sample shop",
   },
   {
-    icon: Sparkles,
+    icon: Eye,
     title: "A second pair of eyes",
     copy: "Spot unpaid orders, messages waiting on replies and products running low.",
     href: "/login",

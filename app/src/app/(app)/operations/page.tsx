@@ -111,9 +111,9 @@ export default async function OperationsPage({
                 <Link href={item.href} className="workLink">
                   <b>
                     {item.reference}
-                    {item.customer ? ` · ${item.customer}` : ""}
+                    {item.customer ? `, ${item.customer}` : ""}
                   </b>
-                  <small>{item.reasons.join(" · ")}</small>
+                  <small>{item.reasons.join(". ")}</small>
                 </Link>
                 {item.amountCents !== null && <b>{formatMoney(item.amountCents)}</b>}
                 <AssigneeControl
@@ -132,7 +132,7 @@ export default async function OperationsPage({
 
       <section className="card padded workload relative">
         <div className="between flex-wrap gap-3">
-          <h2>Performance · {formatRangeLabel(range)}</h2>
+          <h2>Performance: {formatRangeLabel(range)}</h2>
           <div className="flex min-w-0 items-center gap-2">
           <div className="segments" style={{ margin: 0 }}>
             {[
@@ -263,7 +263,7 @@ export default async function OperationsPage({
                       </div>
                     </div>
                     <small style={{ marginTop: 6 }}>
-                      {w.openOrders} open orders · {w.openReturns} open returns · {w.openConversations} open
+                      {w.openOrders} open orders, {w.openReturns} open returns, {w.openConversations} open
                       conversations
                     </small>
                   </div>

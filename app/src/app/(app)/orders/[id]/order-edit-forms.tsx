@@ -105,7 +105,7 @@ export function OrderDetailsForm({
           {addressOptions.length > 0 && (
             <p className="text-xs text-text-muted">
               Saved for this customer:{" "}
-              {addressOptions.map((a) => a.label ?? a.text.slice(0, 30)).join(" · ")}
+              {addressOptions.map((a) => a.label ?? a.text.slice(0, 30)).join("; ")}
             </p>
           )}
         </div>

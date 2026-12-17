@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, Paperclip, Plus, Send, Sparkles, X } from "lucide-react";
+import { ArrowRight, Paperclip, Plus, Send, X, PenLine } from "lucide-react";
 import { formatMoney } from "@/lib/format";
 import {
   discardDraftAction,
@@ -96,7 +96,7 @@ export function InboxComposer({
         <div className="draft">
           <div className="between">
             <strong>
-              <Sparkles size={15} />
+              <PenLine size={15} />
               Suggested reply
             </strong>
             <div className="tools">
@@ -224,7 +224,7 @@ export function InboxComposer({
       {!privateNote && !channelReady ? (
         <div className="composer">
           <Link href="/operations/settings" className="link">
-            {channelName} disconnected · Manage integrations
+            {channelName} disconnected. Manage integrations
           </Link>
         </div>
       ) : privateNote ? (
@@ -291,7 +291,7 @@ export function InboxComposer({
               </option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.sku} · {p.name} · {formatMoney(p.priceCents)}
+                  {p.name}, {p.sku}, {formatMoney(p.priceCents)}
                 </option>
               ))}
             </select>
@@ -343,7 +343,7 @@ export function InboxComposer({
                 disabled={isDrafting || isSendingReply}
                 onClick={() => startTransition(() => requestDraft())}
               >
-                <Sparkles size={13} />
+                <PenLine size={13} />
                 {isDrafting ? "Drafting..." : "Ask AI to draft"}
               </button>
             )}

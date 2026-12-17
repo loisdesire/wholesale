@@ -44,11 +44,12 @@ export function ProductImages({
       <form action={formAction}>
         <label className="photoDrop">
           <ImagePlus size={20} />
-          <span>{pending ? "Uploading photo..." : "Choose photo"}</span>
-          <small>JPG, PNG or WebP up to 5 MB</small>
+          <span>{pending ? "Uploading..." : "Add photos"}</span>
+          <small>Colours or angles, up to 8. JPG, PNG or WebP, 5 MB each</small>
           <input
             type="file"
             name="file"
+            multiple
             aria-label="Choose photos"
             accept="image/jpeg,image/png,image/webp,image/gif"
             disabled={pending}

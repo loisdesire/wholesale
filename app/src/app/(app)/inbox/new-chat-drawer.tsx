@@ -86,7 +86,7 @@ export function NewChatDrawer({ customers }: { customers: NewChatCustomerItem[] 
                     <Avatar name={c.name} />
                     <span>
                       <b>{c.name}</b>
-                      <small>{c.phone} · No chat yet</small>
+                      <small>{c.phone}, no chat yet</small>
                     </span>
                   </span>
                   <MessageCircle />

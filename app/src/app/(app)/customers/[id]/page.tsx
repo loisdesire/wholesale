@@ -233,7 +233,7 @@ export default async function CustomerDetailPage({
       p.variantAttributes
         ? ` (${Object.values(p.variantAttributes as Record<string, string>).join(" / ")})`
         : ""
-    } · ${p.sku}`,
+    }, ${p.sku}`,
     priceNaira: p.priceCents / 100,
   }));
 
@@ -251,7 +251,7 @@ export default async function CustomerDetailPage({
             <b>{customer.name ?? "Unnamed"}</b>
             <small>
               {customer.phone}
-              {customer.email ? ` · ${customer.email}` : ""}
+              {customer.email ? `, ${customer.email}` : ""}
             </small>
           </span>
         </span>
@@ -304,14 +304,14 @@ export default async function CustomerDetailPage({
             {duplicates.map((d) => (
               <li key={d.customer.id} style={{ marginTop: 6 }}>
                 <Link href={`/customers/${d.customer.id}`} className="link">
-                  {d.customer.name ?? "Unnamed"} · {d.customer.phone}
+                  {d.customer.name ?? "Unnamed"} ({d.customer.phone})
                 </Link>{" "}
                 <small style={{ display: "inline", color: "#604016" }}>
                   ({d.reasons.join("; ")})
                 </small>
                 {isOwner && (
                   <>
-                    {" · "}
+                    {" "}
                     <Link
                       href={`/customers/${customer.id}/merge?with=${d.customer.id}`}
                       className="link"
@@ -403,8 +403,8 @@ export default async function CustomerDetailPage({
             {activeMerge && (
               <>
                 <small>
-                  Archived: {activeMerge.source.name ?? activeMerge.source.phone} ·{" "}
-                  {activeMerge.source.phone}
+                  Archived: {activeMerge.source.name ?? activeMerge.source.phone} (
+                  {activeMerge.source.phone})
                 </small>
                 {isOwner && (
                   <form
@@ -439,7 +439,7 @@ export default async function CustomerDetailPage({
             {addresses.map((a) => (
               <div className="between" key={a.id}>
                 <span>
-                  {a.label ? `${a.label} · ` : ""}
+                  {a.label ? `${a.label}: ` : ""}
                   {a.text}
                   {a.isDefault && <small>Default address</small>}
                 </span>
@@ -480,7 +480,7 @@ export default async function CustomerDetailPage({
               {merges.map((m) => (
                 <div className="between" key={m.id}>
                   <span>
-                    {m.source.name ?? m.source.phone} · {m.source.phone}
+                    {m.source.name ?? m.source.phone} ({m.source.phone})
                     {m.undoneAt ? " (undone)" : ""}
                     <small>{formatDateTime(m.undoneAt ?? m.performedAt)}</small>
                     {m.note && <small>{m.note}</small>}

@@ -205,7 +205,6 @@
 
 .dx .thread.on {
   background: #f0f3ff;
-  box-shadow: inset 3px 0 var(--blue);
 }
 
 /* Conversation pane */
@@ -342,6 +341,11 @@
   border: 1px solid #f4e6b2;
   color: #604016;
   overflow-wrap: anywhere;
+}
+
+/* The app-wide muted paragraph colour made message text grey: about 2:1 on the blue bubbles. */
+.dx .messages > div:not(.internalBubble) p {
+  color: inherit;
 }
 
 .dx .messages > div.mine.failedBubble {
@@ -707,6 +711,8 @@
   }
 
   .dx .mail.reading .messages > div.mine {
+    /* The bubble rule above resets margin, which had pulled replies to the left. */
+    margin-left: auto;
     border-radius: 18px 18px 5px 18px;
     box-shadow: 0 2px 10px rgba(48, 79, 255, 0.2);
   }

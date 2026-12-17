@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Images } from "lucide-react";
 
 export function CatalogueMediaAgent() {
   return (
     <section className="agentBanner" aria-label="Photo and voice agent">
       <div>
         <h2>
-          <Sparkles size={20} fill="currentColor" />
+          <Images size={20} />
           Photo &amp; voice agent
         </h2>
         <p>

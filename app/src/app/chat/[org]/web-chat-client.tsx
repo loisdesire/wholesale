@@ -6,6 +6,8 @@ import {
   ArrowRight,
   ArrowUpDown,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Heart,
   ImagePlus,
   MessageCircle,
@@ -16,7 +18,6 @@ import {
   Search,
   Send,
   ShoppingBag,
-  Sparkles,
   Store,
   Trash2,
   User,
@@ -77,6 +78,104 @@ function ProductPhoto({
   );
 }
 
+/**
+ * The product sheet's photos: a large one (tap for full size) and thumbnails to switch between
+ * colours and angles. The full-size view renders inside the sheet's <dialog> so it sits on top.
+ */
+function DetailGallery({ orgId, item }: { orgId: string; item: WebChatProductView }) {
+  const ids = item.imageIds.length ? item.imageIds : item.imageId ? [item.imageId] : [];
+  const [index, setIndex] = useState(0);
+  const [full, setFull] = useState(false);
+  const [shownFor, setShownFor] = useState(item.id);
+  // Another product (or variant) opened in the same sheet: start from its first photo.
+  if (shownFor !== item.id) {
+    setShownFor(item.id);
+    setIndex(0);
+    setFull(false);
+  }
+
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setFull(false);
+      }
+      if (e.key === "ArrowRight") setIndex((i) => (i + 1) % ids.length);
+      if (e.key === "ArrowLeft") setIndex((i) => (i - 1 + ids.length) % ids.length);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [full, ids.length]);
+
+  if (ids.length === 0) return <ProductPhoto orgId={orgId} item={item} />;
+  const src = (id: string) => `/api/chat/${orgId}/product-images/${id}`;
+  const step = (d: number) => setIndex((i) => (i + d + ids.length) % ids.length);
+
+  return (
+    <>
+      <button type="button" className="galleryMain" onClick={() => setFull(true)} aria-label={`${item.name}, view full size`}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- served by the app's own image route */}
+        <img className="goods" src={src(ids[index])} alt={item.name} />
+      </button>
+      {ids.length > 1 && (
+        <div className="galleryThumbs">
+          {ids.map((id, i) => (
+            <button
+              type="button"
+              key={id}
+              aria-label={`Photo ${i + 1} of ${ids.length}`}
+              aria-pressed={i === index}
+              onClick={() => setIndex(i)}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- see above */}
+              <img src={src(id)} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
+      {full && (
+        <div className="galleryFull" role="dialog" aria-modal="true" aria-label={item.name} onClick={() => setFull(false)}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- see above */}
+          <img src={src(ids[index])} alt={item.name} onClick={(e) => e.stopPropagation()} />
+          <button type="button" className="galleryClose" aria-label="Close" onClick={() => setFull(false)}>
+            <X />
+          </button>
+          {ids.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="galleryPrev"
+                aria-label="Previous photo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  step(-1);
+                }}
+              >
+                <ChevronLeft />
+              </button>
+              <button
+                type="button"
+                className="galleryNext"
+                aria-label="Next photo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  step(1);
+                }}
+              >
+                <ChevronRight />
+              </button>
+              <span className="galleryCount">
+                {index + 1} of {ids.length}
+              </span>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
 function Sheet({
   title,
   close,
@@ -124,6 +223,20 @@ function Sheet({
       {children}
     </dialog>
   );
+}
+
+/** "40 pieces", "1 piece", "12 boxes"; short units like "kg" stay as they are. */
+/** "colour" / "color" -> "Colour", "size" -> "Size". */
+function attrLabel(key: string) {
+  const k = key.trim().toLowerCase();
+  if (k === "color" || k === "colour") return "Colour";
+  return k.charAt(0).toUpperCase() + k.slice(1);
+}
+
+function unitCount(n: number, unit: string | null | undefined) {
+  const u = unit || "piece";
+  if (n === 1 || u.length <= 2 || !/^[a-z]+$/i.test(u)) return `${n} ${u}`;
+  return `${n} ${/(s|x|ch|sh)$/i.test(u) ? `${u}es` : `${u}s`}`;
 }
 
 function Stepper({
@@ -292,6 +405,33 @@ export function WebChatClient({
       }
       return next;
     });
+  }
+
+  // Other variants of the open product (same name), for the size/colour picker.
+  const siblings = product ? catalogue.filter((p) => p.name === product.name) : [];
+
+  // Size, colour, etc. across those variants: one row each, values in first-seen order.
+  const optionGroups: { key: string; label: string; values: string[] }[] = [];
+  for (const p of siblings) {
+    for (const [key, value] of Object.entries(p.attrs)) {
+      let g = optionGroups.find((x) => x.key === key);
+      if (!g) {
+        g = { key, label: attrLabel(key), values: [] };
+        optionGroups.push(g);
+      }
+      if (!g.values.includes(value)) g.values.push(value);
+    }
+  }
+
+  // Prefer the variant that keeps every other choice; otherwise any with this value.
+  function pickOption(key: string, value: string) {
+    if (!product) return;
+    const want = { ...product.attrs, [key]: value };
+    const exact = siblings.find((p) =>
+      Object.entries(want).every(([k, v]) => p.attrs[k] === v)
+    );
+    const next = exact ?? siblings.find((p) => p.attrs[key] === value);
+    if (next && next.id !== product.id) openDetails(next);
   }
 
   function openDetails(p: WebChatProductView) {
@@ -480,7 +620,7 @@ export function WebChatClient({
           <section className="buyHero">
             <div className="fashionImage" />
             <div className="heroCopy">
-              <div className="eyebrow">{businessName} · Wholesale</div>
+              <div className="eyebrow">{businessName}</div>
               <h1>
                 Bold styles.
                 <br />
@@ -546,9 +686,8 @@ export function WebChatClient({
                 >
                   <ProductPhoto orgId={orgId} item={p} />
                   <strong>{p.name}</strong>
-                  <small>
-                    {p.variant || "Standard"} · Min. {p.moq}
-                  </small>
+                  <small>{p.variant || "Standard"}</small>
+                  {p.moq > 1 && <small>Min. {p.moq}</small>}
                 </button>
                 {renderHeart(p)}
                 <div className="between">
@@ -569,7 +708,9 @@ export function WebChatClient({
                       type="button"
                       className="addStyle"
                       aria-label={`Add ${p.name}`}
-                      onClick={() => updateBag(p, p.moq)}
+                      // A minimum above 1 used to drop that many in the bag with no warning; show the
+                      // product sheet so the buyer sees the minimum and quantity before adding.
+                      onClick={() => (p.moq > 1 ? openDetails(p) : updateBag(p, 1))}
                     >
                       <Plus />
                     </button>
@@ -625,40 +766,81 @@ export function WebChatClient({
           {mode === "Product details" && product && (
             <>
               <div className="detailPhoto">
-                <ProductPhoto orgId={orgId} item={product} />
+                <DetailGallery orgId={orgId} item={product} />
                 {renderHeart(product)}
               </div>
-              <small>{product.sku}</small>
-              <h2>{product.name}</h2>
-              <b className="unitPrice">
-                {formatMoney(product.priceCents, product.currency)}{" "}
-                <small>per {product.unit || "piece"}</small>
-              </b>
-
-              <div className="styleOptions">
-                {catalogue
-                  .filter((p) => p.name === product.name)
-                  .map((p) => (
-                    <button
-                      type="button"
-                      key={p.id}
-                      aria-pressed={product.id === p.id}
-                      onClick={() => openDetails(p)}
-                    >
-                      {p.variant || "Standard"}
-                    </button>
-                  ))}
+              <div className="detailHead">
+                <small className="detailSku">SKU {product.sku}</small>
+                <h2>{product.name}</h2>
+                <b className="unitPrice">
+                  {formatMoney(product.priceCents, product.currency)}{" "}
+                  <small>per {product.unit || "piece"}</small>
+                </b>
               </div>
 
-              <div className="between">
-                <div>
-                  {product.stock} available
-                  <small>Minimum {product.moq}</small>
+              {/* One row per attribute (Size, Colour). A single value still shows, already selected. */}
+              {optionGroups.length > 0 ? (
+                <div className="detailOptions">
+                  {optionGroups.map((g) => (
+                    <div key={g.key} className="optionGroup">
+                      <span>{g.label}</span>
+                      <div className="styleOptions" role="group" aria-label={g.label}>
+                        {g.values.map((v) => (
+                          <button
+                            type="button"
+                            key={v}
+                            aria-pressed={product.attrs[g.key] === v}
+                            onClick={() => pickOption(g.key, v)}
+                          >
+                            {v}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                siblings.length > 1 && (
+                  <div className="optionGroup">
+                    <span>Options</span>
+                    <div className="styleOptions" role="group" aria-label="Options">
+                      {siblings.map((p) => (
+                        <button
+                          type="button"
+                          key={p.id}
+                          aria-pressed={product.id === p.id}
+                          onClick={() => openDetails(p)}
+                        >
+                          {p.variant || "Standard"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )
+              )}
+
+              <div className="detailFacts">
+                <div className="between">
+                  <span>Available stock</span>
+                  <b>{unitCount(product.stock, product.unit)}</b>
                 </div>
                 {product.stock >= product.moq && (
-                  <Stepper p={product} qty={qty} set={setQty} />
+                  <div className="between">
+                    <span>
+                      Quantity
+                      <small>Minimum {unitCount(product.moq, product.unit)}</small>
+                    </span>
+                    <Stepper p={product} qty={qty} set={setQty} />
+                  </div>
                 )}
               </div>
+
+              {product.stock >= product.moq && (
+                <div className="between detailTotal">
+                  <span>Order total</span>
+                  <b>{formatMoney(product.priceCents * qty, product.currency)}</b>
+                </div>
+              )}
 
               <button
                 type="button"
@@ -669,19 +851,18 @@ export function WebChatClient({
                   setMode("Your bag");
                 }}
               >
-                {product.stock < product.moq
-                  ? "Unavailable"
-                  : `${bag[product.id] ? "Update bag" : "Add to bag"} · ${formatMoney(product.priceCents * qty, product.currency)}`}
+                {product.stock < product.moq ? "Unavailable" : bag[product.id] ? "Update bag" : "Add to bag"}
               </button>
-
               <button
                 type="button"
-                className="buyLink"
+                className="buySecondary"
                 onClick={() => askAboutProduct(product)}
               >
-                <Sparkles />
+                <MessageCircle />
                 Ask about this item
               </button>
+
+              <small className="detailNote">Delivery and final pricing are confirmed by the shop.</small>
             </>
           )}
 
@@ -705,16 +886,19 @@ export function WebChatClient({
                   <ProductPhoto orgId={orgId} item={p} />
                   <div>
                     <b>{p.name}</b>
-                    <small>
-                      {p.variant || "Standard"} · {lineQty} ×{" "}
-                      {formatMoney(p.priceCents, p.currency)}
+                    <small className="bagMeta">
+                      {lineQty} × {formatMoney(p.priceCents, p.currency)}
                     </small>
+                    {p.variant && <small className="bagMeta">{p.variant}</small>}
                     {mode === "Your bag" && (
-                      <Stepper
-                        p={p}
-                        qty={lineQty}
-                        set={(n) => updateBag(p, n)}
-                      />
+                      <span className="bagStep">
+                        <Stepper
+                          p={p}
+                          qty={lineQty}
+                          set={(n) => updateBag(p, n)}
+                        />
+                        {p.moq > 1 && <small>Min. {p.moq}</small>}
+                      </span>
                     )}
                   </div>
                   <div>
@@ -748,8 +932,8 @@ export function WebChatClient({
                 <>
                   <div className="between">
                     <b>
-                      Subtotal · {bagLines.count}{" "}
-                      {bagLines.count === 1 ? "unit" : "units"}
+                      Subtotal ({bagLines.count}{" "}
+                      {bagLines.count === 1 ? "unit" : "units"})
                     </b>
                     <b>{formatMoney(bagLines.totalCents, bagLines.currency)}</b>
                   </div>
@@ -870,9 +1054,7 @@ export function WebChatClient({
           {mode === "Shopping assistant" && (
             <>
               <div className="between" style={{ fontSize: 13 }}>
-                <small>
-                  {businessName} · Online
-                </small>
+                <small>{businessName}</small>
                 <button
                   type="button"
                   className="link"
@@ -925,7 +1107,7 @@ export function WebChatClient({
 
               <div className="buyerThread" ref={threadRef}>
                 <span className="bubble">
-                  <Sparkles />
+                  <Store />
                 </span>
                 <p className="botBubble">
                   Welcome to {businessName}. Ask about stock, bulk pricing,

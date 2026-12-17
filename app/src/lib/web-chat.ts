@@ -72,12 +72,16 @@ export type WebChatProductView = {
   name: string;
   sku: string;
   variant: string | null;
+  /** Size, colour and the like, keyed by attribute name, for the sheet's option rows. */
+  attrs: Record<string, string>;
   priceCents: number;
   currency: string;
   moq: number;
   unit: string;
   stock: number;
   imageId: string | null;
+  /** Every photo, first one first: colours and angles for the product sheet's gallery. */
+  imageIds: string[];
 };
 
 export async function loadPublicCatalogue(organizationId: string): Promise<WebChatProductView[]> {
@@ -87,7 +91,7 @@ export async function loadPublicCatalogue(organizationId: string): Promise<WebCh
     orderBy: { name: "asc" },
     take: 40,
     include: {
-      images: { orderBy: { position: "asc" }, take: 1, select: { id: true } },
+      images: { orderBy: { position: "asc" }, take: 8, select: { id: true } },
     },
   });
   if (products.length === 0) return [];
@@ -101,18 +105,22 @@ export async function loadPublicCatalogue(organizationId: string): Promise<WebCh
   return products
     .map((p) => {
       const attrs = p.variantAttributes as Record<string, string> | null;
-      const variant = attrs ? Object.values(attrs).filter(Boolean).join(" · ") : null;
+      const variant = attrs ? Object.values(attrs).filter(Boolean).join(", ") : null;
       return {
         id: p.id,
         name: p.name,
         sku: p.sku,
         variant,
+        attrs: Object.fromEntries(
+          Object.entries(attrs ?? {}).filter(([k, v]) => k.trim() && typeof v === "string" && v.trim())
+        ),
         priceCents: p.priceCents,
         currency: p.currency,
         moq: p.moq,
         unit: p.unit,
         stock: stockMap.get(p.id)?.available ?? 0,
         imageId: p.images[0]?.id ?? null,
+        imageIds: p.images.map((img) => img.id),
       };
     })
     .filter((p) => p.stock > 0);

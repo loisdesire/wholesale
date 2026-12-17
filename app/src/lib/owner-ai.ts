@@ -249,8 +249,8 @@ export async function getOwnerAIBriefing(organizationId: string): Promise<OwnerA
 
   const executiveHeadline =
     todayCashCents > 0
-      ? `${formatMoney(todayCashCents)} collected today · ${recentChatsCount} active chat${recentChatsCount === 1 ? "" : "s"}`
-      : `${recentChatsCount} active chat${recentChatsCount === 1 ? "" : "s"} · ${topDebtors.length} customer${topDebtors.length === 1 ? "" : "s"} owing`;
+      ? `${formatMoney(todayCashCents)} collected today, ${recentChatsCount} active chat${recentChatsCount === 1 ? "" : "s"}`
+      : `${recentChatsCount} active chat${recentChatsCount === 1 ? "" : "s"}, ${topDebtors.length} customer${topDebtors.length === 1 ? "" : "s"} owing`;
 
   const summaryParagraph = `In the last 24 hours: ${recentChatsCount} active chat${recentChatsCount === 1 ? "" : "s"} and ${formatMoney(todayCashCents)} collected (${formatMoney(weekCashCents)} over 7 days). ${debtorHighlight} ${stockHighlight}`;
 

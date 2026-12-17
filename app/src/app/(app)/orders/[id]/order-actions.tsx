@@ -77,7 +77,7 @@ export function OrderActions({
         <div className="flex flex-wrap gap-2">
         <ActionButton
           action={confirmOrderAction.bind(null, orderId, repeat)}
-          label={repeat ? "Confirm anyway · it's intended" : "Confirm order"}
+          label={repeat ? "Confirm anyway" : "Confirm order"}
           pendingLabel="Confirming…"
           confirmMessage={repeat ? `This looks like a repeat of ${listInWords(duplicateOf)}. Confirm it anyway?` : undefined}
         />

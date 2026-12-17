@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
+import { tenantDb } from "@/lib/db";
 import { approveActionCard, dismissActionCard } from "@/lib/agents/action-cards";
 import { runProactiveOwnerBrief } from "@/lib/agents/owner-brief";
 import { rotateStoreMcpKey } from "@/lib/agents/mcp-auth";
@@ -35,6 +36,23 @@ export async function dismissAgentCardAction(cardId: string): Promise<void> {
 
   revalidatePath("/dashboard");
   revalidatePath("/inbox");
+}
+
+/** Clear low-stock alerts in one go. Only LOW_STOCK_ALERT cards are touched, whatever ids are sent. */
+export async function acknowledgeLowStockCardsAction(cardIds: string[]): Promise<void> {
+  const session = await auth();
+  if (!session || !Array.isArray(cardIds) || cardIds.length === 0) return;
+  const organizationId = session.user.organizationId;
+
+  const cards = await tenantDb(organizationId).agentActionCard.findMany({
+    where: { organizationId, id: { in: cardIds.slice(0, 200) }, type: "LOW_STOCK_ALERT", status: "PENDING" },
+    select: { id: true },
+  });
+  for (const card of cards) {
+    await approveActionCard({ organizationId, cardId: card.id, actorId: session.user.id });
+  }
+
+  revalidatePath("/dashboard");
 }
 
 export async function runDeskBriefAction(): Promise<{ briefText: string; cardsCreated: number }> {

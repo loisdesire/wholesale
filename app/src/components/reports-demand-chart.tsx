@@ -34,7 +34,7 @@ export function ReportsDemandChart({ items }: { items: DemandBarItem[] }) {
               {selected.name}
             </Link>
             <span className="font-tabular text-text-muted">
-              {selected.units} units · {selected.orders} {selected.orders === 1 ? "order" : "orders"}
+              {selected.units} units, {selected.orders} {selected.orders === 1 ? "order" : "orders"}
             </span>
             <span className="font-tabular font-semibold text-ink">{formatMoney(selected.revenueCents)}</span>
           </div>

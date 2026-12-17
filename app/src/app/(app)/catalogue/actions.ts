@@ -377,6 +377,9 @@ export async function recordStockMovementAction(
 
 export type ProductImageState = { error: string | null };
 
+/** Photos kept per product: colours and angles. The shop's gallery shows up to this many. */
+const MAX_PRODUCT_PHOTOS = 8;
+
 export async function uploadProductImageAction(
   productId: string,
   _prevState: ProductImageState,
@@ -385,45 +388,63 @@ export async function uploadProductImageAction(
   const session = await requireSession();
   const organizationId = session.user.organizationId;
 
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) {
+  // Several photos can be picked at once; each is checked before any is saved.
+  const files = formData.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.length === 0) {
     return { error: "Choose an image file." };
   }
-  if (!isAllowedImageType(file.type)) {
-    return { error: "Use a JPEG, PNG, WebP or GIF image." };
-  }
-  if (file.size > MAX_IMAGE_BYTES) {
-    return { error: `Image is too large (max ${MAX_IMAGE_BYTES / (1024 * 1024)}MB).` };
+  for (const file of files) {
+    if (!isAllowedImageType(file.type)) {
+      return { error: "Use a JPEG, PNG, WebP or GIF image." };
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      return { error: `Image is too large (max ${MAX_IMAGE_BYTES / (1024 * 1024)}MB).` };
+    }
   }
 
   const db = tenantDb(organizationId);
   const product = await db.product.findFirst({ where: { id: productId, organizationId } });
   if (!product) return { error: "Product not found." };
 
-  const maxPosition = await db.productImage.aggregate({ where: { productId }, _max: { position: true } });
-  const isFirstPhoto = maxPosition._max.position == null;
-  const data = new Uint8Array(await file.arrayBuffer());
-  const base64 = Buffer.from(data).toString("base64");
-  const visualDescription = isFirstPhoto ? await tryDescribeImage(file.type, base64) : null;
+  const existing = await db.productImage.count({ where: { productId } });
+  if (existing + files.length > MAX_PRODUCT_PHOTOS) {
+    const left = Math.max(0, MAX_PRODUCT_PHOTOS - existing);
+    return {
+      error: left === 0
+        ? `This product already has ${MAX_PRODUCT_PHOTOS} photos. Remove one first.`
+        : `You can add ${left} more ${left === 1 ? "photo" : "photos"} (${MAX_PRODUCT_PHOTOS} max).`,
+    };
+  }
+
   const variantText = product.variantAttributes
     ? Object.values(product.variantAttributes as Record<string, string>).join(" ")
     : "";
-  const contextParts = [product.name, variantText, visualDescription ?? product.visualDescription ?? ""].filter(Boolean);
-  const embedding = await tryEmbedImage(file.type, base64, contextParts.join(" — "));
-  if (visualDescription) {
-    await db.product.update({ where: { id: productId }, data: { visualDescription } });
-  }
+  let visualDescriptionSoFar = product.visualDescription;
 
-  await db.productImage.create({
-    data: {
-      productId,
-      mimeType: file.type.toLowerCase(),
-      data,
-      sizeBytes: data.byteLength,
-      position: (maxPosition._max.position ?? -1) + 1,
-      embedding,
-    },
-  });
+  for (const file of files) {
+    const maxPosition = await db.productImage.aggregate({ where: { productId }, _max: { position: true } });
+    const isFirstPhoto = maxPosition._max.position == null;
+    const data = new Uint8Array(await file.arrayBuffer());
+    const base64 = Buffer.from(data).toString("base64");
+    const visualDescription = isFirstPhoto ? await tryDescribeImage(file.type, base64) : null;
+    const contextParts = [product.name, variantText, visualDescription ?? visualDescriptionSoFar ?? ""].filter(Boolean);
+    const embedding = await tryEmbedImage(file.type, base64, contextParts.join(" — "));
+    if (visualDescription) {
+      visualDescriptionSoFar = visualDescription;
+      await db.product.update({ where: { id: productId }, data: { visualDescription } });
+    }
+
+    await db.productImage.create({
+      data: {
+        productId,
+        mimeType: file.type.toLowerCase(),
+        data,
+        sizeBytes: data.byteLength,
+        position: (maxPosition._max.position ?? -1) + 1,
+        embedding,
+      },
+    });
+  }
 
   revalidatePath(`/catalogue/${productId}`);
   revalidatePath("/catalogue");

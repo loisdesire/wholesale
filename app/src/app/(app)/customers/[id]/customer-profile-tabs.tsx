@@ -160,7 +160,7 @@ export function CustomerProfileTabs({
               <span>
                 <strong>{p.productName}</strong>
                 <small>
-                  {p.productSku} · List {p.listPriceLabel}
+                  {p.productSku}, list {p.listPriceLabel}
                 </small>
               </span>
               <b>{p.agreedPriceLabel}</b>
@@ -193,7 +193,7 @@ export function CustomerProfileTabs({
                     <b>{o.reference}</b>
                     <small>Order</small>
                     <small>
-                      {o.statusLabel} · {o.timeLabel}
+                      {o.statusLabel}, {o.timeLabel}
                     </small>
                   </span>
                   <b>{o.amountLabel}</b>
@@ -214,7 +214,7 @@ export function CustomerProfileTabs({
                     </b>
                     <small>{r.refundLabel}</small>
                     <small>
-                      {r.statusLabel} · {r.timeLabel}
+                      {r.statusLabel}, {r.timeLabel}
                     </small>
                   </span>
                   <b>{r.amountLabel}</b>
@@ -233,7 +233,7 @@ export function CustomerProfileTabs({
                     <b>{c.channelLabel}</b>
                     <small>Conversation</small>
                     <small>
-                      {c.statusLabel} · {c.timeLabel}
+                      {c.statusLabel}, {c.timeLabel}
                     </small>
                   </span>
                   <ChevronRight size={16} />
@@ -249,7 +249,7 @@ export function CustomerProfileTabs({
                 <span>
                   <b>{a.label}</b>
                   <small>
-                    {a.actorLabel} · {a.timeLabel}
+                    {a.actorLabel}, {a.timeLabel}
                   </small>
                 </span>
               </div>
@@ -275,7 +275,7 @@ export function CustomerProfileTabs({
                     <b>{o.reference}</b>
                     <small>Order</small>
                     <small>
-                      {o.statusLabel} · {o.timeLabel}
+                      {o.statusLabel}, {o.timeLabel}
                     </small>
                   </span>
                   <b>{o.amountLabel}</b>
@@ -295,7 +295,7 @@ export function CustomerProfileTabs({
                   </b>
                   <small>{r.refundLabel}</small>
                   <small>
-                    {r.statusLabel} · {r.timeLabel}
+                    {r.statusLabel}, {r.timeLabel}
                   </small>
                 </span>
                 <b>{r.amountLabel}</b>
@@ -313,10 +313,10 @@ export function CustomerProfileTabs({
         <>
           <div className="statementHead">
             <h2>
-              {shopName} · {customerName ?? "Customer"}
+              {shopName}: {customerName ?? "Customer"}
             </h2>
             <p>
-              Account statement · Owes us {dueLabel} · We owe {refundLabel} · Refunded{" "}
+              Account statement. Owes us {dueLabel}, we owe {refundLabel}, refunded{" "}
               {refundedLabel}
             </p>
             <button type="button" className="btn" onClick={() => window.print()}>
@@ -336,7 +336,7 @@ export function CustomerProfileTabs({
                     <b>{o.reference}</b>
                     <small>Order</small>
                     <small>
-                      {o.statusLabel} · {o.timeLabel}
+                      {o.statusLabel}, {o.timeLabel}
                     </small>
                   </span>
                   <b>{o.amountLabel}</b>
@@ -356,7 +356,7 @@ export function CustomerProfileTabs({
                   </b>
                   <small>{r.refundLabel}</small>
                   <small>
-                    {r.statusLabel} · {r.timeLabel}
+                    {r.statusLabel}, {r.timeLabel}
                   </small>
                 </span>
                 <b>{r.amountLabel}</b>

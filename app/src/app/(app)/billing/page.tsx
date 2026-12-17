@@ -96,7 +96,7 @@ export default async function BillingPage() {
                 {trialExpired ? "Trial ended" : "Trial ends"} {formatDateTime(org.trialEndsAt)}
               </span>
             )}
-            {org.subscriptionStatus === "TRIALING" && org.trialEndsAt && org.currentPeriodEnd ? " · " : ""}
+            {org.subscriptionStatus === "TRIALING" && org.trialEndsAt && org.currentPeriodEnd ? ", " : ""}
             {org.currentPeriodEnd && <span>Paid through {formatDateTime(org.currentPeriodEnd)}</span>}
           </p>
         ) : null}

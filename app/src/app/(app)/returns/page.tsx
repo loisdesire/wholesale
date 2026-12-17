@@ -142,7 +142,7 @@ export default async function ReturnsPage({
           <h1>Returns &amp; refunds</h1>
           {(from || to) && (
             <p>
-                {params.from ?? "…"} to {params.to ?? "…"} ·{" "}
+                {params.from ?? "…"} to {params.to ?? "…"}.{" "}
                 <Link
                   href={link({
                     from: undefined,
@@ -246,7 +246,7 @@ export default async function ReturnsPage({
               <span>
                 {r.reference}
                 <small>
-                  {KIND_LABEL[r.kind] ?? r.kind} on {r.order.reference} ·{" "}
+                  {KIND_LABEL[r.kind] ?? r.kind} on {r.order.reference}:{" "}
                   {r.reason}
                 </small>
               </span>

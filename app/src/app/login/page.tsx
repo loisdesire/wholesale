@@ -37,7 +37,7 @@ export default async function LoginPage({
 
         <small className="accessHint">
           <ShieldCheck size={17} />
-          Role-isolated merchant workspace · Encrypted session
+          Private merchant workspace, encrypted session
         </small>
       </div>
 

@@ -144,9 +144,9 @@ export function LandingWalkthrough() {
               <small>
                 {
                   [
-                    "WhatsApp · Just now",
-                    "Draft · ORD-1004",
-                    "Order · ORD-1004",
+                    "WhatsApp, just now",
+                    "Draft ORD-1004",
+                    "Order ORD-1004",
                   ][step]
                 }
               </small>
@@ -170,7 +170,7 @@ export function LandingWalkthrough() {
                 </span>
                 <strong>
                   Ankara Two-Piece Set
-                  <small>Red / M · 12 × ₦18,500</small>
+                  <small>Red / M, 12 × ₦18,500</small>
                 </strong>
               </div>
               <div className="between">

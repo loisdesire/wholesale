@@ -156,7 +156,7 @@ export default async function OrdersPage({
           : Math.max(0, o.totalCents - paidCents);
       return [
         o.customer.name ?? o.customer.phone,
-        `${o.reference} · ${o.items.reduce((s, i) => s + i.quantity, 0)} × ${o.items[0]?.product?.name ?? "items"}`,
+        `${o.reference}, ${o.items.reduce((s, i) => s + i.quantity, 0)} × ${o.items[0]?.product?.name ?? "items"}`,
         o.status,
         o.totalCents / 100,
         paidCents / 100,
@@ -317,8 +317,7 @@ export default async function OrdersPage({
 
         {filtered && (
           <div className="px-6 pb-3 text-xs text-[#697184]">
-            {totalCount} {totalCount === 1 ? "order matches" : "orders match"}{" "}
-            ·{" "}
+            {totalCount} {totalCount === 1 ? "order matches" : "orders match"}{". "}
             <Link href="/orders" className="link">
               Clear filters
             </Link>

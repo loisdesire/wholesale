@@ -505,23 +505,75 @@ body:has(.buySheet[open]) {
   padding: 5px;
   width: 100%;
 }
+.boutique .buySecondary {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 40px;
+  height: 48px;
+  width: 100%;
+  color: var(--ink, #0b1020);
+  font-weight: 560;
+  justify-content: center;
+  gap: 8px;
+}
+.boutique .buySecondary:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.boutique .buySecondary svg {
+  width: 18px;
+  height: 18px;
+}
 .boutique .bagLine {
   gap: 15px;
-  align-items: flex-start;
+  /* Name, price and quantity sit centred against the photo. */
+  align-items: center;
   border-bottom: 1px solid var(--line);
   padding-bottom: 18px;
 }
 .boutique .bagLine .goods {
-  width: 70px;
+  width: 112px;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
 }
 .boutique .bagLine small {
-  margin: 6px 0 9px;
+  margin: 4px 0 0;
+}
+.boutique .bagLine .bagStep {
+  margin-top: 10px;
 }
 .boutique .bagLine > div:last-child {
   margin-left: auto;
   display: grid;
   justify-items: end;
   gap: 14px;
+}
+.boutique .bagLine .goods {
+  flex: none;
+}
+.boutique .bagLine > div:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+/* One line: some products keep a full description in the variant field. */
+.boutique .bagLine .bagMeta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.boutique .bagLine .bagStep {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.boutique .bagLine .bagStep small {
+  margin: 0;
+  color: #727991;
+}
+/* Money never breaks across lines (it showed as "N72 / ,00 / 0"). */
+.boutique .bagLine > div:last-child b {
+  white-space: nowrap;
 }
 .boutique .bagLine > div:last-child button {
   color: #727991;
@@ -772,7 +824,7 @@ body:has(.buySheet[open]) {
     gap: 9px;
   }
   .boutique .bagLine .goods {
-    width: 50px;
+    width: 96px;
   }
   .boutique .inBag {
     padding: 4px 6px;
@@ -783,4 +835,172 @@ body:has(.buySheet[open]) {
   .boutique .sortStyles svg {
     display: none;
   }
+}
+
+/* Product sheet gallery (DetailGallery in web-chat-client.tsx). */
+.boutique .galleryMain {
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+}
+.boutique .galleryThumbs {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.boutique .galleryThumbs button {
+  flex: none;
+  width: 60px;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: #f4f5fa;
+}
+.boutique .galleryThumbs button[aria-pressed="true"] {
+  border-color: var(--blue);
+}
+.boutique .galleryThumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.boutique .galleryFull {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 56px 12px;
+  background: rgba(11, 16, 32, 0.94);
+  cursor: zoom-out;
+}
+.boutique .galleryFull img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  cursor: default;
+}
+.boutique .galleryFull button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: white;
+}
+.boutique .galleryFull button svg {
+  width: 22px;
+}
+.boutique .galleryClose {
+  top: calc(10px + env(safe-area-inset-top));
+  right: 12px;
+}
+.boutique .galleryPrev {
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.boutique .galleryNext {
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.boutique .galleryCount {
+  position: absolute;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  font-size: 14px;
+}
+
+/* Product sheet: facts grouped, total above the button (see the product details audit). */
+.boutique .detailHead {
+  display: grid;
+  gap: 4px;
+}
+.boutique .detailHead .unitPrice {
+  margin-top: 4px;
+}
+.boutique .detailSku {
+  color: #727991;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.boutique .detailOptions {
+  display: grid;
+  gap: 10px;
+}
+/* Label on the left, choices on the right, one line each. */
+.boutique .optionGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.boutique .optionGroup > span {
+  flex: none;
+  width: 64px;
+  font-size: 14px;
+  color: #5b6378;
+}
+.boutique .optionGroup .styleOptions {
+  gap: 6px;
+}
+.boutique .optionGroup .styleOptions button {
+  min-width: 40px;
+  height: 32px;
+  padding: 0 12px;
+  background: white;
+  border: 1px solid var(--line);
+  color: inherit;
+  font-size: 14px;
+  text-transform: capitalize;
+}
+.boutique .optionGroup .styleOptions button[aria-pressed="true"] {
+  background: white;
+  color: inherit;
+  border: 1.5px solid #11162b;
+  font-weight: 600;
+}
+.boutique .detailAttrs {
+  margin: 0;
+  color: #5b6378;
+  font-size: 15px;
+}
+.boutique .detailFacts {
+  display: grid;
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.boutique .detailFacts .between {
+  align-items: center;
+  gap: 12px;
+}
+.boutique .detailFacts span {
+  display: grid;
+  gap: 2px;
+  font-weight: 600;
+}
+.boutique .detailFacts span small {
+  font-weight: 400;
+  color: #727991;
+}
+.boutique .detailTotal span {
+  font-weight: 600;
+}
+.boutique .detailTotal b {
+  font-size: 24px;
+  white-space: nowrap;
+}
+.boutique .detailNote {
+  text-align: center;
+  color: #727991;
 }

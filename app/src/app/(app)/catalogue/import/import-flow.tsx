@@ -104,7 +104,7 @@ export function ImportFlow() {
               <label className="photoDrop">
                 <Upload size={22} />
                 <strong>{fileName || "Choose a spreadsheet"}</strong>
-                <small>CSV only · Up to 250 products</small>
+                <small>CSV only, up to 250 products</small>
                 <input
                   id="file"
                   name="file"
@@ -159,8 +159,8 @@ export function ImportFlow() {
                       {row.action === "update"
                         ? `Update ${row.sku}`
                         : row.action === "create"
-                          ? `New product · ${row.sku}`
-                          : `Row ${row.rowNumber} · ${row.sku}`}
+                          ? `New product (${row.sku})`
+                          : `Row ${row.rowNumber} (${row.sku})`}
                     </small>
                   </div>
                   <span
@@ -209,7 +209,7 @@ export function ImportFlow() {
                   </small>
                 )}
 
-                {row.errors.length > 0 && <p role="alert">{row.errors.join(" · ")}</p>}
+                {row.errors.length > 0 && <p role="alert">{row.errors.join(". ")}</p>}
               </section>
             ))}
           </div>

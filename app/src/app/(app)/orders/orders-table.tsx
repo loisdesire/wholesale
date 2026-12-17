@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
-import { formatDateTime, formatMoney } from "@/lib/format";
+import { formatDateTime, formatMoney, formatRelativeTime } from "@/lib/format";
+import { startTapBar } from "@/components/tap-feedback";
 import { OrderStatusBadge } from "@/components/status-badge";
 import { Avatar } from "@/components/avatar";
 import {
@@ -39,6 +40,8 @@ export function OrdersTable({
   canBulkAssign: boolean;
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Phones hide the tick boxes until "Select" is pressed; they are only for bulk assigning.
+  const [selecting, setSelecting] = useState(false);
   const [assigneeId, setAssigneeId] = useState("");
   const [preview, setPreview] = useState<BulkAssignOutcome | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -46,6 +49,10 @@ export function OrdersTable({
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const okCount = preview?.filter((r) => r.ok).length ?? 0;
+  const open = (id: string) => {
+    startTapBar();
+    router.push(`/orders/${id}`);
+  };
 
   const toggle = (id: string) => {
     setSelected((prev) => {
@@ -167,6 +174,56 @@ export function OrdersTable({
         </div>
       )}
 
+      {/* Phone: one simple stacked row per order. The desktop grid below is hidden at this width. */}
+      {canBulkAssign && orders.length > 0 && (
+        <div className="orderMrowsTools">
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              if (selecting) {
+                setSelected(new Set());
+                setPreview(null);
+              }
+              setSelecting(!selecting);
+            }}
+          >
+            {selecting ? "Done" : "Select"}
+          </button>
+        </div>
+      )}
+      <ul className="orderMrows">
+        {orders.map((o) => (
+          <li key={o.id} className="orderMrow">
+            {canBulkAssign && selecting && (
+              <label className="orderMrowPick">
+                <input
+                  type="checkbox"
+                  checked={selected.has(o.id)}
+                  onChange={() => toggle(o.id)}
+                  aria-label={`Select ${o.reference}`}
+                  className="h-4 w-4 accent-[#304fff]"
+                />
+              </label>
+            )}
+            <Link href={`/orders/${o.id}`} className="orderMrowLink">
+              <span className="orderMrowLine">
+                <b className="orderMrowName">{o.customerName ?? "Unnamed"}</b>
+                <b className="font-tabular">{formatMoney(o.totalCents, o.currency)}</b>
+              </span>
+              <span className="orderMrowLine">
+                <small className="orderMrowMeta">
+                  {o.reference}, {o.units} {o.units === 1 ? "unit" : "units"}
+                  {o.firstItemName ? `, ${o.firstItemName}` : ""}
+                </small>
+                <OrderStatusBadge status={o.status} />
+              </span>
+              <small className="orderMrowTime">{formatRelativeTime(o.createdAt)}</small>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
       <div
         className={`record recordLabels ${canBulkAssign ? "recordSelectable" : ""}`}
       >
@@ -192,11 +249,11 @@ export function OrdersTable({
             key={o.id}
             role="link"
             tabIndex={0}
-            onClick={() => router.push(`/orders/${o.id}`)}
+            onClick={() => open(o.id)}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                router.push(`/orders/${o.id}`);
+                open(o.id);
               }
             }}
             className={`record cursor-pointer ${canBulkAssign ? "recordSelectable" : ""}`}
@@ -228,7 +285,7 @@ export function OrdersTable({
               </Link>
               <small>
                 {o.units} {o.units === 1 ? "unit" : "units"}
-                {o.firstItemName ? ` · ${o.firstItemName}` : ""}
+                {o.firstItemName ? `, ${o.firstItemName}` : ""}
               </small>
             </span>
             <OrderStatusBadge status={o.status} />

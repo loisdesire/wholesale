@@ -211,7 +211,7 @@ export async function verifyTransferReceipt(params: {
       type: "VERIFY_RECEIPT",
       status: "PENDING",
       title,
-      summary: summaryParts.join(" · "),
+      summary: summaryParts.join(". "),
       conversationId: params.conversationId,
       orderId: matched?.id ?? null,
       customerId: params.customerId,

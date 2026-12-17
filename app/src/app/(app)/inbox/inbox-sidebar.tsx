@@ -89,9 +89,9 @@ export function InboxSidebar({
         const resolved = x.status === "RESOLVED";
         const senderPrefix =
           x.lastMessageSender === "AI"
-            ? "AI · "
+            ? "AI: "
             : x.lastMessageSender === "STAFF"
-              ? "You · "
+              ? "You: "
               : "";
 
         return (
@@ -110,8 +110,8 @@ export function InboxSidebar({
               <small>
                 {formatRelativeTime(new Date(x.lastMessageAt))}
                 {waiting && <i aria-label="Needs reply" />}
-                {resolved && " · Resolved"}
-                {x.lastMessageFailed && !resolved && " · Not delivered"}
+                {resolved && ", resolved"}
+                {x.lastMessageFailed && !resolved && ", not delivered"}
               </small>
             </span>
           </Link>

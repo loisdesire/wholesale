@@ -64,7 +64,7 @@ export default async function ProductDetailPage({
     </span>
   ) : figures.available <= LOW_STOCK_THRESHOLD ? (
     <span className="stockLabel few">
-      Low · {figures.available} left
+      Only {figures.available} left
     </span>
   ) : (
     <span className="stockLabel">
@@ -102,7 +102,7 @@ export default async function ProductDetailPage({
           <div>
             <h1>{product.name}</h1>
             <p>
-              {product.sku} · {variantLine} · {formatMoney(product.priceCents, product.currency)} per {product.unit}
+              {product.sku}, {variantLine}, {formatMoney(product.priceCents, product.currency)} per {product.unit}
             </p>
           </div>
         </div>

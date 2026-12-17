@@ -14,10 +14,11 @@ import {
   Plug,
   Send,
   ShieldCheck,
-  Sparkles,
   Store,
   UserRound,
   type LucideIcon,
+  Bot,
+  Truck,
 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { signOutAction } from "@/app/(app)/actions";
@@ -41,7 +42,7 @@ const TABS: { name: TabName; icon: LucideIcon; href?: string }[] = [
   { name: "Profile", icon: UserRound },
   { name: "Business", icon: Store },
   { name: "Integrations", icon: Plug },
-  { name: "AI assistant", icon: Sparkles },
+  { name: "AI assistant", icon: Bot },
   { name: "Alerts", icon: Bell },
   { name: "Thresholds", icon: Clock3 },
   { name: "Security", icon: ShieldCheck },
@@ -210,7 +211,7 @@ export function SettingsTabs({
               <ChevronRight size={18} />
             </Link>
             <button type="button" className="prefRow" onClick={() => setTab("AI assistant")}>
-              <Sparkles size={20} />
+              <Truck size={20} />
               <b>
                 Customer shipping notifications
                 <small>{notifyOnShip ? "Currently enabled on shipment" : "Currently off"}</small>

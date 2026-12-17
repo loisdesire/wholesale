@@ -44,9 +44,9 @@ const AUDIT_ACTION_LABEL: Record<string, string> = {
   ORDER_CONFIRMED: "Order confirmed, stock reserved",
   PAYMENT_MARKED_PAID: "Marked as paid",
   PAYMENT_RECORDED: "Payment recorded",
-  ORDER_FULFILLED: "Fully shipped · order fulfilled",
+  ORDER_FULFILLED: "Fully shipped, order fulfilled",
   ORDER_PARTIALLY_SHIPPED: "Part of the order shipped",
-  ORDER_CLOSED_SHORT: "Closed short · unshipped items refunded",
+  ORDER_CLOSED_SHORT: "Closed short, unshipped items refunded",
   ORDER_AMENDED: "Order amended",
   ORDER_CANCELLED: "Order cancelled",
   ORDER_ITEM_QUANTITY_CHANGED: "Item quantity changed",
@@ -60,7 +60,7 @@ const AUDIT_ACTION_LABEL: Record<string, string> = {
   SHIP_NOTICE_SENT: "Shipping message sent to the customer",
   SHIP_NOTICE_SKIPPED: "No shipping message sent (no chat with this customer)",
   SHIP_NOTICE_FAILED:
-    "Shipping message could not be sent · send the status link by hand",
+    "Shipping message not sent. Send the status link by hand.",
 };
 
 export const metadata = { title: "Order" };
@@ -262,7 +262,7 @@ export default async function OrderDetailPage({
                       <b>{item.product.name}</b>
                       <small>
                         {item.product.sku}
-                        {item.variantLabel ? ` · ${item.variantLabel}` : ""}
+                        {item.variantLabel ? `, ${item.variantLabel}` : ""}
                       </small>
                     </div>
                   </div>
@@ -377,7 +377,7 @@ export default async function OrderDetailPage({
                         ? "Paystack"
                         : "Cash / transfer"}
                       <small>
-                        {formatDateTime(p.createdAt)} ·{" "}
+                        {formatDateTime(p.createdAt)},{" "}
                         {p.recordedBy?.name ??
                           (p.method === "PROVIDER"
                             ? "Verified automatically"
@@ -421,9 +421,9 @@ export default async function OrderDetailPage({
                     {sh.reference}
                     {(sh.carrier || sh.trackingReference) && (
                       <>
-                        {" · "}
+                        {", "}
                         {sh.carrier ?? ""}
-                        {sh.carrier && sh.trackingReference ? " · " : ""}
+                        {sh.carrier && sh.trackingReference ? ", " : ""}
                         {sh.trackingReference ?? ""}
                       </>
                     )}
@@ -457,8 +457,8 @@ export default async function OrderDetailPage({
                     <div>
                       <b>{ret.reference}</b>
                       <small>
-                        {ret.reason} · requested by{" "}
-                        {ret.requestedBy?.name ?? "-"} ·{" "}
+                        {ret.reason}, requested by{" "}
+                        {ret.requestedBy?.name ?? "-"},{" "}
                         {formatDateTime(ret.createdAt)}
                       </small>
                     </div>
@@ -492,8 +492,7 @@ export default async function OrderDetailPage({
                             ? "Not shipped"
                             : item.condition === "DAMAGED"
                               ? "Damaged"
-                              : "Resellable"}{" "}
-                          ·{" "}
+                              : "Resellable"}{", "}
                           {formatMoney(
                             item.quantity * item.orderItem.unitPriceCents,
                             order.currency,
@@ -505,15 +504,15 @@ export default async function OrderDetailPage({
                   {ret.decidedAt && (
                     <small>
                       {ret.status === "REJECTED" ? "Rejected" : "Approved"} by{" "}
-                      {ret.decidedBy?.name ?? "-"} ·{" "}
+                      {ret.decidedBy?.name ?? "-"},{" "}
                       {formatDateTime(ret.decidedAt)}
-                      {ret.decisionNote ? ` · "${ret.decisionNote}"` : ""}
+                      {ret.decisionNote ? `: "${ret.decisionNote}"` : ""}
                     </small>
                   )}
                   {ret.refundedAt && (
                     <small>
                       Refund paid {formatDateTime(ret.refundedAt)}
-                      {ret.refundNote ? ` · ${ret.refundNote}` : ""}
+                      {ret.refundNote ? `: ${ret.refundNote}` : ""}
                     </small>
                   )}
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -617,7 +616,7 @@ export default async function OrderDetailPage({
                   <span>
                     {AUDIT_ACTION_LABEL[entry.action] ?? entry.action}
                     <small>
-                      {entry.actor?.name ?? "System"} ·{" "}
+                      {entry.actor?.name ?? "System"},{" "}
                       {formatDateTime(entry.createdAt)}
                     </small>
                   </span>
@@ -635,7 +634,7 @@ export default async function OrderDetailPage({
         </div>
         <h1>Invoice</h1>
         <p>
-          {order.reference} · {formatDateTime(order.createdAt)}
+          {order.reference}, {formatDateTime(order.createdAt)}
         </p>
         <h3>{order.customer.name ?? order.customer.phone}</h3>
         {order.deliveryAddress && <p>{order.deliveryAddress}</p>}
@@ -643,7 +642,7 @@ export default async function OrderDetailPage({
           <div className="between billRow" key={item.id}>
             <span>
               {item.product.name}
-              {item.variantLabel ? ` · ${item.variantLabel}` : ""}
+              {item.variantLabel ? `, ${item.variantLabel}` : ""}
               <small>
                 {item.quantity} ×{" "}
                 {formatMoney(item.unitPriceCents, order.currency)}

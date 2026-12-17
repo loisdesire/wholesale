@@ -56,7 +56,7 @@ export function ProductDetailTabs({
             if (m.physicalDelta !== 0) parts.push(`${m.physicalDelta > 0 ? "+" : ""}${m.physicalDelta}`);
             if (m.reservedDelta !== 0) parts.push(`res ${m.reservedDelta > 0 ? "+" : ""}${m.reservedDelta}`);
             if (m.damagedDelta !== 0) parts.push(`dmg ${m.damagedDelta > 0 ? "+" : ""}${m.damagedDelta}`);
-            const deltaText = parts.join(" · ") || "0";
+            const deltaText = parts.join(", ") || "0";
 
             const meta = [
               m.createdAtLabel,
@@ -65,7 +65,7 @@ export function ProductDetailTabs({
               m.createdByName,
             ]
               .filter(Boolean)
-              .join(" · ");
+              .join(", ");
 
             return (
               <div key={m.id} className="simple">

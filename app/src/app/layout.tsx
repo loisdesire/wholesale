@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   // Preview pictures and links must be absolute: this is the site's public address (APP_URL).
   metadataBase: new URL((process.env.APP_URL ?? "").trim() || "http://localhost:3000"),
   // Each page sets its own title ("Orders"); the template adds the product name after it.
-  title: { default: BRAND_NAME, template: `%s · ${BRAND_NAME}` },
+  title: { default: BRAND_NAME, template: `%s | ${BRAND_NAME}` },
   description: BRAND_DESCRIPTION,
   openGraph: { siteName: BRAND_NAME, type: "website", title: BRAND_NAME, description: BRAND_DESCRIPTION },
   twitter: { card: "summary_large_image", title: BRAND_NAME, description: BRAND_DESCRIPTION },

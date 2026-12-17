@@ -229,7 +229,7 @@ export function NewOrderForm({
                     </option>
                     {shownOptions.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.name ?? "Unnamed"} · {c.phone}
+                        {c.name ?? "Unnamed"} ({c.phone})
                       </option>
                     ))}
                   </select>
@@ -292,7 +292,7 @@ export function NewOrderForm({
                         >
                           {products.map((p) => (
                             <option key={p.id} value={p.id}>
-                              {p.name} · {p.sku} · {p.stock} available
+                              {p.name} ({p.sku}), {p.stock} available
                             </option>
                           ))}
                         </select>

@@ -10,8 +10,9 @@ import {
   PanelRight,
   Plus,
   ReceiptText,
-  Sparkles,
   X,
+  Play,
+  Pause,
 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { AssigneeControl } from "@/components/assignee-control";
@@ -178,7 +179,7 @@ export function InboxThreadClient({
           {status !== "RESOLVED" && (
             <form action={toggleAIPauseAction.bind(null, conversationId, !aiPaused)}>
               <button type="submit">
-                <Sparkles />
+                {aiPaused ? <Play /> : <Pause />}
                 {aiPaused ? "Resume AI" : "Pause AI"}
               </button>
             </form>
@@ -198,7 +199,7 @@ export function InboxThreadClient({
                 {primaryOrder.units > 0 && (
                   <span>
                     {primaryOrder.units} {primaryOrder.units === 1 ? "unit" : "units"}
-                    {primaryOrder.firstProductName ? ` · ${primaryOrder.firstProductName}` : ""}
+                    {primaryOrder.firstProductName ? `, ${primaryOrder.firstProductName}` : ""}
                   </span>
                 )}
                 {orders.length > 1 && <span>+{orders.length - 1} more</span>}
@@ -244,9 +245,9 @@ export function InboxThreadClient({
                     )}
                     <div className="msgMeta">
                       <span>{isInbound ? customer.name : isAI ? "AI" : "You"}</span>
-                      <span>· {m.timeStr}</span>
+                      <span>{m.timeStr}</span>
                       {!isInbound && m.deliveryStatus && (
-                        <span>· {DELIVERY_LABEL[m.deliveryStatus] ?? m.deliveryStatus}</span>
+                        <span>{DELIVERY_LABEL[m.deliveryStatus] ?? m.deliveryStatus}</span>
                       )}
                       {!isInbound && !failed && <CheckCheck size={14} />}
                     </div>

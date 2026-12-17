@@ -10,10 +10,10 @@ import {
   Plus,
   Settings,
   ShieldAlert,
-  Sparkles,
   Sun,
   Truck,
   Wallet,
+  ClipboardList,
 } from "lucide-react";
 import { CURRENCY } from "@/lib/locale";
 import { auth } from "@/lib/auth";
@@ -105,7 +105,7 @@ export default async function DashboardPage() {
   ] = await Promise.all([
     getOwnerAIBriefing(organizationId),
     getChannelStatus(organizationId),
-    listPendingActionCards(organizationId, { limit: 6 }),
+    listPendingActionCards(organizationId, { limit: 40 }),
     getDashboardSalesSeries(organizationId, db),
   ]);
 
@@ -172,7 +172,7 @@ export default async function DashboardPage() {
             {greeting}, {firstName} <Sun className="sun" />
           </h1>
           <p>
-            {today} · {organization?.name ?? "Your store"}
+            {today}, {organization?.name ?? "Your store"}
           </p>
         </div>
         <div className="tools">
@@ -201,7 +201,7 @@ export default async function DashboardPage() {
             ))}
           </svg>
           <h2>
-            <Sparkles fill="currentColor" size={21} />
+            <ClipboardList size={21} />
             AI daily brief
           </h2>
           <p>

@@ -12,10 +12,10 @@ import {
   Calendar,
   Users,
   ShoppingBag,
-  Sparkles,
   Clock,
   AlertTriangle,
   ArrowUpDown,
+  MessagesSquare,
 } from "lucide-react";
 
 type Props = {
@@ -129,7 +129,7 @@ export function AdminTable({ overview }: Props) {
 
             return (
               <button key={key} type="button" aria-pressed={isActive} onClick={() => setStatusFilter(key)}>
-                {labels[key]} · {count}
+                {labels[key]} ({count})
               </button>
             );
           })}
@@ -233,7 +233,7 @@ export function AdminTable({ overview }: Props) {
                 </th>
                 <th style={{ padding: "11px 12px", textAlign: "right" }}>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                    <Sparkles size={12} /> AI usage
+                    <MessagesSquare size={12} /> AI usage
                   </span>
                 </th>
                 <th style={{ padding: "11px 12px", textAlign: "right" }}>Support action</th>
@@ -251,7 +251,7 @@ export function AdminTable({ overview }: Props) {
                     <td style={{ padding: "14px 12px" }}>
                       <b>{org.name}</b>
                       <small>
-                        {org.id.slice(0, 12)}... · Joined {formatDateTime(org.createdAt).split(",")[0]}
+                        {org.id.slice(0, 12)}..., joined {formatDateTime(org.createdAt).split(",")[0]}
                       </small>
                     </td>
 

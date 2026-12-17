@@ -14,7 +14,7 @@ export async function generateMetadata({
   const { org, token } = await params;
   const view = await getTrackingView(org, token);
   const title = view
-    ? `Order ${view.reference} · ${view.businessName}`
+    ? `Order ${view.reference} from ${view.businessName}`
     : "Your order";
   const description = view
     ? `Follow your order from ${view.businessName}.`
@@ -117,7 +117,7 @@ export default async function TrackPage({
                 <span>
                   {i.name}
                   {i.variantLabel ? (
-                    <span className="trackMuted"> · {i.variantLabel}</span>
+                    <span className="trackMuted"> ({i.variantLabel})</span>
                   ) : null}
                 </span>
                 <span className="trackMuted" style={{ flexShrink: 0 }}>
@@ -140,7 +140,7 @@ export default async function TrackPage({
                   style={{ flexDirection: "column", alignItems: "flex-start", gap: 4 }}
                 >
                   <p style={{ fontWeight: 600, margin: 0 }}>
-                    {s.units} item{s.units === 1 ? "" : "s"} ·{" "}
+                    {s.units} item{s.units === 1 ? "" : "s"},{" "}
                     {formatDateTime(s.shippedAt)}
                   </p>
                   {s.carrier || s.trackingReference ? (
@@ -152,7 +152,7 @@ export default async function TrackPage({
                           : null,
                       ]
                         .filter(Boolean)
-                        .join(" · ")}
+                        .join(", ")}
                     </p>
                   ) : null}
                 </li>

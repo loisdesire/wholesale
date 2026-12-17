@@ -130,7 +130,7 @@ export default async function MergePage({
           selectedId={otherCustomer.id}
           options={compareOptions.map((c) => ({
             id: c.id,
-            label: `${c.name ?? "Unnamed"} · ${c.phone}`,
+            label: `${c.name ?? "Unnamed"} (${c.phone})`,
           }))}
         />
 

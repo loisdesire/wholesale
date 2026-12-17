@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
   // The dev-mode route badge sits bottom-left and collides with the nav's own
   // bottom-left "Sign out" control, eating clicks during development.
   devIndicators: false,
+  // Product photos go through server actions, whose default body limit is 1 MB: a normal phone
+  // photo was refused. 8 photos x 5 MB (catalogue/actions.ts) plus form overhead.
+  experimental: {
+    serverActions: { bodySizeLimit: "45mb" },
+  },
   async headers() {
     return [
       {

@@ -90,7 +90,7 @@ export async function runProactiveOwnerBrief(organizationId: string): Promise<Ow
           type: "PAYMENT_REMINDER",
           status: "PENDING",
           title: `Send payment reminder: ${order.reference} (${formatMoney(balance)})`,
-          summary: `${buyer} · Confirmed > 24h ago`,
+          summary: `${buyer}, confirmed over 24h ago`,
           conversationId: order.conversationId,
           orderId: order.id,
           customerId: order.customer.id,
@@ -121,7 +121,7 @@ export async function runProactiveOwnerBrief(organizationId: string): Promise<Ow
           type: "CONFIRM_DRAFT_ORDER",
           status: "PENDING",
           title: `Confirm stale draft: ${draft.reference} (${formatMoney(draft.totalCents)})`,
-          summary: `${buyer} · Draft sitting > 24h`,
+          summary: `${buyer}, draft for over 24h`,
           conversationId: draft.conversationId,
           orderId: draft.id,
           customerId: draft.customer.id,
@@ -148,8 +148,15 @@ export async function runProactiveOwnerBrief(organizationId: string): Promise<Ow
       lowStockCount += 1;
       if (lowStockCount <= 5) {
         const dedupeKey = `lowstock:${p.id}:${todayKey}`;
+        // One open alert per product: without the PENDING check a new card was added every day.
         const exists = await db.agentActionCard.findFirst({
-          where: { organizationId, dedupeKey },
+          where: {
+            organizationId,
+            OR: [
+              { dedupeKey },
+              { type: "LOW_STOCK_ALERT", status: "PENDING", payload: { path: ["productId"], equals: p.id } },
+            ],
+          },
           select: { id: true },
         });
         if (!exists) {
@@ -159,7 +166,7 @@ export async function runProactiveOwnerBrief(organizationId: string): Promise<Ow
               type: "LOW_STOCK_ALERT",
               status: "PENDING",
               title: `Low stock alert: ${p.name} (${available} left)`,
-              summary: `SKU ${p.sku} · MOQ ${p.moq}`,
+              summary: `SKU ${p.sku}, MOQ ${p.moq}`,
               dedupeKey,
               payload: {
                 productId: p.id,

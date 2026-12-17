@@ -10,8 +10,9 @@ import {
   Check,
   ImagePlus,
   Mic,
-  Sparkles,
   X,
+  Layers,
+  Upload,
 } from "lucide-react";
 import "../catalogue.css";
 
@@ -177,7 +178,7 @@ export default function CatalogueBatchPage() {
             >
               <ImagePlus size={22} />
               <strong>Drop photos here or click to browse</strong>
-              <small>One item per photo · JPG, PNG or WebP (max 5 MB)</small>
+              <small>One item per photo. JPG, PNG or WebP, max 5 MB</small>
               <input
                 type="file"
                 aria-label="Choose photos"
@@ -254,7 +255,7 @@ export default function CatalogueBatchPage() {
 
         <section className="card padded batchSide">
           <h2>
-            <Sparkles size={20} />
+            <Layers size={20} />
             {result ? "Batch staged" : "Batch summary"}
           </h2>
 
@@ -300,7 +301,7 @@ export default function CatalogueBatchPage() {
                 className="btn primary"
                 onClick={submitBatch}
               >
-                <Sparkles size={16} />
+                <Upload size={16} />
                 {busy ? "Analyzing photos..." : `Stage ${photos.length || ""} products`}
                 <ArrowRight size={16} />
               </button>

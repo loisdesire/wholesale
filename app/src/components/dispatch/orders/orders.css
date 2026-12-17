@@ -679,3 +679,81 @@
     break-inside: avoid;
   }
 }
+
+/* Phone order rows (orders-table.tsx): name + amount, then reference/items + status, then time. */
+.dx .orderMrows,
+.dx .orderMrowsTools {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .dx .records .record {
+    display: none;
+  }
+  .dx .orderMrows {
+    display: block;
+    border-top: 1px solid var(--line);
+  }
+  .dx .orderMrowsTools {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -6px;
+    padding: 0 16px;
+  }
+  .dx .orderMrowsTools button {
+    min-height: 44px;
+    padding: 0 4px;
+    font-weight: 600;
+  }
+  .dx .orderMrow {
+    display: flex;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--line);
+  }
+  .dx .orderMrow:last-child {
+    border-bottom: 0;
+  }
+  .dx .orderMrowPick {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-height: 44px;
+    margin: 8px -6px 0 4px;
+    flex: none;
+  }
+  .dx .orderMrowLink {
+    display: grid;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+    padding: 14px 16px;
+  }
+  .dx .orderMrowPick + .orderMrowLink {
+    padding-left: 6px;
+  }
+  .dx .orderMrowLine {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+  }
+  .dx .orderMrowName,
+  .dx .orderMrowMeta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dx .orderMrowName {
+    font-weight: 600;
+  }
+  .dx .orderMrowMeta,
+  .dx .orderMrowTime {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .dx .orderMrowLine > :last-child {
+    flex: none;
+  }
+}

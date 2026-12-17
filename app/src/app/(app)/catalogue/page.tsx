@@ -146,7 +146,7 @@ export default async function CataloguePage({
     if (stock <= LOW_STOCK_THRESHOLD) {
       return (
         <span className="stockLabel few">
-          Low · {stock} left
+          Only {stock} left
         </span>
       );
     }
@@ -163,7 +163,7 @@ export default async function CataloguePage({
         <div>
           <h1>Catalogue</h1>
           <p>
-            {activeCount} active {activeCount === 1 ? "product" : "products"} · {totalUnits} units available
+            {activeCount} active {activeCount === 1 ? "product" : "products"}, {totalUnits} units available
           </p>
         </div>
         <div className="tools">
@@ -279,7 +279,7 @@ export default async function CataloguePage({
                 <span className="catName min-w-0 flex-1">
                   <strong>{p.name}</strong>
                   <small>
-                    {p.sku} · {variantLine}
+                    {p.sku}, {variantLine}
                   </small>
                 </span>
 

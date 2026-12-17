@@ -139,7 +139,7 @@ function SalesOverviewChart({
               </span>
               <small>{b.label}</small>
               <span className="plotTip">
-                {formatMoney(b.grossCents)} · {b.orderIds.length}{" "}
+                {formatMoney(b.grossCents)} from {b.orderIds.length}{" "}
                 {b.orderIds.length === 1 ? "order" : "orders"}
               </span>
             </button>
