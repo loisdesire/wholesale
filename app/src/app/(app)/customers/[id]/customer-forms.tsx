@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, NotebookPen, Pencil, Phone, Plus, X } from "lucide-react";
+import { Mail, NotebookPen, Pencil, Plus, X } from "lucide-react";
 import { currencySymbol } from "@/lib/locale";
 import { useSubmitAction } from "@/lib/use-submit-action";
 import {
@@ -111,15 +111,25 @@ export function NotesTabForm({
 }
 
 export function AddAddressForm({ customerId }: { customerId: string }) {
+  const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const { state, pending, formProps } = useSubmitAction(
     addAddressAction.bind(null, customerId),
     { error: null } as FormState,
     { resetOnSuccess: true }
   );
+  if (!open) {
+    return (
+      <button type="button" className="link addAddressOpen" onClick={() => setOpen(true)}>
+        <Plus />
+        Add address
+      </button>
+    );
+  }
   return (
     <form
       {...formProps}
+      className="addAddressForm"
       onSubmit={(e) => {
         formProps.onSubmit(e);
         setText("");
@@ -138,10 +148,14 @@ export function AddAddressForm({ customerId }: { customerId: string }) {
         placeholder="Add a delivery address"
         aria-label="New delivery address"
       />
-      <button type="submit" className="link" disabled={pending || !text.trim()}>
-        <Plus />
-        {pending ? "Adding..." : "Add address"}
-      </button>
+      <div className="addAddressActions">
+        <button type="submit" className="btn primary" disabled={pending || !text.trim()}>
+          {pending ? "Saving..." : "Save address"}
+        </button>
+        <button type="button" className="btn" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
       {state.error && <Feedback error={state.error} done={false} />}
     </form>
   );
@@ -210,13 +224,11 @@ export function AgreedPriceForm({
 export function ContactCardDetails({
   customerId,
   name,
-  phone,
   email,
   notes,
 }: {
   customerId: string;
   name: string | null;
-  phone: string;
   email: string | null;
   notes: string | null;
 }) {
@@ -254,18 +266,18 @@ export function ContactCardDetails({
         />
       ) : (
         <>
-          <p>
-            <Phone />
-            {phone || "No phone"}
-          </p>
-          <p>
-            <Mail />
-            {email || "No email"}
-          </p>
-          <p>
-            <NotebookPen />
-            {notes || "No notes"}
-          </p>
+          {email && (
+            <p>
+              <Mail />
+              {email}
+            </p>
+          )}
+          {notes && (
+            <p>
+              <NotebookPen />
+              {notes}
+            </p>
+          )}
         </>
       )}
     </>

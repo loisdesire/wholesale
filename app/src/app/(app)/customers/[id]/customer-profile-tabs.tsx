@@ -191,7 +191,6 @@ export function CustomerProfileTabs({
                   </span>
                   <span>
                     <b>{o.reference}</b>
-                    <small>Order</small>
                     <small>
                       {o.statusLabel}, {o.timeLabel}
                     </small>
@@ -231,7 +230,6 @@ export function CustomerProfileTabs({
                   </span>
                   <span>
                     <b>{c.channelLabel}</b>
-                    <small>Conversation</small>
                     <small>
                       {c.statusLabel}, {c.timeLabel}
                     </small>
@@ -273,7 +271,6 @@ export function CustomerProfileTabs({
                   </span>
                   <span>
                     <b>{o.reference}</b>
-                    <small>Order</small>
                     <small>
                       {o.statusLabel}, {o.timeLabel}
                     </small>
@@ -334,7 +331,6 @@ export function CustomerProfileTabs({
                   </span>
                   <span>
                     <b>{o.reference}</b>
-                    <small>Order</small>
                     <small>
                       {o.statusLabel}, {o.timeLabel}
                     </small>

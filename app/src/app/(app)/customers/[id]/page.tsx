@@ -177,11 +177,32 @@ export default async function CustomerDetailPage({
   const activeMerge = merges.find((m) => !m.undoneAt);
   const latestConversation = conversations[0];
 
+  // Activity rows show the day only ("Dec 12"), with the year only when it isn't this year.
+  const thisYear = new Date().getFullYear();
+  const dayLabel = (d: Date) =>
+    new Intl.DateTimeFormat("en", {
+      month: "short",
+      day: "numeric",
+      ...(d.getFullYear() !== thisYear ? { year: "numeric" } : {}),
+    }).format(d);
+  const CHANNEL_LABEL: Record<string, string> = { WHATSAPP: "WhatsApp chat", TELEGRAM: "Telegram chat", WEB: "Web chat" };
+  const CHAT_STATUS_LABEL: Record<string, string> = {
+    NEW: "New",
+    AI_HANDLING: "AI is replying",
+    AWAITING_STAFF: "Waiting for your reply",
+    RESOLVED: "Resolved",
+  };
+  const contactLabel = customer.phone.startsWith("web_")
+    ? "Web chat visitor"
+    : customer.phone.startsWith("tg_")
+      ? "Telegram user"
+      : customer.phone;
+
   const orderEvents = orders.map((o) => ({
     id: o.id,
     reference: o.reference,
     statusLabel: ORDER_STATUS_LABEL[o.status] ?? o.status,
-    timeLabel: formatDateTime(o.createdAt),
+    timeLabel: dayLabel(o.createdAt),
     amountLabel: formatMoney(o.totalCents, o.currency),
     timestamp: o.createdAt.getTime(),
   }));
@@ -196,16 +217,16 @@ export default async function CustomerDetailPage({
       r.status === "REJECTED" || r.status === "REQUESTED"
         ? "Return"
         : REFUND_STATUS_LABEL[r.refundStatus] ?? r.refundStatus,
-    timeLabel: formatDateTime(r.createdAt),
+    timeLabel: dayLabel(r.createdAt),
     amountLabel: formatMoney(r.refundCents, r.order.currency),
     timestamp: r.createdAt.getTime(),
   }));
 
   const chatEvents = conversations.map((c) => ({
     id: c.id,
-    channelLabel: c.channel === "WHATSAPP" ? "WhatsApp" : c.channel,
-    statusLabel: c.status,
-    timeLabel: formatDateTime(c.lastMessageAt),
+    channelLabel: CHANNEL_LABEL[c.channel] ?? "Chat",
+    statusLabel: CHAT_STATUS_LABEL[c.status] ?? c.status,
+    timeLabel: dayLabel(c.lastMessageAt),
     timestamp: c.lastMessageAt.getTime(),
   }));
 
@@ -213,7 +234,7 @@ export default async function CustomerDetailPage({
     id: entry.id,
     label: ACTIVITY_LABEL[entry.action] ?? entry.action,
     actorLabel: entry.actor?.name ?? "System",
-    timeLabel: formatDateTime(entry.createdAt),
+    timeLabel: dayLabel(entry.createdAt),
     timestamp: entry.createdAt.getTime(),
   }));
 
@@ -246,12 +267,12 @@ export default async function CustomerDetailPage({
           <span>
             <b>{customer.name ?? "Unnamed"}</b>
             <small>
-              {customer.phone}
+              {contactLabel}
               {customer.email ? `, ${customer.email}` : ""}
             </small>
           </span>
         </span>
-        <div className="tools">
+        <div className="tools crmHeadTools">
           <Link
             href={latestConversation ? `/inbox/${latestConversation.id}` : "/inbox"}
             className="btn"
@@ -341,24 +362,28 @@ export default async function CustomerDetailPage({
             <b>{formatMoney(balance.outstandingCents)}</b>
           </div>
         </div>
-        <div>
-          <span className="bubble b2">
-            <RotateCcw size={20} />
-          </span>
+        {balance.refundDueCents > 0 && (
           <div>
-            <small>We owe</small>
-            <b>{formatMoney(balance.refundDueCents)}</b>
+            <span className="bubble b2">
+              <RotateCcw size={20} />
+            </span>
+            <div>
+              <small>We owe</small>
+              <b>{formatMoney(balance.refundDueCents)}</b>
+            </div>
           </div>
-        </div>
-        <div>
-          <span className="bubble b3">
-            <Check size={20} />
-          </span>
+        )}
+        {balance.cashReceivedCents > 0 && (
           <div>
-            <small>Net cash received</small>
-            <b>{formatMoney(balance.cashReceivedCents)}</b>
+            <span className="bubble b3">
+              <Check size={20} />
+            </span>
+            <div>
+              <small>Net cash received</small>
+              <b>{formatMoney(balance.cashReceivedCents)}</b>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {balance.refundRequestedCents > 0 && (
@@ -392,7 +417,6 @@ export default async function CustomerDetailPage({
             <ContactCardDetails
               customerId={customer.id}
               name={customer.name}
-              phone={customer.phone}
               email={customer.email}
               notes={customer.notes}
             />

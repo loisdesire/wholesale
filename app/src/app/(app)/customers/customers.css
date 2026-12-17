@@ -571,3 +571,34 @@
     display: none;
   }
 }
+
+/* Customer profile: phone layout puts the two actions on their own row. */
+@media (max-width: 760px) {
+  .dx.dx.dx .crm > .heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .dx.dx.dx .crm > .heading .crmHeadTools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    gap: 10px;
+  }
+  .dx.dx.dx .crm > .heading .crmHeadTools .btn {
+    justify-content: center;
+    height: 44px;
+  }
+}
+/* Address form opens only when asked for. */
+.dx .addAddressForm {
+  display: grid;
+  gap: 10px;
+}
+.dx .addAddressActions {
+  display: flex;
+  gap: 8px;
+}
+.dx .addAddressOpen {
+  font-weight: 600;
+}
