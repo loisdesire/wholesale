@@ -163,31 +163,9 @@ export function InboxThreadClient({
           </div>
         </div>
 
+        {/* One row under the header: the linked order on the left, owner and AI switch on the right. */}
         <div className="chatMeta">
-          {members.length > 1 ? (
-            <AssigneeControl
-              kind="conversation"
-              id={conversationId}
-              currentAssigneeId={assignedToId}
-              members={members}
-              isOwner={isOwner}
-              currentUserId={currentUserId}
-            />
-          ) : (
-            <span>Unassigned</span>
-          )}
-          {status !== "RESOLVED" && (
-            <form action={toggleAIPauseAction.bind(null, conversationId, !aiPaused)}>
-              <button type="submit">
-                {aiPaused ? <Play /> : <Pause />}
-                {aiPaused ? "Resume AI" : "Pause AI"}
-              </button>
-            </form>
-          )}
-        </div>
-
-        <div className="orderStrip">
-          <div className="tools" style={{ flexWrap: "nowrap", gap: 8, minWidth: 0 }}>
+          <div className="chatMetaOrder">
             {primaryOrder ? (
               <>
                 <Link href={`/orders/${primaryOrder.id}`} className="orderStripLink">
@@ -196,25 +174,43 @@ export function InboxThreadClient({
                   <OrderStatusBadge status={primaryOrder.status} />
                   <span>{formatMoney(primaryOrder.totalCents)}</span>
                 </Link>
-                {primaryOrder.units > 0 && (
-                  <span>
-                    {primaryOrder.units} {primaryOrder.units === 1 ? "unit" : "units"}
-                    {primaryOrder.firstProductName ? `, ${primaryOrder.firstProductName}` : ""}
-                  </span>
-                )}
-                {orders.length > 1 && <span>+{orders.length - 1} more</span>}
+                {orders.length > 1 && <span className="chatMetaMore">+{orders.length - 1}</span>}
               </>
             ) : (
-              <span>No linked order yet</span>
+              <Link
+                href={`/orders/new?customerId=${customer.id}&conversationId=${conversationId}`}
+                className="link"
+              >
+                <Plus size={13} />
+                Create order
+              </Link>
             )}
           </div>
-          <Link
-            href={`/orders/new?customerId=${customer.id}&conversationId=${conversationId}`}
-            className="link"
-          >
-            <Plus size={13} />
-            Create order
-          </Link>
+          <div className="chatMetaTools">
+            {members.length > 1 && (
+              <AssigneeControl
+                kind="conversation"
+                id={conversationId}
+                currentAssigneeId={assignedToId}
+                members={members}
+                isOwner={isOwner}
+                currentUserId={currentUserId}
+              />
+            )}
+            {status !== "RESOLVED" && (
+              <form action={toggleAIPauseAction.bind(null, conversationId, !aiPaused)}>
+                <button
+                  type="submit"
+                  className="aiToggle"
+                  aria-label={aiPaused ? "Resume AI" : "Pause AI"}
+                  title={aiPaused ? "Resume AI" : "Pause AI"}
+                >
+                  {aiPaused ? <Play /> : <Pause />}
+                  <span className="aiToggleLabel">{aiPaused ? "Resume AI" : "Pause AI"}</span>
+                </button>
+              </form>
+            )}
+          </div>
         </div>
 
         {actionCards}

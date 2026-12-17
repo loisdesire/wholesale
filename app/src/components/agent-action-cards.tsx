@@ -106,7 +106,7 @@ export function AgentActionCards({
     });
   };
 
-  return (
+  const desk = (
     <section
       className={
         compact
@@ -280,5 +280,18 @@ export function AgentActionCards({
         </div>
       )}
     </section>
+  );
+
+  if (!compact) return desk;
+  // Inside a chat: a one-line summary that opens the desk, so the messages stay in view.
+  if (cards.length === 0) return null;
+  return (
+    <details className="chatDesk">
+      <summary>
+        <ClipboardCheck size={16} />
+        AI suggestions <em>{cards.length}</em>
+      </summary>
+      {desk}
+    </details>
   );
 }

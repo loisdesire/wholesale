@@ -829,3 +829,117 @@
     padding: 0 16px;
   }
 }
+
+/* Chat header: one compact row of context, and a normal-size Resolve. */
+.dx .chatMeta .chatMetaOrder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dx .chatMeta .chatMetaOrder .orderStripLink {
+  min-width: 0;
+  white-space: nowrap;
+}
+.dx .chatMeta .chatMetaOrder .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dx .chatMetaMore {
+  color: var(--muted);
+  font-size: 12px;
+}
+.dx .chatMeta .chatMetaTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.dx .chatMeta .aiToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+}
+.dx.dx .chatHead .action {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.dx .composerNotice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff6e8;
+  color: #8f5200;
+  font-size: 14px;
+}
+.dx .composerNotice .link {
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .dx.dx .mail.reading .chatMeta {
+    padding: 8px 14px;
+  }
+  /* Phone: the pause button is just its icon. */
+  .dx .chatMeta .aiToggleLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .dx .chatMeta .aiToggle {
+    width: 32px;
+    justify-content: center;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .dx .chatMeta select {
+    max-width: 110px;
+  }
+}
+/* AI suggestions inside a chat: collapsed to one line until opened. */
+.dx .chatDesk {
+  border-bottom: 1px solid var(--line);
+  background: #f7f8ff;
+  max-height: 55%;
+  overflow-y: auto;
+  flex: none;
+}
+.dx .chatDesk > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dx .chatDesk > summary::-webkit-details-marker {
+  display: none;
+}
+.dx .chatDesk > summary::after {
+  content: "";
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.dx .chatDesk[open] > summary::after {
+  transform: rotate(-135deg);
+}
+.dx .chatDesk > section > .between:first-child {
+  display: none;
+}

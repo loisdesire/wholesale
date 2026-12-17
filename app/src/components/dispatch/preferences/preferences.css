@@ -657,15 +657,23 @@
   font-weight: 600;
   color: #646e80;
 }
+/* Round tick button: tap to mark one notification read. */
 .dx.dx .notice > .markOne {
   flex: none;
-  min-width: 0;
-  min-height: 40px;
-  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid #c9d3ff;
+  border-radius: 50%;
+  background: white;
   color: var(--blue);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
+}
+.dx.dx .notice > .markOne:hover {
+  background: #edf0ff;
 }
 /* A read notice has no button, so its link is also the last child: undo the button styling. */
 .dx.dx .notice > :first-child:last-child {
@@ -740,5 +748,14 @@
   .dx.dx.dx .notice > :first-child > small {
     grid-column: 2;
     margin: 0;
+  }
+}
+/* Icon sits in the middle of the row, not at the top. */
+.dx.dx.dx .notice > :first-child > .noticeIcon {
+  align-self: center;
+}
+@media (max-width: 800px) {
+  .dx.dx.dx .notice > :first-child > .noticeIcon {
+    grid-row: 1 / span 3;
   }
 }

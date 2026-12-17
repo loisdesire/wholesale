@@ -6,6 +6,7 @@ import { formatDateTime } from "@/lib/format";
 import { markAllNotificationsReadAction, markNotificationsReadAction } from "../operations/actions";
 import {
   AlertTriangle,
+  Check,
   MessageCircle,
   RotateCcw,
   Search,
@@ -252,8 +253,10 @@ export function NotificationsView({
                       className="markOne"
                       disabled={markingIds.has(n.id)}
                       onClick={() => handleMarkSingleRead(n.id)}
+                      aria-label="Mark as read"
+                      title="Mark as read"
                     >
-                      Mark read
+                      <Check size={18} />
                     </button>
                   )}
                 </div>

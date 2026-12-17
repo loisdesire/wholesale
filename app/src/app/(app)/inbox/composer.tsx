@@ -223,9 +223,12 @@ export function InboxComposer({
 
       {!privateNote && !channelReady ? (
         <div className="composer">
-          <Link href="/operations/settings" className="link">
-            {channelName} disconnected. Manage integrations
-          </Link>
+          <p className="composerNotice">
+            {channelName} is disconnected, so replies can&apos;t be sent.{" "}
+            <Link href="/operations/settings" className="link">
+              Reconnect
+            </Link>
+          </p>
         </div>
       ) : privateNote ? (
         <div className="composer">
