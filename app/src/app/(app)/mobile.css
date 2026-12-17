@@ -1,4 +1,20 @@
 /* Ported from studio_mobile/mobile.css, scoped under .dx */
+.dx a,
+.dx button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dx .phoneDock a:active,
+.dx .phoneDock button:active,
+.dx .menuTiles a:active,
+.dx .menuTiles button:active,
+.dx .segments a:active,
+.dx .segments button:active {
+  transform: scale(0.96);
+  transition: transform 80ms ease;
+}
+
 .dx .phoneDock,
 .dx header .mobileBrand {
   display: none;

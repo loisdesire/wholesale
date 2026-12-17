@@ -119,6 +119,7 @@ export function Nav({
   const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState<"search" | "help" | "more" | null>(null);
   const [showWorkspaces, setShowWorkspaces] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [openForPathname, setOpenForPathname] = useState(pathname);
 
@@ -126,6 +127,7 @@ export function Nav({
     setOpenForPathname(pathname);
     setMenu(false);
     setModal(null);
+    setPendingHref(null);
   }
 
   useEffect(() => {
@@ -225,12 +227,15 @@ export function Nav({
               <React.Fragment key={group.label}>
                 <h4>{group.label}</h4>
                 {items.map((item) => {
-                  const active = isActive(pathname, item.href);
+                  const activeHref = pendingHref ?? pathname;
+                  const active = isActive(activeHref, item.href);
                   const Icon = item.icon;
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
+                      prefetch
+                      onClick={() => setPendingHref(item.href)}
                       aria-current={active ? "page" : undefined}
                       className={active ? "active" : ""}
                     >
@@ -317,9 +322,16 @@ export function Nav({
           { href: "/orders", label: "Orders", icon: ShoppingBag },
           { href: "/catalogue", label: "Catalogue", icon: Package },
         ].map(({ href, label, icon: Icon }) => {
-          const active = isActive(pathname, href);
+          const activeHref = pendingHref ?? pathname;
+          const active = isActive(activeHref, href);
           return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined}>
+            <Link
+              key={href}
+              href={href}
+              prefetch
+              onClick={() => setPendingHref(href)}
+              aria-current={active ? "page" : undefined}
+            >
               <span>
                 <Icon />
                 {href === "/inbox" && inboxAttentionCount > 0 && (
@@ -334,7 +346,7 @@ export function Nav({
           type="button"
           aria-haspopup="dialog"
           className={
-            ["/dashboard", "/inbox", "/orders", "/catalogue"].some((p) => isActive(pathname, p))
+            ["/dashboard", "/inbox", "/orders", "/catalogue"].some((p) => isActive(pendingHref ?? pathname, p))
               ? ""
               : "secondaryPage"
           }
