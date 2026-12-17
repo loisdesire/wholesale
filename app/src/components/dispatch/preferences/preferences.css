@@ -681,3 +681,64 @@
     padding: 14px;
   }
 }
+/* One line of detail under each title; the full text is a tap away. */
+.dx .notice > :first-child > span:nth-child(2) > small,
+.dx .notice > :first-child > span:only-of-type > small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* No icon column: title and detail on the left, time and Mark read on the right. */
+.dx.dx .notice > :first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dx.dx .notice > :first-child > span {
+  flex: 1;
+  min-width: 0;
+}
+.dx.dx .notice > :first-child > span > small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dx.dx .notice > :first-child > small {
+  grid-column: auto;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.dx.dx .notice > :first-child > .noticeIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.dx .noticeIcon.nOrder { background: #e8edff; color: #2347f5; }
+.dx .noticeIcon.nChat { background: #ddf5e8; color: #0a7a4b; }
+.dx .noticeIcon.nMoney { background: #fff1d6; color: #a15c00; }
+.dx .noticeIcon.nReturn { background: #fde8e6; color: #b3261e; }
+.dx .noticeIcon.nTeam { background: #efe8ff; color: #6b3fc4; }
+.dx .noticeIcon.nAlert { background: #eef0f4; color: #4b5366; }
+.dx.dx .notice > :first-child > span:not(.noticeIcon) {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 800px) {
+  /* Phone: icon, then title, detail and time stacked, so the title gets the width. */
+  .dx.dx.dx .notice > :first-child {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 4px;
+    align-items: start;
+  }
+  .dx.dx.dx .notice > :first-child > small {
+    grid-column: 2;
+    margin: 0;
+  }
+}

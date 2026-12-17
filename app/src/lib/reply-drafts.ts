@@ -104,7 +104,7 @@ export async function sendReplyDraft(params: {
       organizationId,
       conversationId,
       title: (customer) => `${customer} is still waiting for an answer`,
-      body: "They were told someone will get back to them.",
+      body: "They were told someone will reply.",
       dedupeKey: `ai-needs-staff:${draft.answersMessageId ?? conversationId}`,
       sendNotification: false,
     });

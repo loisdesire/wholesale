@@ -5,12 +5,13 @@ import Link from "next/link";
 import { formatDateTime } from "@/lib/format";
 import { markAllNotificationsReadAction, markNotificationsReadAction } from "../operations/actions";
 import {
-  Bell,
+  AlertTriangle,
+  MessageCircle,
   RotateCcw,
   Search,
   Settings2,
   ShoppingBag,
-  Users,
+  UserPlus,
   Wallet,
 } from "lucide-react";
 
@@ -119,14 +120,18 @@ export function NotificationsView({
     });
   };
 
+  // One icon and colour per kind of notification, so a glance tells them apart.
   function getKindMeta(n: SerializedNotification) {
     const k = n.kind.toUpperCase();
     const t = n.title.toLowerCase();
-    if (k === "REFUND_DUE" || t.includes("refund")) return { Icon: Wallet, bubble: "b1" };
-    if (k === "PAYMENT_VERIFIED" || t.includes("payment")) return { Icon: ShoppingBag, bubble: "b2" };
-    if (k.startsWith("RETURN") || t.includes("return")) return { Icon: RotateCcw, bubble: "b1" };
-    if (k === "ASSIGNED" || t.includes("assign")) return { Icon: Users, bubble: "b0" };
-    return { Icon: Bell, bubble: "b0" };
+    if (k === "REFUND_DUE" || k.startsWith("PAYMENT") || k === "AMOUNT_MISMATCH" || t.includes("refund") || t.includes("payment"))
+      return { Icon: Wallet, tone: "nMoney" };
+    if (k.startsWith("RETURN") || k === "CANCELLATION" || t.includes("return")) return { Icon: RotateCcw, tone: "nReturn" };
+    if (k === "ASSIGNED" || t.includes("assign")) return { Icon: UserPlus, tone: "nTeam" };
+    if (k.startsWith("ORDER") || t.includes("order")) return { Icon: ShoppingBag, tone: "nOrder" };
+    if (k.includes("REPLY") || t.includes("reply") || t.includes("answer") || t.includes("message") || t.includes("ai "))
+      return { Icon: MessageCircle, tone: "nChat" };
+    return { Icon: AlertTriangle, tone: "nAlert" };
   }
 
   function getRelativeTime(dateStr: string) {
@@ -217,12 +222,12 @@ export function NotificationsView({
             {/* A day label only helps when there's more than one day to tell apart. */}
             {dayGroups.length > 1 && <h4>{group.label}</h4>}
             {group.items.map((n) => {
-              const { Icon, bubble } = getKindMeta(n);
+              const { Icon, tone } = getKindMeta(n);
               const unread = !n.readAt;
               const content = (
                 <>
-                  <span className={"bubble " + bubble}>
-                    <Icon size={19} />
+                  <span className={"noticeIcon " + tone} aria-hidden="true">
+                    <Icon size={18} />
                   </span>
                   <span>
                     <strong>{n.title}</strong>

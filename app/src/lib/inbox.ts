@@ -221,7 +221,7 @@ export async function dispatchAIAssistReply(params: {
       organizationId: params.organizationId,
       conversationId: params.conversationId,
       title: (customer) => `The AI couldn't answer ${customer}`,
-      body: "No reply was sent. Please answer this customer yourself.",
+      body: "No reply was sent.",
       dedupeKey: `ai-failed:${await latestInboundId()}`,
     });
     return null;
@@ -250,7 +250,7 @@ export async function dispatchAIAssistReply(params: {
       organizationId: params.organizationId,
       conversationId: params.conversationId,
       title: (customer) => `The AI needs help answering ${customer}`,
-      body: "The customer was told someone will get back to them. Please reply.",
+      body: "They were told someone will reply.",
       dedupeKey: `ai-needs-staff:${await latestInboundId()}`,
     });
   }
@@ -273,7 +273,7 @@ async function notifyNewOrder(params: { organizationId: string; order: { id: str
         userIds: members.map((m) => m.userId),
         kind: "ORDER_NEW",
         title: `New order ${params.order.reference} from ${params.customer}`,
-        body: `${formatMoney(params.order.totalCents)}. Confirm it so the customer gets the payment details.`,
+        body: `${formatMoney(params.order.totalCents)}, waiting for you to confirm.`,
         href: `/orders/${params.order.id}`,
         dedupeKey: `order-new:${params.order.id}`,
       })
