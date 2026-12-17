@@ -429,67 +429,219 @@
   }
 }
 
-/* Operations: title with a Reports link; attention rows put the facts first. */
+/* Operations: title with a Reports link; attention rows read like a list. */
 .dx .opsHead {
   flex-direction: row;
   align-items: center;
-}
-.dx .attnRow {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-}
-.dx .attnText {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 3px;
-}
-.dx .attnText b {
-  font-weight: 600;
-  font-size: 14px;
-}
-.dx .attnText small {
-  font-size: 13px;
-}
-.dx .attnFoot {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: none;
-}
-.dx.dx .attnFoot select {
-  height: 34px;
-  min-height: 34px;
-  max-width: 160px;
-  width: auto;
-  padding: 0 28px 0 10px;
-  font-size: 13px;
-}
-@media (max-width: 760px) {
-  .dx .attnRow {
-    display: grid;
-    gap: 8px;
-  }
-  .dx .attnFoot {
-    gap: 10px;
-  }
-  .dx .attnFoot > b {
-    margin-right: auto;
-  }
 }
 .dx.dx.dx .opsStockLink {
   margin-top: 8px;
   min-height: 0;
 }
-.dx.dx.dx .attnFoot select {
-  height: 36px;
-  min-height: 36px;
-  max-width: 170px;
-  font-size: 13px;
+.dx .attnList {
+  margin-top: 6px;
 }
-.dx .attnFoot > :last-child {
-  margin-left: auto;
+.dx .attnGroup h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.dx .attnGroup h3 span {
+  color: var(--muted);
+  font-weight: 500;
+}
+.dx .attnGroup h3::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.dx .attnGroup.sev-critical h3 {
+  color: #b06a00;
+}
+.dx .attnGroup.sev-warning h3 {
+  color: var(--blue);
+}
+.dx .attnGroup.sev-info h3 {
+  color: #5b6478;
+}
+.dx .attnRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.dx .attnGroup .attnRow:last-child {
+  border-bottom: 0;
+}
+.dx .attnText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.dx .attnTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.dx .attnTitle b {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dx .attnRef {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.dx .attnText small {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dx .attnMoney {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+/* Owner: initials (or an empty dashed circle); the real picker sits invisibly on top. */
+.dx .attnOwner {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+}
+.dx .attnOwner .avatar,
+.dx .attnOwner > span:first-child {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+.dx .attnNobody {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px dashed #c3c9d6;
+  color: #8a93a6;
+}
+.dx .attnOwner form {
+  position: absolute;
+  inset: 0;
+}
+.dx.dx.dx .attnOwner select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.dx .attnOwner form > span {
+  display: none;
+}
+
+/* Phone keeps the grouped list; these extras are for the wide layout only. */
+.dx .attnRow .attnIcon,
+.dx .attnRow .attnSev,
+.dx .attnOwnerIcon,
+.dx .attnMoney:empty {
+  display: none;
+}
+
+/* Desktop: one aligned row per item: icon, who and why, money, pill, owner. */
+@media (min-width: 761px) {
+  .dx .attnGroup h3 {
+    display: none;
+  }
+  .dx .attnList {
+    margin-top: 14px;
+  }
+  .dx .attnRow,
+  .dx .attnGroup .attnRow:last-child {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 110px 80px 190px;
+    column-gap: 16px;
+    padding: 14px 0;
+    border-bottom: 0;
+    border-top: 1px solid var(--line);
+  }
+  .dx .attnRow .attnIcon {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    place-items: center;
+  }
+  .dx .sev-critical .attnIcon {
+    background: #fff3df;
+    color: #b06a00;
+  }
+  .dx .sev-warning .attnIcon {
+    background: #eaf0ff;
+    color: var(--blue);
+  }
+  .dx .sev-info .attnIcon {
+    background: #eef0f5;
+    color: #5b6478;
+  }
+  .dx .attnRow .attnMoney {
+    display: block;
+    text-align: right;
+  }
+  .dx .attnRow .attnSev {
+    display: flex;
+  }
+  .dx .attnOwner {
+    position: static;
+    width: auto;
+    height: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--muted);
+  }
+  .dx .attnOwner .avatar,
+  .dx .attnOwner .attnNobody {
+    display: none;
+  }
+  .dx .attnOwner .attnOwnerIcon {
+    display: block;
+    flex: none;
+  }
+  .dx .attnOwner form {
+    position: static;
+  }
+  .dx.dx.dx .attnOwner select {
+    position: static;
+    opacity: 1;
+    border: 0;
+    background-color: transparent;
+    box-shadow: none;
+    height: 28px;
+    min-height: 28px;
+    width: auto;
+    max-width: 170px;
+    padding: 0 22px 0 4px;
+    font-size: 13px;
+    color: var(--muted);
+    field-sizing: content;
+  }
+}
+@media (min-width: 761px) {
+  .dx .attnOwner > :first-child {
+    display: none;
+  }
 }

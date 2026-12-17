@@ -1,16 +1,32 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  MessageCircle,
+  RotateCcw,
+  ShoppingBag,
+  SlidersHorizontal,
+  UserRound,
+} from "lucide-react";
+import { SeverityBadge } from "@/components/status-badge";
 import { Avatar } from "@/components/avatar";
 import { auth } from "@/lib/auth";
 import { getAttentionItems, getOperationalMetrics, getOutOfStockProducts } from "@/lib/operations";
 import { dateInput, formatRangeLabel, parseRange } from "@/lib/reports";
 import { listOrganizationMembers } from "@/lib/membership";
 import { formatMoney } from "@/lib/format";
-import { SeverityBadge } from "@/components/status-badge";
 import { AssigneeControl } from "@/components/assignee-control";
 import "@/components/dispatch/management/management.css";
 
 export const metadata = { title: "Operations" };
+
+const SEVERITY_GROUPS = [
+  { key: "critical", label: "Critical" },
+  { key: "warning", label: "Warning" },
+  { key: "info", label: "Info" },
+] as const;
+
+const KIND_ICON = { order: ShoppingBag, return: RotateCcw, conversation: MessageCircle } as const;
 
 export default async function OperationsPage({
   searchParams,
@@ -92,30 +108,30 @@ export default async function OperationsPage({
         {attention.length === 0 ? (
           <p className="empty">Nothing is overdue right now.</p>
         ) : (
-          <div style={{ marginTop: 14 }}>
-            {attention.map((item) => (
-              <div key={item.key} className="attnRow">
-                <Link href={item.href} className="attnText">
-                  <b>
-                    {item.reference}
-                    {item.customer ? `, ${item.customer}` : ""}
-                  </b>
-                  <small>{item.reasons.join(", ")}</small>
-                </Link>
-                <div className="attnFoot">
-                <SeverityBadge severity={item.severity} />
-                {item.amountCents !== null && <b className="font-tabular">{formatMoney(item.amountCents)}</b>}
-                <AssigneeControl
-                  kind={item.kind}
-                  id={item.id}
-                  currentAssigneeId={item.assignee?.id ?? null}
-                  members={members}
-                  isOwner={isOwner}
-                  currentUserId={session!.user.id}
-                />
+          <div className="attnList">
+            {SEVERITY_GROUPS.map((group) => {
+              const rows = attention.filter((item) => item.severity === group.key);
+              if (rows.length === 0) return null;
+              return (
+                <div key={group.key} className={`attnGroup sev-${group.key}`}>
+                  <h3>
+                    {group.label} <span>{rows.length}</span>
+                  </h3>
+                  {rows.map((item) => (
+                    <AttentionRow key={item.key} item={item}>
+                      <AssigneeControl
+                        kind={item.kind}
+                        id={item.id}
+                        currentAssigneeId={item.assignee?.id ?? null}
+                        members={members}
+                        isOwner={isOwner}
+                        currentUserId={session!.user.id}
+                      />
+                    </AttentionRow>
+                  ))}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
@@ -263,6 +279,53 @@ export default async function OperationsPage({
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+/** One overdue item: who and why on the left; the money and its owner's initials on the right. */
+function AttentionRow({
+  item,
+  children,
+}: {
+  item: Awaited<ReturnType<typeof getAttentionItems>>["items"][number];
+  children: React.ReactNode;
+}) {
+  const title = item.customer ?? item.reference;
+  const ref = item.customer && item.reference !== item.customer ? item.reference : null;
+  const Icon = KIND_ICON[item.kind];
+  return (
+    <div className={`attnRow sev-${item.severity}`}>
+      <span className="attnIcon" aria-hidden="true">
+        <Icon size={18} />
+      </span>
+      <Link href={item.href} className="attnText">
+        <span className="attnTitle">
+          <b>{title}</b>
+          {ref && <span className="attnRef font-mono">{ref}</span>}
+        </span>
+        <small>{item.reasons.join(", ")}</small>
+      </Link>
+      <b className="attnMoney font-tabular">
+        {item.amountCents !== null ? formatMoney(item.amountCents) : ""}
+      </b>
+      <span className="attnSev">
+        <SeverityBadge severity={item.severity} />
+      </span>
+      <div
+        className="attnOwner"
+        title={item.assignee ? `Assigned to ${item.assignee.name}` : "Unassigned, tap to assign"}
+      >
+        {item.assignee ? (
+          <Avatar name={item.assignee.name} size="sm" />
+        ) : (
+          <span className="attnNobody">
+            <UserRound size={14} />
+          </span>
+        )}
+        <UserRound size={14} className="attnOwnerIcon" aria-hidden="true" />
+        {children}
+      </div>
     </div>
   );
 }
