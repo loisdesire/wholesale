@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -184,7 +184,7 @@ export function InboxThreadClient({
         </div>
 
         <div className="orderStrip">
-          <div className="tools" style={{ flexWrap: "wrap", gap: 8 }}>
+          <div className="tools" style={{ flexWrap: "nowrap", gap: 8, minWidth: 0 }}>
             {primaryOrder ? (
               <>
                 <Link href={`/orders/${primaryOrder.id}`} className="orderStripLink">
@@ -226,7 +226,7 @@ export function InboxThreadClient({
               const failed = !isInbound && m.deliveryStatus === "FAILED";
 
               return (
-                <div key={m.id} style={{ display: "contents" }}>
+                <Fragment key={m.id}>
                   {m.showDayDivider && <small>{m.dayLabel}</small>}
                   <div className={isInbound ? "" : `mine ${failed ? "failedBubble" : ""}`}>
                     {m.attachments.map((a) => (
@@ -254,7 +254,7 @@ export function InboxThreadClient({
                       </small>
                     )}
                   </div>
-                </div>
+                </Fragment>
               );
             })
           )}

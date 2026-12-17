@@ -655,6 +655,19 @@
     margin-top: -10px;
   }
 
+  .dx .orderStrip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    padding: 8px 14px;
+    gap: 12px;
+  }
+
+  .dx .orderStrip .link {
+    flex: none;
+  }
+
   .dx .messages {
     padding: 12px;
     font-size: 13px;
