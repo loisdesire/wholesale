@@ -110,12 +110,12 @@ export function DashboardAttentionConsole({
         </Link>
       </div>
 
-      <div className="tabs">
+      <div className="segments queueChips" role="group" aria-label="Filter what needs attention">
         {tabs.map((t) => (
           <button
             key={t.key}
             type="button"
-            className={tab === t.key ? "chosen" : ""}
+            aria-pressed={tab === t.key}
             onClick={() => setTab(t.key)}
           >
             {t.label} <span>{t.count}</span>

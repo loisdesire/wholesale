@@ -216,11 +216,8 @@ export default async function OrdersPage({
       </section>
 
       <section className="card records relative">
+        {/* No "Orders" heading here: the page title and the chip counts already say it. */}
         <div className="between">
-          <h2>
-            Orders
-            <em>{totalCount}</em>
-          </h2>
           <form action="/orders" className="tools">
             {filters.status && (
               <input type="hidden" name="status" value={filters.status} />

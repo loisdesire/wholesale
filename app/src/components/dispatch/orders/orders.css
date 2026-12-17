@@ -775,8 +775,8 @@
     grid-row: 1;
   }
   .dx .records > .between > form.tools > .find {
-    grid-column: 1 / -1;
-    grid-row: 2;
+    grid-column: 1;
+    grid-row: 1;
     width: 100%;
   }
 
@@ -1021,5 +1021,28 @@
   .dx .orderMrowTime {
     color: var(--muted);
     font-size: 12px;
+  }
+}
+/* Search and Filters share the list's top row at every width. */
+.dx .records > .between > form.tools {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dx .records > .between > form.tools > .find {
+  flex: 1;
+  max-width: 420px;
+}
+@media (max-width: 800px) {
+  .dx .records > .between {
+    display: flex;
+    flex-direction: row;
+  }
+  .dx .records > .between > form.tools > .find {
+    max-width: none;
+  }
+  .dx .records > .between > form.tools > details {
+    flex: none;
   }
 }

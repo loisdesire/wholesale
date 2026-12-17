@@ -1267,3 +1267,14 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
+/* Dashboard "Needs attention" filter chips: same pills, lined up with the card's text. */
+.dx.dx.dx .queueChips {
+  display: flex;
+  gap: 8px;
+  padding: 0 25px 16px;
+}
+@media (max-width: 800px) {
+  .dx.dx.dx .queueChips {
+    padding-inline: 16px;
+  }
+}
