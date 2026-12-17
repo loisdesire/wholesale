@@ -110,7 +110,6 @@ export function SettingsTabs({
       </div>
 
       <section className="card padded prefPanel">
-        <h2>{tab}</h2>
 
         {tab === "Profile" && (
           <div style={{ display: "grid", gap: 20 }}>

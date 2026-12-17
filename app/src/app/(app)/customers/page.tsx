@@ -298,10 +298,7 @@ export default async function CustomersPage({
       </div>
 
       <section className="card directory">
-        <div className="between">
-          <h2>
-            Customer directory <em>{totalCount}</em>
-          </h2>
+        <div className="between dirTools">
           <form action="/customers" className="find">
             {filter && <input type="hidden" name="filter" value={filter} />}
             {sort !== "recent" && <input type="hidden" name="sort" value={sort} />}
@@ -311,9 +308,10 @@ export default async function CustomersPage({
               type="search"
               defaultValue={q}
               aria-label="Search customers"
-              placeholder="Name, phone, email or notes"
+              placeholder="Search customers"
             />
           </form>
+          <CustomerSortSelect sort={sort} q={q} filter={filter} />
         </div>
         <div className="between">
           <div className="segments" role="navigation" aria-label="Filter by balance">
@@ -329,9 +327,6 @@ export default async function CustomersPage({
                 </Link>
               );
             })}
-          </div>
-          <div className="tools">
-            <CustomerSortSelect sort={sort} q={q} filter={filter} />
           </div>
         </div>
 
@@ -357,7 +352,7 @@ export default async function CustomersPage({
                 <Avatar name={c.name ?? c.phone} />
                 <span>
                   <b>{c.name ?? "Unnamed"}</b>
-                  <small>{c.phone}</small>
+                  <small>{contactLine(c.phone)}</small>
                 </span>
               </span>
               <span className={`crmTag ${tier.cls}`}>{tier.label}</span>
@@ -408,4 +403,11 @@ export default async function CustomersPage({
       )}
     </div>
   );
+}
+
+/** Web and Telegram visitors have an internal id, not a phone number; name the channel instead. */
+function contactLine(phone: string) {
+  if (phone.startsWith("web_")) return "Web chat";
+  if (phone.startsWith("tg_")) return "Telegram";
+  return phone;
 }

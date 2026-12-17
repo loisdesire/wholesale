@@ -645,3 +645,115 @@
     display: none;
   }
 }
+
+/* Billing: each plan card carries its own pay button. */
+.dx .planPay {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.dx .planPay .btn {
+  width: 100%;
+  justify-content: center;
+}
+.dx .planPay p {
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .dx .planGrid {
+    gap: 12px;
+  }
+  .dx .planGrid h3 {
+    margin: 10px 0 12px;
+  }
+  .dx .planGrid p {
+    margin-top: 6px;
+  }
+}
+.dx.dx .paymentLog > .between h2 {
+  margin-bottom: 14px;
+}
+.dx.dx .paymentLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dx.dx .paymentLine > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+/* Platform admin: plain stat grid, small inline trial extension. */
+.dx .extendTrial {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+}
+.dx .extendTrial > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dx.dx.dx .extendTrial input {
+  width: 52px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 8px;
+  text-align: center;
+  font-size: 13px;
+}
+.dx.dx.dx .extendTrial .btn {
+  height: 32px;
+  min-height: 32px;
+}
+@media (max-width: 760px) {
+  .dx.dx.dx .admin .deskStats.cols4 {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 16px;
+    padding: 16px;
+  }
+  .dx.dx.dx .admin .deskStats .statCell {
+    justify-content: flex-start;
+    text-align: left;
+    padding: 0;
+  }
+  .dx.dx.dx .admin .deskStats .statCell > span:last-child {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .dx.dx.dx .admin .deskStats .statCell .bubble {
+    display: none;
+  }
+  .dx.dx.dx .admin .deskStats .statCell:after {
+    display: none;
+  }
+  .dx .extendTrial {
+    justify-items: start;
+  }
+}
+@media (max-width: 760px) {
+  .dx.dx.dx .admin .deskStats .statCell {
+    align-items: flex-start;
+    align-self: start;
+  }
+}
+@media (min-width: 761px) {
+  .dx .extendTrial > div > small:first-child {
+    display: none;
+  }
+  .dx .extendTrial > div {
+    white-space: nowrap;
+  }
+  .dx .admin td .status {
+    white-space: nowrap;
+  }
+}
+@media (min-width: 761px) {
+  .dx .extendTrial > div > small {
+    display: none;
+  }
+  .dx.dx.dx .extendTrial input {
+    width: 44px;
+  }
+}

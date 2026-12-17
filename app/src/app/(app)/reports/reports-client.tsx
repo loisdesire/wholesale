@@ -274,8 +274,8 @@ export function ReportsClient({
           <h1>Reports</h1>
           <p>{rangeLabel}</p>
         </div>
-        <div className="tools">
-          <label className="btn">
+        <div className="tools reportTools">
+          <label className="btn periodPick">
             <CalendarDays size={17} />
             <select
               aria-label="Report period"
@@ -290,25 +290,26 @@ export function ReportsClient({
           </label>
           <button
             type="button"
-            className="btn"
+            className="btn iconBtn"
             aria-pressed={showSaveForm || Boolean(matchingSavedView)}
+            aria-label={matchingSavedView ? "View saved" : "Save view"}
+            title={matchingSavedView ? "View saved" : "Save view"}
             onClick={() => setShowSaveForm((prev) => !prev)}
           >
             <Bookmark
               size={17}
               fill={matchingSavedView ? "currentColor" : "none"}
             />
-            {matchingSavedView ? "View saved" : "Save view"}
           </button>
           {rowCount > 0 || tab === "Orders" ? (
             <a className="btn primary" href={exportHref}>
               <Download size={17} />
-              Export CSV
+              Export
             </a>
           ) : (
             <button type="button" className="btn primary" disabled>
               <Download size={17} />
-              Export CSV
+              Export
             </button>
           )}
         </div>
@@ -403,28 +404,37 @@ export function ReportsClient({
               : formatMoney(sales.averageOrderValueCents)}
           </strong>
         </div>
-        <div>
-          <small>Refunds paid</small>
-          <strong>{formatMoney(sales.refundsPaidCents)}</strong>
-        </div>
-        <div>
-          <small>Net cash</small>
-          <strong>{formatMoney(sales.netCashCents)}</strong>
-        </div>
-        <div>
-          <small>Refunds owed (now)</small>
-          <strong className={sales.refundsOwedCents > 0 ? "owed" : undefined}>
-            {formatMoney(sales.refundsOwedCents)}
-          </strong>
-        </div>
+        {/* Refund figures only matter once there are refunds; otherwise net cash just repeats Collected. */}
+        {sales.refundsPaidCents > 0 && (
+          <>
+            <div>
+              <small>Refunds paid</small>
+              <strong>{formatMoney(sales.refundsPaidCents)}</strong>
+            </div>
+            <div>
+              <small>Net cash</small>
+              <strong>{formatMoney(sales.netCashCents)}</strong>
+            </div>
+          </>
+        )}
+        {sales.refundsOwedCents > 0 && (
+          <div>
+            <small>Refunds owed now</small>
+            <strong className="owed">{formatMoney(sales.refundsOwedCents)}</strong>
+          </div>
+        )}
         <div>
           <small>Gross margin</small>
-          <strong>{sales.margin ? formatMoney(sales.margin.marginCents) : "-"}</strong>
-          <small className="subHint">
-            {sales.margin
-              ? `${sales.margin.coveragePercent.toFixed(0)}% revenue coverage (${sales.margin.linesWithCost}/${sales.margin.lines} lines)`
-              : "No cost recorded"}
-          </small>
+          {sales.margin ? (
+            <>
+              <strong>{formatMoney(sales.margin.marginCents)}</strong>
+              <small className="subHint">
+                Covers {sales.margin.coveragePercent.toFixed(0)}% of sales
+              </small>
+            </>
+          ) : (
+            <small className="subHint">Add product costs to see it</small>
+          )}
         </div>
       </section>
 
@@ -511,11 +521,9 @@ export function ReportsClient({
               {bucket.rangeLabel}
               <X size={14} />
             </button>
-          ) : (
-            <small>
-              {tab === "Balances now" ? "All open balances" : rangeLabel}
-            </small>
-          )}
+          ) : tab === "Balances now" ? (
+            <small>All open balances</small>
+          ) : null}
         </div>
 
         <div className="reportScroll">

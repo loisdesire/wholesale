@@ -759,3 +759,38 @@
     grid-row: 1 / span 3;
   }
 }
+
+/* Phone: the settings sections are plain pills, like every other filter row. */
+@media (max-width: 760px) {
+  .dx.dx.dx .prefNav {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px 16px;
+    padding: 0 16px;
+  }
+  .dx.dx.dx .prefNav button,
+  .dx.dx.dx .prefNav a {
+    flex: none;
+    min-height: 38px;
+    height: 38px;
+    padding: 0 14px;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: white;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .dx.dx.dx .prefNav button > svg:first-child,
+  .dx.dx.dx .prefNav a > svg:first-child {
+    display: none;
+  }
+  .dx.dx.dx .prefNav button[aria-pressed="true"] {
+    background: #eef2ff;
+    border-color: #c9d3ff;
+    color: var(--blue);
+  }
+}

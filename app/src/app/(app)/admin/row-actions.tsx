@@ -23,19 +23,13 @@ function ExtendTrialForm({ organizationId }: { organizationId: string }) {
   );
 
   return (
-    <form {...formProps} style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-end" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-        <input
-          type="number"
-          name="days"
-          min={1}
-          max={90}
-          defaultValue={7}
-          style={{ width: 58, padding: "5px 8px", textAlign: "right", fontSize: 12 }}
-        />
+    <form {...formProps} className="extendTrial">
+      <div>
+        <small>Extend by</small>
+        <input type="number" name="days" min={1} max={90} defaultValue={7} aria-label="Days to extend" />
         <small>days</small>
         <button type="submit" disabled={pending} className="btn btn-sm">
-          {pending ? "Extending..." : "Extend trial"}
+          {pending ? "Extending..." : "Extend"}
         </button>
       </div>
       {state.error && (

@@ -21,8 +21,10 @@ export function dateInput(d: Date) {
 
 /** "24 Oct 2026 – 23 Nov 2026" for a range, in the app's locale. */
 export function formatRangeLabel(range: Range) {
-  const fmt = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
-  return `${fmt.format(range.from)} – ${fmt.format(range.to)}`;
+  const sameYear = range.from.getFullYear() === range.to.getFullYear();
+  const day = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
+  const full = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
+  return `${sameYear ? day.format(range.from) : full.format(range.from)} to ${full.format(range.to)}`;
 }
 
 export type SalesReport = {

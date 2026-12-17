@@ -26,9 +26,15 @@ export function ExportCustomersButton({ rows }: { rows: ExportableCustomerRow[] 
   }
 
   return (
-    <button type="button" className="btn" disabled={!rows.length} onClick={handleExport}>
+    <button
+      type="button"
+      className="btn iconBtn"
+      disabled={!rows.length}
+      onClick={handleExport}
+      aria-label="Export CSV"
+      title="Export CSV"
+    >
       <Download />
-      Export CSV
     </button>
   );
 }

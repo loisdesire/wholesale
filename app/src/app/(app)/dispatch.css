@@ -1278,3 +1278,11 @@
     padding-inline: 16px;
   }
 }
+
+/* A card holding nothing but an empty message drops its own frame, so there is one border, not two. */
+.dx .card:has(> .empty:only-child) {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}

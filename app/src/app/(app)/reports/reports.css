@@ -580,3 +580,47 @@
     width: 15px;
   }
 }
+
+/* Period, save and export on one tidy row; chart dates stay on one line. */
+.dx .reportTools .btn.iconBtn {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.dx .bars small {
+  white-space: nowrap;
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .dx.dx.dx .reportTools {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: 100%;
+  }
+  .dx.dx.dx .reportTools > * {
+    height: 40px;
+    min-height: 40px;
+  }
+  .dx.dx.dx .reportTools .periodPick {
+    flex: 1;
+    min-width: 0;
+  }
+  .dx.dx.dx .reportTools .iconBtn {
+    flex: none;
+    width: 40px;
+  }
+  .dx.dx.dx .reportTools .primary {
+    flex: none;
+  }
+}
+.dx.dx.dx .bars button > small {
+  white-space: nowrap;
+  font-size: 12px;
+  letter-spacing: -0.01em;
+}
+@media (max-width: 760px) {
+  .dx.dx.dx .bars button:nth-child(even) > small {
+    visibility: hidden;
+  }
+}

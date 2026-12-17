@@ -52,21 +52,21 @@ export default async function PlatformAdminPage() {
       bubbleClass: "bubble b1",
       label: "Orders this month",
       value: totalMonthlyOrders.toLocaleString(),
-      note: "All tenants",
+      note: "",
     },
     {
       icon: Users,
       bubbleClass: "bubble b2",
       label: "Staff seats",
       value: String(totalStaffSeats),
-      note: "With system access",
+      note: "",
     },
     {
       icon: MessagesSquare,
       bubbleClass: "bubble b3",
       label: "AI replies",
       value: totalAiReplies.toLocaleString(),
-      note: "WhatsApp and Telegram",
+      note: "",
     },
   ];
 
@@ -79,17 +79,6 @@ export default async function PlatformAdminPage() {
       </div>
 
       <div className="deskStats cols4 card">
-        <svg viewBox="0 0 400 126" preserveAspectRatio="none" aria-hidden="true">
-          {Array.from({ length: 22 }, (_, i) => (
-            <path
-              key={i}
-              d={`M0 ${150 + i * 4} C130 ${-120 + i * 7} 215 ${270 - i * 4} 420 ${-45 + i * 5}`}
-              fill="none"
-              stroke="#8495ff"
-              strokeWidth="1"
-            />
-          ))}
-        </svg>
         {stats.map((st) => {
           const Icon = st.icon;
           return (
@@ -100,7 +89,7 @@ export default async function PlatformAdminPage() {
               <span>
                 <small>{st.label}</small>
                 <strong>{st.value}</strong>
-                <small style={{ marginTop: 2 }}>{st.note}</small>
+                {st.note && <small style={{ marginTop: 2 }}>{st.note}</small>}
               </span>
             </div>
           );

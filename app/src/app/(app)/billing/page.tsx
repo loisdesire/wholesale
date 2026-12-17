@@ -1,11 +1,10 @@
-import Link from "next/link";
-import { Check, ArrowLeft } from "lucide-react";
+import { Check } from "lucide-react";
 import type { Plan } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { tenantDb } from "@/lib/db";
 import { getEntitlementStatus, PLAN_LIMITS, isTrialExpired } from "@/lib/billing";
-import { formatMoney, formatDateTime } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { SubscriptionStatusBadge } from "@/components/status-badge";
 import { SubscriptionPaymentButton } from "./subscription-payment-button";
 import { ReconciliationPanel } from "./reconciliation-panel";
@@ -25,10 +24,6 @@ export default async function BillingPage() {
             <h1>Billing</h1>
             <p>Only an owner can see billing.</p>
           </div>
-          <Link href="/dashboard" className="btn">
-            <ArrowLeft size={16} />
-            Back to dashboard
-          </Link>
         </div>
       </div>
     );
@@ -75,10 +70,6 @@ export default async function BillingPage() {
         <div>
           <h1>Billing</h1>
         </div>
-        <Link href="/dashboard" className="btn">
-          <ArrowLeft size={16} />
-          Back to dashboard
-        </Link>
       </div>
 
       <section className="card padded">
@@ -93,11 +84,11 @@ export default async function BillingPage() {
           <p style={{ marginTop: 8 }}>
             {org.subscriptionStatus === "TRIALING" && org.trialEndsAt && (
               <span className={trialExpired ? "owed" : undefined}>
-                {trialExpired ? "Trial ended" : "Trial ends"} {formatDateTime(org.trialEndsAt)}
+                {trialExpired ? "Trial ended" : "Trial ends"} {formatDay(org.trialEndsAt)}
               </span>
             )}
             {org.subscriptionStatus === "TRIALING" && org.trialEndsAt && org.currentPeriodEnd ? ", " : ""}
-            {org.currentPeriodEnd && <span>Paid through {formatDateTime(org.currentPeriodEnd)}</span>}
+            {org.currentPeriodEnd && <span>Paid until {formatDay(org.currentPeriodEnd)}</span>}
           </p>
         ) : null}
 
@@ -106,7 +97,7 @@ export default async function BillingPage() {
             <b className="owed">
               {trialExpired ? "Your trial has ended." : "Your subscription payment is past due."}
             </b>
-            <small>Pay below to keep using everything without interruption.</small>
+            <small>Pay for a plan below to keep going.</small>
           </div>
         )}
 
@@ -124,8 +115,6 @@ export default async function BillingPage() {
             </div>
           ))}
         </div>
-
-        <SubscriptionPaymentButton currentPlan={org.plan} />
       </section>
 
       <div className="planGrid" style={{ marginTop: 22 }}>
@@ -150,9 +139,11 @@ export default async function BillingPage() {
                 <Check size={16} />
                 {item.aiRepliesPerMonth.toLocaleString()} AI replies
               </p>
-              <div className="btn" style={{ pointerEvents: "none", opacity: isCurrent ? 0.65 : 0.85 }}>
-                {isCurrent ? "Current plan" : `${item.label} tier`}
-              </div>
+              <SubscriptionPaymentButton
+                plan={p}
+                label={isCurrent ? "Pay for next month" : `Switch to ${item.label}`}
+                primary={isCurrent}
+              />
             </section>
           );
         })}
@@ -162,7 +153,6 @@ export default async function BillingPage() {
         <div className="between">
           <h2>Subscription payments</h2>
         </div>
-        <p>Payments recorded for this workspace.</p>
 
         {payments.length === 0 ? (
           <p className="empty">No subscription payments recorded yet.</p>
@@ -172,13 +162,11 @@ export default async function BillingPage() {
               <div className="paymentLine" key={p.id}>
                 <span>
                   <b>{PLAN_LIMITS[p.plan].label}</b>
-                  <small>{formatDateTime(p.createdAt)}</small>
-                </span>
-                <span>
-                  {formatDateTime(p.periodStart)} to {formatDateTime(p.periodEnd)}
+                  <small>
+                    {formatDay(p.periodStart)} to {formatDay(p.periodEnd)}
+                  </small>
                 </span>
                 <b>{formatMoney(p.amountCents, p.currency)}</b>
-                <span className="matched">Paid</span>
               </div>
             ))}
           </div>
@@ -190,4 +178,9 @@ export default async function BillingPage() {
       </section>
     </div>
   );
+}
+
+/** "Dec 4, 2026": billing dates are days, not moments. */
+function formatDay(date: Date) {
+  return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(date);
 }

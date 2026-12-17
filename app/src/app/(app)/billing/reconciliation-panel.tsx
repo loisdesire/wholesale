@@ -15,8 +15,8 @@ export function ReconciliationPanel() {
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <form action={formAction}>
         <div>
-          <button type="submit" disabled={pending} className="btn">
-            {pending ? "Checking against Paystack..." : "Compare charges (last 30 days)"}
+          <button type="submit" disabled={pending} className="link">
+            {pending ? "Checking..." : "Check these against Paystack"}
           </button>
         </div>
       </form>

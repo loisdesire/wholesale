@@ -1,10 +1,8 @@
 import Link from "next/link";
-import { LogOut } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { getSlaSettings } from "@/lib/sla-settings";
 import { prisma } from "@/lib/prisma";
 import { webChatUrl } from "@/lib/web-chat";
-import { signOutAction } from "@/app/(app)/actions";
 import "@/components/dispatch/preferences/preferences.css";
 import { SettingsTabs } from "./settings-tabs";
 import { isWhatsAppConfigured } from "@/lib/whatsapp";
@@ -60,12 +58,6 @@ export default async function OperationsSettingsPage({
         <div>
           <h1>Settings</h1>
         </div>
-        <form action={signOutAction}>
-          <button type="submit" className="btn">
-            <LogOut size={18} />
-            Sign out
-          </button>
-        </form>
       </div>
 
       <SettingsTabs

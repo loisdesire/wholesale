@@ -519,3 +519,55 @@
     break-inside: avoid;
   }
 }
+
+/* Search and sort share one row; the page title already names the list. */
+.dx.dx .directory > .dirTools {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.dx.dx .directory > .dirTools .find {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+}
+.dx.dx.dx .directory > .dirTools select {
+  flex: none;
+  width: auto;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 30px 0 12px;
+  font-size: 13px;
+}
+/* Icon-only header button, same height as the primary one beside it. */
+.dx .btn.iconBtn {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+@media (max-width: 760px) {
+  .dx.dx.dx .crm > .heading {
+    flex-direction: row;
+    align-items: center;
+  }
+  .dx.dx.dx .crm > .heading .tools {
+    width: auto;
+    flex-wrap: nowrap;
+  }
+  .dx.dx.dx .crm > .heading .tools .btn {
+    flex: none;
+    min-height: 40px;
+    height: 40px;
+  }
+  .dx.dx.dx .crm > .heading .tools .btn.iconBtn {
+    width: 40px;
+  }
+}
+/* Phones: search only. Newest-first is the default order, so the sort can go. */
+@media (max-width: 760px) {
+  .dx.dx.dx .directory > .dirTools select {
+    display: none;
+  }
+}

@@ -1,12 +1,6 @@
 import Link from "next/link";
 import { ReturnStatus } from "@prisma/client";
-import {
-  ArrowLeft,
-  ChevronRight,
-  RotateCcw,
-  Truck,
-  Wallet,
-} from "lucide-react";
+import { ChevronRight, RotateCcw, Wallet } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { tenantDb } from "@/lib/db";
 import { formatDateTime, formatMoney } from "@/lib/format";
@@ -80,7 +74,6 @@ export default async function ReturnsPage({
   const [
     returns,
     totalCount,
-    awaitingShipmentCount,
     openReturnsCount,
     refundsDueAgg,
   ] = await Promise.all([
@@ -95,12 +88,6 @@ export default async function ReturnsPage({
       },
     }),
     db.orderReturn.count({ where }),
-    db.order.count({
-      where: {
-        organizationId,
-        status: { in: ["PAID", "PARTIALLY_FULFILLED"] },
-      },
-    }),
     db.orderReturn.count({
       where: {
         organizationId,
@@ -129,14 +116,10 @@ export default async function ReturnsPage({
     return qs ? `/returns?${qs}` : "/returns";
   };
 
+  const hasAny = totalCount > 0 || Boolean(status || from || to);
+
   return (
     <>
-      <div className="mb-3">
-        <Link href="/operations" className="orderBack">
-          <ArrowLeft size={16} />
-          Operations
-        </Link>
-      </div>
       <div className="heading between">
         <div>
           <h1>Returns &amp; refunds</h1>
@@ -156,52 +139,33 @@ export default async function ReturnsPage({
             </p>
           )}
         </div>
-        <div className="tools">
-          <Link href="/orders" className="btn">
-            <Truck size={16} />
-            Shipments
-          </Link>
-        </div>
       </div>
 
-      <section className="card stats">
-        <div>
-          <span className="bubble b0">
-            <Truck size={19} />
-          </span>
+      {(openReturnsCount > 0 || refundsDueCents > 0) && (
+        <section className="card stats returnStats">
           <div>
-            <small>Awaiting shipment</small>
-            <strong>{awaitingShipmentCount}</strong>
+            <span className="bubble b1">
+              <RotateCcw size={19} />
+            </span>
+            <div>
+              <small>Open returns</small>
+              <strong>{openReturnsCount}</strong>
+            </div>
           </div>
-        </div>
-        <div>
-          <span className="bubble b1">
-            <RotateCcw size={19} />
-          </span>
           <div>
-            <small>Open returns</small>
-            <strong>{openReturnsCount}</strong>
+            <span className="bubble b2">
+              <Wallet size={19} />
+            </span>
+            <div>
+              <small>Refunds due</small>
+              <strong>{formatMoney(refundsDueCents)}</strong>
+            </div>
           </div>
-        </div>
-        <div>
-          <span className="bubble b2">
-            <Wallet size={19} />
-          </span>
-          <div>
-            <small>Refunds due</small>
-            <strong>{formatMoney(refundsDueCents)}</strong>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="card records">
-        <div className="between">
-          <h2>
-            Returns &amp; refunds
-            <em>{totalCount}</em>
-          </h2>
-        </div>
-
+        {hasAny && (
         <nav aria-label="Filter by status" className="segments">
           {FILTERS.map((f) => {
             const active = status === f.value;
@@ -216,18 +180,20 @@ export default async function ReturnsPage({
             );
           })}
         </nav>
+        )}
 
+        {returns.length > 0 && (
         <div className="record recordLabels">
           <span>Customer</span>
           <span>Return</span>
           <span>Status</span>
           <span>Amount</span>
         </div>
+        )}
 
         {returns.length === 0 ? (
           <p className="empty">
-            No returns
-            {status || from || to ? " match these filters" : " yet"}.
+            {hasAny ? "No returns match these filters." : "No returns yet. They show here when a customer sends goods back."}
           </p>
         ) : (
           returns.map((r) => (

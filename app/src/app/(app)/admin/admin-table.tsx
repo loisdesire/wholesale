@@ -86,8 +86,9 @@ export function AdminTable({ overview }: Props) {
       const daysLeft = Math.ceil(msLeft / (24 * 60 * 60 * 1000));
       if (daysLeft < 0) {
         return (
-          <span className="status Payment">
-            <AlertTriangle size={12} /> Trial expired
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--muted)" }}>
+            <AlertTriangle size={12} style={{ color: "#b06a00" }} />
+            Ended {formatDateTime(org.trialEndsAt).split(",")[0]}
           </span>
         );
       }
@@ -129,7 +130,7 @@ export function AdminTable({ overview }: Props) {
 
             return (
               <button key={key} type="button" aria-pressed={isActive} onClick={() => setStatusFilter(key)}>
-                {labels[key]} ({count})
+                {labels[key]} <em>{count}</em>
               </button>
             );
           })}
@@ -182,7 +183,7 @@ export function AdminTable({ overview }: Props) {
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     <span className="status Neutral">{planLimit.label}</span>
-                    <SubscriptionStatusBadge status={org.subscriptionStatus} />
+                    <StatusBadgeFor org={org} now={currentTimestamp} />
                   </div>
                 </div>
                 <div className="text-sm">{getRunwayLabel(org)}</div>
@@ -260,7 +261,7 @@ export function AdminTable({ overview }: Props) {
                     </td>
 
                     <td style={{ padding: "14px 12px" }}>
-                      <SubscriptionStatusBadge status={org.subscriptionStatus} />
+                      <StatusBadgeFor org={org} now={currentTimestamp} />
                     </td>
 
                     <td style={{ padding: "14px 12px" }}>{getRunwayLabel(org)}</td>
@@ -315,4 +316,12 @@ export function AdminTable({ overview }: Props) {
       )}
     </div>
   );
+}
+
+/** A trial whose end date has passed reads "Trial ended", never "Trialing". */
+function StatusBadgeFor({ org, now }: { org: PlatformOrganizationOverview; now: number }) {
+  if (org.subscriptionStatus === "TRIALING" && org.trialEndsAt && new Date(org.trialEndsAt).getTime() < now) {
+    return <span className="status Payment">Trial ended</span>;
+  }
+  return <SubscriptionStatusBadge status={org.subscriptionStatus} />;
 }
