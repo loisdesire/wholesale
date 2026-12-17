@@ -103,11 +103,14 @@ export function InboxThreadClient({
   actionCards: React.ReactNode;
 }) {
   const [info, setInfo] = useState(false);
+  const [infoFor, setInfoFor] = useState(conversationId);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Close the details sheet when switching chats (adjust state during render, not in an effect).
+  if (infoFor !== conversationId) {
+    setInfoFor(conversationId);
     setInfo(false);
-  }, [conversationId]);
+  }
 
   useEffect(() => {
     if (scrollRef.current) {

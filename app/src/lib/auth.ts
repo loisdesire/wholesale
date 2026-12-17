@@ -1,3 +1,4 @@
+import { cache } from "react";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
@@ -14,7 +15,7 @@ import { isSessionRevoked } from "@/lib/session-revocation";
  */
 export const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
-export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
+const nextAuth = NextAuth({
   trustHost: true,
   // A week, renewed daily while in use: a lost or copied login stops working on its own sooner than the
   // library default of 30 days. Signing out ends it immediately (see RevokedSession).
@@ -67,8 +68,6 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
         return token;
       }
       if (!token.sub) return null;
-      // A sign-in that was ended by signing out is refused from then on, even if the token is copied.
-      if (await isSessionRevoked(token.sid as string | undefined)) return null;
 
       // Which organization is wanted: the one in the token, or — on an explicit
       // switch — the requested one. Either way it must be a membership the user holds.
@@ -77,15 +76,22 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
         const requested = (session as { organizationId?: unknown } | undefined)?.organizationId;
         if (typeof requested === "string") wanted = requested;
       }
-      const membership = await resolveActiveMembership(token.sub, wanted);
+      // The three checks below are independent, so they run together: this callback runs on
+      // every request, and three sequential trips to a remote database made every tap feel slow.
+      const [revoked, membership, platformAdmin] = await Promise.all([
+        // A sign-in that was ended by signing out is refused from then on, even if the token is copied.
+        isSessionRevoked(token.sid as string | undefined),
+        resolveActiveMembership(token.sub, wanted),
+        // Re-read fresh on every request, same as role/organizationId — revoking platform
+        // admin access takes effect on the holder's very next request, not whenever their token
+        // happens to expire.
+        prisma.user.findUnique({ where: { id: token.sub }, select: { isPlatformAdmin: true } }),
+      ]);
+      if (revoked) return null;
       if (!membership) return null; // no access anywhere — the session ends
 
       token.organizationId = membership.organizationId;
       token.role = membership.role;
-      // Re-read fresh on every request, same as role/organizationId above — revoking platform
-      // admin access takes effect on the holder's very next request, not whenever their token
-      // happens to expire.
-      const platformAdmin = await prisma.user.findUnique({ where: { id: token.sub }, select: { isPlatformAdmin: true } });
       token.isPlatformAdmin = platformAdmin?.isPlatformAdmin ?? false;
       return token;
     },
@@ -101,3 +107,16 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
     },
   },
 });
+
+export const { handlers, signIn, signOut, unstable_update } = nextAuth;
+
+// One session read per server render: the layout and the page both call auth(), and each read
+// runs the jwt callback's database checks. React's cache() scopes this to a single render, so a
+// new request (or the render after an organization switch) always reads the session fresh.
+const sessionForRender = cache(() => nextAuth.auth());
+
+/** auth() with no arguments is the cached session read; with arguments (proxy.ts wraps a handler) it is NextAuth's own. */
+export const auth = ((...args: unknown[]) =>
+  args.length === 0
+    ? sessionForRender()
+    : (nextAuth.auth as (...a: unknown[]) => unknown)(...args)) as typeof nextAuth.auth;

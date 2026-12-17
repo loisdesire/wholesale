@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { unreadCount } from "@/lib/notifications";
 import { Nav } from "@/components/nav";
+import { TapFeedback } from "@/components/tap-feedback";
 import "./dispatch.css";
 import "./mobile.css";
 
@@ -30,6 +32,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div className="dx">
+      <Suspense fallback={null}>
+        <TapFeedback />
+      </Suspense>
       <a href="#main" className="skip-link">
         Skip to main content
       </a>

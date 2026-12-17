@@ -157,10 +157,6 @@ export default async function CustomersPage({
   );
   const duplicateIds = findDuplicateIds(allCustomers);
 
-  let totalDueCents = 0;
-  let totalRefundCents = 0;
-  let repeatBuyersCount = 0;
-
   const enriched = allCustomers.map((c) => {
     const bal = balances.get(c.id);
     const dueCents = bal?.outstandingCents ?? 0;
@@ -168,10 +164,6 @@ export default async function CustomersPage({
     const ord = orderMap.get(c.id);
     const orderCount = ord?.count ?? 0;
     const orderValueCents = ord?.valueCents ?? 0;
-
-    totalDueCents += dueCents;
-    totalRefundCents += refundCents;
-    if (orderCount > 1) repeatBuyersCount++;
 
     const lastOrderAt = ord?.lastOrderAt ?? null;
     const lastChatAt = convMap.get(c.id) ?? null;
@@ -192,6 +184,15 @@ export default async function CustomersPage({
       isDuplicate: duplicateIds.has(c.id),
     };
   });
+
+  let totalDueCents = 0;
+  let totalRefundCents = 0;
+  let repeatBuyersCount = 0;
+  for (const c of enriched) {
+    totalDueCents += c.dueCents;
+    totalRefundCents += c.refundCents;
+    if (c.orderCount > 1) repeatBuyersCount++;
+  }
 
   const qLower = q?.toLowerCase();
   const filtered = enriched.filter((c) => {

@@ -5,6 +5,44 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Pressed look on everything tappable. The browser's own tap flash is off (above), so without
+   this most links, rows and buttons showed nothing at all when touched. */
+.dx :is(a, button, summary, [role="button"], label:has(> input[type="checkbox"])):active:not(:disabled) {
+  opacity: 0.62;
+  transition: none;
+}
+
+/* Thin bar that starts the moment a link is tapped (components/tap-feedback.tsx). */
+.dx .tapBar {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 100;
+  height: 3px;
+  width: 0;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dx .tapBar[data-active] {
+  opacity: 1;
+  animation: tapBarGrow 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+
+@keyframes tapBarGrow {
+  0% { width: 0; }
+  6% { width: 35%; }
+  100% { width: 92%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dx .tapBar[data-active] {
+    animation: none;
+    width: 100%;
+    opacity: 0.6;
+  }
+}
+
 .dx .phoneDock a:active,
 .dx .phoneDock button:active,
 .dx .menuTiles a:active,

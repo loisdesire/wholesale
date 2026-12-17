@@ -130,11 +130,9 @@ export async function InboxThread({
       }
     : null;
 
-  let lastDayKey = "";
-  const messageViews: ThreadMessageView[] = conversation.messages.map((m) => {
-    const dayKey = `${m.createdAt.getFullYear()}-${m.createdAt.getMonth()}-${m.createdAt.getDate()}`;
-    const showDayDivider = dayKey !== lastDayKey;
-    lastDayKey = dayKey;
+  const dayKeyOf = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const messageViews: ThreadMessageView[] = conversation.messages.map((m, i, all) => {
+    const showDayDivider = i === 0 || dayKeyOf(m.createdAt) !== dayKeyOf(all[i - 1].createdAt);
     return {
       id: m.id,
       direction: m.direction,
