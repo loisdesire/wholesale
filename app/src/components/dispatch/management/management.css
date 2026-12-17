@@ -757,3 +757,10 @@
     width: 44px;
   }
 }
+
+/* Needs attention: severity pills replace the group headers. */
+.dx.dx.dx .workload .attnPills {
+  margin: 14px 0 4px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}

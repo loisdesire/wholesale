@@ -31,9 +31,9 @@ const KIND_ICON = { order: ShoppingBag, return: RotateCcw, conversation: Message
 export default async function OperationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; sev?: string }>;
 }) {
-  const { from, to } = await searchParams;
+  const { from, to, sev } = await searchParams;
   const session = await auth();
   const organizationId = session!.user.organizationId;
   const isOwner = session!.user.role === "OWNER";
@@ -46,6 +46,12 @@ export default async function OperationsPage({
       getOutOfStockProducts(organizationId),
       listOrganizationMembers(organizationId),
     ]);
+
+  const SEV_ORDER = { critical: 0, warning: 1, info: 2 } as Record<string, number>;
+  const activeSev = SEVERITY_GROUPS.some((g) => g.key === sev) ? sev : undefined;
+  const visibleAttention = attention
+    .filter((item) => !activeSev || item.severity === activeSev)
+    .sort((a, b) => (SEV_ORDER[a.severity] ?? 3) - (SEV_ORDER[b.severity] ?? 3));
 
   const rangeLink = (overrides: Record<string, string>) => {
     const next = new URLSearchParams({ from: dateInput(range.from), to: dateInput(range.to), ...overrides });
@@ -87,7 +93,7 @@ export default async function OperationsPage({
       <section id="attention" className="card padded workload">
         <div className="between">
           <h2>
-            Needs attention {attention.length > 0 && <em>{attention.length}</em>}
+            Needs attention
           </h2>
           {isOwner && (
             <Link href="/operations/settings" className="link">
@@ -108,31 +114,48 @@ export default async function OperationsPage({
         {attention.length === 0 ? (
           <p className="empty">Nothing is overdue right now.</p>
         ) : (
-          <div className="attnList">
-            {SEVERITY_GROUPS.map((group) => {
-              const rows = attention.filter((item) => item.severity === group.key);
-              if (rows.length === 0) return null;
-              return (
-                <div key={group.key} className={`attnGroup sev-${group.key}`}>
-                  <h3>
-                    {group.label} <span>{rows.length}</span>
-                  </h3>
-                  {rows.map((item) => (
-                    <AttentionRow key={item.key} item={item}>
-                      <AssigneeControl
-                        kind={item.kind}
-                        id={item.id}
-                        currentAssigneeId={item.assignee?.id ?? null}
-                        members={members}
-                        isOwner={isOwner}
-                        currentUserId={session!.user.id}
-                      />
-                    </AttentionRow>
-                  ))}
-                </div>
-              );
-            })}
-          </div>
+          <>
+            {/* Severity pills filter the list; All keeps the most urgent first. */}
+            <div className="segments attnPills" role="navigation" aria-label="Filter by severity">
+              {[{ key: undefined, label: "All", count: attention.length }, ...SEVERITY_GROUPS.map((g) => ({
+                key: g.key as string | undefined,
+                label: g.label,
+                count: attention.filter((item) => item.severity === g.key).length,
+              }))]
+                .filter((pill) => pill.key === undefined || pill.count > 0)
+                .map((pill) => {
+                  const params = new URLSearchParams();
+                  if (from) params.set("from", from);
+                  if (to) params.set("to", to);
+                  if (pill.key) params.set("sev", pill.key);
+                  const qs = params.toString();
+                  return (
+                    <Link
+                      key={pill.label}
+                      href={`/operations${qs ? `?${qs}` : ""}#attention`}
+                      scroll={false}
+                      aria-current={activeSev === pill.key ? "true" : undefined}
+                    >
+                      {pill.label} <span>{pill.count}</span>
+                    </Link>
+                  );
+                })}
+            </div>
+            <div className="attnList">
+              {visibleAttention.map((item) => (
+                <AttentionRow key={item.key} item={item}>
+                  <AssigneeControl
+                    kind={item.kind}
+                    id={item.id}
+                    currentAssigneeId={item.assignee?.id ?? null}
+                    members={members}
+                    isOwner={isOwner}
+                    currentUserId={session!.user.id}
+                  />
+                </AttentionRow>
+              ))}
+            </div>
+          </>
         )}
       </section>
 
