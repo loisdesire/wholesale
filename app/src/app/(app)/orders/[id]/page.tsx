@@ -6,6 +6,7 @@ import {
   Clock3,
   MessageCircle,
   Package,
+  Plus,
   RotateCcw,
   Truck,
   Wallet,
@@ -14,7 +15,7 @@ import { auth } from "@/lib/auth";
 import { tenantDb } from "@/lib/db";
 import { ensurePublicToken } from "@/lib/order-tracking";
 import { getStockByProduct } from "@/lib/stock";
-import { formatDateTime, formatMoney } from "@/lib/format";
+import { formatDateTime, formatMoney, listInWords } from "@/lib/format";
 import { getReturnableQuantities } from "@/lib/returns";
 import { findDuplicateOrders } from "@/lib/orders";
 import { listOrganizationMembers } from "@/lib/membership";
@@ -226,21 +227,24 @@ export default async function OrderDetailPage({
           <OrderStatusBadge status={order.status} />
         </h1>
         <div className="tools">
-          <PrintButton label="Invoice" />
-          {["DRAFT", "CONFIRMED", "PAID", "PARTIALLY_FULFILLED"].includes(
-            order.status,
-          ) && (
-            <OrderActions
-              orderId={order.id}
-              status={order.status}
-              isOwner={isOwner}
-              duplicateOf={duplicates.map((d) => d.reference)}
-            />
-          )}
+          <OrderActions
+            orderId={order.id}
+            status={order.status}
+            isOwner={isOwner}
+            duplicateOf={duplicates.map((d) => d.reference)}
+            extra={<PrintButton label="Invoice" />}
+          />
         </div>
       </div>
 
       <OrderStepper status={order.status} />
+
+      {order.status === "DRAFT" && duplicates.length > 0 && (
+        <p role="status" className="orderRepeat">
+          Possible repeat of {listInWords(duplicates.map((d) => d.reference))}: same customer and items in the
+          last day. Check before confirming.
+        </p>
+      )}
 
       <div className="orderGrid">
         <div className="orderStack">
@@ -278,7 +282,9 @@ export default async function OrderDetailPage({
                     )}
                   </b>
                   {order.status === "DRAFT" && (
-                    <div className="flex w-full items-center justify-end gap-2 pt-1">
+                    <details className="lineEdit">
+                      <summary>Edit</summary>
+                      <div className="lineEditBody">
                       <QuantityForm
                         orderId={order.id}
                         orderItemId={item.id}
@@ -292,14 +298,12 @@ export default async function OrderDetailPage({
                           item.id,
                         )}
                       >
-                        <button
-                          type="submit"
-                          className="btn btn-danger btn-sm min-h-11 md:min-h-9"
-                        >
+                        <button type="submit" className="lineRemove">
                           Remove
                         </button>
                       </form>
-                    </div>
+                      </div>
+                    </details>
                   )}
                 </div>
               );
@@ -310,7 +314,14 @@ export default async function OrderDetailPage({
             </div>
 
             {order.status === "DRAFT" && (
-              <AddItemForm orderId={order.id} products={productOptions} />
+              <details className="disclosure addItem">
+                <summary>
+                  <span>
+                    <Plus size={16} /> Add item
+                  </span>
+                </summary>
+                <AddItemForm orderId={order.id} products={productOptions} />
+              </details>
             )}
 
             {order.status === "CONFIRMED" && (

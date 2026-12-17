@@ -20,7 +20,7 @@ export function AddItemForm({ orderId, products }: { orderId: string; products: 
   }, { resetOnSuccess: true });
 
   return (
-    <form {...formProps} className="flex flex-col gap-3 card p-5">
+    <form {...formProps} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex min-w-0 basis-full flex-col gap-1.5 sm:flex-1 sm:basis-0">
           <label htmlFor="productId" className="field-label">
@@ -57,7 +57,7 @@ export function AddItemForm({ orderId, products }: { orderId: string; products: 
         <button
           type="submit"
           disabled={pending}
-          className="btn btn-dark"
+          className="btn btn-primary"
         >
           {pending ? "Adding…" : "Add"}
         </button>

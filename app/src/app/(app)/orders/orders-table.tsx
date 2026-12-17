@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
@@ -23,12 +23,20 @@ export type OrderRow = {
   channel: string | null;
   units: number;
   firstItemName: string | null;
+  itemCount: number;
   status: string;
   createdAt: Date;
   totalCents: number;
   currency: string;
   assignedToName: string | null;
 };
+
+/** "2 × Star jean", or "18 units of 3 products" when there's more than one. */
+function whatWasOrdered(o: OrderRow) {
+  if (o.itemCount === 0 || !o.firstItemName) return "No items yet";
+  if (o.itemCount === 1) return `${o.units} × ${o.firstItemName}`;
+  return `${o.units} units of ${o.itemCount} products`;
+}
 
 export function OrdersTable({
   orders,
@@ -40,8 +48,9 @@ export function OrdersTable({
   canBulkAssign: boolean;
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  // Phones hide the tick boxes until "Select" is pressed; they are only for bulk assigning.
-  const [selecting, setSelecting] = useState(false);
+  // Phones: long-press a row to start selecting; while anything is selected a tap toggles.
+  const selecting = canBulkAssign && selected.size > 0;
+  const press = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null);
   const [assigneeId, setAssigneeId] = useState("");
   const [preview, setPreview] = useState<BulkAssignOutcome | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -63,6 +72,50 @@ export function OrdersTable({
     });
     setPreview(null);
   };
+  const clearSelection = () => {
+    setSelected(new Set());
+    setPreview(null);
+  };
+
+  const startPress = (id: string, e: React.PointerEvent) => {
+    // A new touch: forget a finished long press whose click never came (phones often skip it).
+    press.current = null;
+    if (!canBulkAssign || selecting) return;
+    const timer = window.setTimeout(() => {
+      if (!press.current) return;
+      press.current.fired = true;
+      navigator.vibrate?.(15);
+      toggle(id);
+    }, 480);
+    press.current = { timer, x: e.clientX, y: e.clientY, fired: false };
+  };
+  const endPress = () => {
+    if (press.current && !press.current.fired) {
+      window.clearTimeout(press.current.timer);
+      press.current = null;
+    }
+  };
+  const movePress = (e: React.PointerEvent) => {
+    const p = press.current;
+    if (p && !p.fired && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) endPress();
+  };
+  const rowClick = (id: string, e: React.MouseEvent) => {
+    const skip = () => {
+      e.preventDefault();
+      (e.nativeEvent as MouseEvent & { dispatchNoNav?: boolean }).dispatchNoNav = true;
+    };
+    if (press.current?.fired) {
+      // The long press already selected this row; don't also open it.
+      press.current = null;
+      skip();
+      return;
+    }
+    if (selecting) {
+      skip();
+      toggle(id);
+    }
+  };
+
   const toggleAll = () => {
     setSelected((prev) =>
       prev.size === orders.length ? new Set() : new Set(orders.map((o) => o.id)),
@@ -123,6 +176,9 @@ export function OrdersTable({
             <span className="font-medium text-[#141927]">
               {selected.size} selected
             </span>
+            <button type="button" className="link" onClick={clearSelection}>
+              Clear
+            </button>
             <select
               aria-label="Assign selected orders to"
               value={assigneeId}
@@ -175,27 +231,10 @@ export function OrdersTable({
       )}
 
       {/* Phone: one simple stacked row per order. The desktop grid below is hidden at this width. */}
-      {canBulkAssign && orders.length > 0 && (
-        <div className="orderMrowsTools">
-          <button
-            type="button"
-            className="link"
-            onClick={() => {
-              if (selecting) {
-                setSelected(new Set());
-                setPreview(null);
-              }
-              setSelecting(!selecting);
-            }}
-          >
-            {selecting ? "Done" : "Select"}
-          </button>
-        </div>
-      )}
       <ul className="orderMrows">
         {orders.map((o) => (
-          <li key={o.id} className="orderMrow">
-            {canBulkAssign && selecting && (
+          <li key={o.id} className={`orderMrow ${selected.has(o.id) ? "picked" : ""}`}>
+            {selecting && (
               <label className="orderMrowPick">
                 <input
                   type="checkbox"
@@ -206,19 +245,29 @@ export function OrdersTable({
                 />
               </label>
             )}
-            <Link href={`/orders/${o.id}`} className="orderMrowLink">
+            <Link
+              href={`/orders/${o.id}`}
+              className="orderMrowLink"
+              onPointerDown={(e) => startPress(o.id, e)}
+              onPointerMove={movePress}
+              onPointerUp={endPress}
+              onPointerCancel={endPress}
+              onContextMenu={(e) => canBulkAssign && e.preventDefault()}
+              onClick={(e) => rowClick(o.id, e)}
+            >
+              {/* Right column reads status, then when, then the amount. */}
               <span className="orderMrowLine">
                 <b className="orderMrowName">{o.customerName ?? "Unnamed"}</b>
-                <b className="font-tabular">{formatMoney(o.totalCents, o.currency)}</b>
-              </span>
-              <span className="orderMrowLine">
-                <small className="orderMrowMeta">
-                  {o.reference}, {o.units} {o.units === 1 ? "unit" : "units"}
-                  {o.firstItemName ? `, ${o.firstItemName}` : ""}
-                </small>
                 <OrderStatusBadge status={o.status} />
               </span>
-              <small className="orderMrowTime">{formatRelativeTime(o.createdAt)}</small>
+              <span className="orderMrowLine">
+                <small className="orderMrowMeta">{whatWasOrdered(o)}</small>
+                <small className="orderMrowTime">{formatRelativeTime(o.createdAt)}</small>
+              </span>
+              <span className="orderMrowLine">
+                <small className="orderMrowRef font-mono">{o.reference}</small>
+                <b className="font-tabular">{formatMoney(o.totalCents, o.currency)}</b>
+              </span>
             </Link>
           </li>
         ))}

@@ -139,6 +139,7 @@ export default async function OrdersPage({
     channel: o.conversation?.channel ?? null,
     units: o.items.reduce((sum, i) => sum + i.quantity, 0),
     firstItemName: o.items[0]?.product?.name ?? null,
+    itemCount: o.items.length,
     status: o.status,
     createdAt: o.createdAt,
     totalCents: o.totalCents,

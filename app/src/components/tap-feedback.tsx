@@ -41,7 +41,11 @@ export function TapFeedback() {
       if (url.origin !== window.location.origin) return;
       if (url.pathname.startsWith("/api/")) return;
       if (url.pathname === window.location.pathname && url.search === window.location.search) return;
-      setPending(true);
+      // Wait until the click has bubbled: a row that used the tap to select itself marks it
+      // (Link itself always calls preventDefault, so that can't be the signal).
+      setTimeout(() => {
+        if (!(e as MouseEvent & { dispatchNoNav?: boolean }).dispatchNoNav) setPending(true);
+      }, 0);
     };
     const onSubmit = (e: SubmitEvent) => {
       // Only plain GET forms (search, filters) navigate. Server-action forms are POST or handled

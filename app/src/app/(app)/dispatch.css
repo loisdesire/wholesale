@@ -1215,3 +1215,55 @@
     margin: 0 !important;
   }
 }
+
+/* Filter and tab chips, one look everywhere (orders, inbox, catalogue, customers, returns,
+   reports, notifications, admin). Repeated .dx outranks each page's older chip rules.
+   The count sits as lighter plain text, never in a grey box. */
+.dx.dx.dx .segments {
+  gap: 8px;
+}
+.dx.dx.dx .segments > :is(a, button):not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: #4b5366;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex: none;
+}
+.dx.dx.dx .segments > :is(a, button):not(.btn):hover {
+  border-color: #c9d0e0;
+  color: #141927;
+}
+.dx.dx.dx .segments > :is(a, button):not(.btn) :is(em, span) {
+  background: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  color: #8a91a3;
+  font-size: inherit;
+  font-weight: 500;
+}
+.dx.dx.dx .segments > :is([aria-current="true"], [aria-pressed="true"], [aria-selected="true"]):not(.btn) {
+  background: #edf0ff;
+  border-color: #c9d3ff;
+  color: var(--blue);
+  font-weight: 600;
+}
+.dx.dx.dx .segments > :is([aria-current="true"], [aria-pressed="true"], [aria-selected="true"]):not(.btn) :is(em, span) {
+  color: var(--blue);
+  opacity: 0.75;
+}
+/* The inbox list is narrow: one sideways-scrolling row rather than a second line of chips. */
+.dx.dx.dx .threads .segments {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}

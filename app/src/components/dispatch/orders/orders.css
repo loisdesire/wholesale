@@ -757,3 +757,269 @@
     flex: none;
   }
 }
+
+@media (max-width: 800px) {
+  /* Phone list head: "Orders (n)" with Filters on one line, search full width under it. */
+  .dx .records > .between {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 16px 12px;
+  }
+  .dx .records > .between > form.tools {
+    display: contents;
+  }
+  .dx .records > .between > form.tools > details {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .dx .records > .between > form.tools > .find {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+  }
+
+  /* Long-press to select: no text selection or iOS callout on the rows. */
+  .dx .orderMrowLink {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  .dx .orderMrow.picked {
+    background: #f4f6ff;
+  }
+}
+
+/* Phone: tighter stat tiles and a normal-height search box. */
+@media (max-width: 800px) {
+  .dx .stats {
+    padding: 12px 0;
+  }
+  .dx .stats > div {
+    gap: 6px;
+  }
+  .dx .stats small {
+    display: block;
+    min-height: 0;
+    line-height: 1.3;
+  }
+  .dx .stats strong {
+    margin-top: 6px;
+  }
+  .dx .records .find {
+    padding: 0 12px;
+    height: 44px;
+  }
+  .dx .records .find input {
+    min-height: 0;
+    height: 100%;
+  }
+}
+
+/* Order page actions: one main button, everything else behind More. */
+.dx .orderActs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+.dx .orderPrimary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dx .orderMore {
+  position: relative;
+}
+.dx .orderMore > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.dx .orderMore > summary::-webkit-details-marker {
+  display: none;
+}
+.dx .orderMoreMenu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  min-width: 220px;
+  display: grid;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #1419271f;
+}
+.dx .orderMoreMenu > *,
+.dx .orderMoreMenu form {
+  width: 100%;
+}
+.dx .orderMoreMenu :is(button, .btn) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: #141927;
+  font-size: 14px;
+  font-weight: 500;
+  justify-content: flex-start;
+  align-self: stretch;
+}
+.dx .orderMoreMenu :is(button, .btn):hover {
+  background: #f4f6fa;
+}
+.dx .orderMoreMenu button.danger {
+  color: #b3261e;
+}
+.dx .orderMoreMenu p {
+  padding: 4px 12px 8px;
+  font-size: 13px;
+}
+.dx .orderMenuNote {
+  color: var(--muted);
+}
+
+/* Draft lines: quantity and remove only after "Edit". */
+/* Closed, the Edit block takes no room in the row; open, it drops onto its own full line. */
+.dx .billRow:has(.lineEdit) {
+  flex-wrap: wrap;
+}
+.dx .lineEdit {
+  flex: 0 0 0;
+  width: 0;
+  margin-left: -15px;
+}
+.dx .lineEdit[open] {
+  flex-basis: 100%;
+  width: 100%;
+  margin-left: 0;
+}
+.dx .billRow:has(.lineEdit) {
+  position: relative;
+}
+.dx .billRow:has(.lineEdit) .lineIdentity {
+  padding-right: 48px;
+}
+/* "Edit" sits top-right, level with the product name, instead of taking its own line. */
+.dx .lineEdit > summary {
+  position: absolute;
+  top: 0;
+  right: 0;
+  list-style: none;
+  cursor: pointer;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.dx .lineEdit > summary::-webkit-details-marker {
+  display: none;
+}
+.dx .lineEdit[open] > summary {
+  color: var(--muted);
+}
+.dx .lineEditBody {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 4px;
+}
+.dx .lineRemove {
+  color: #b3261e;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 6px;
+  background: none;
+  border: 0;
+}
+.dx .addItem {
+  margin-top: 6px;
+}
+.dx .addItem > summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+@media (max-width: 800px) {
+  /* Bottom bar: wide main button, compact More; the menu opens upwards. */
+  .dx .orderTitle > .tools > .orderActs {
+    flex: 1;
+    min-width: 0;
+  }
+  .dx .orderTitle > .tools > .btn {
+    flex: 1;
+  }
+  .dx .orderActs .orderPrimary {
+    flex: 1;
+    min-width: 0;
+  }
+  .dx .orderActs .orderPrimary .btn {
+    width: 100%;
+  }
+  .dx .orderActs .orderPrimary [role="alert"] {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 0;
+    right: 0;
+    margin: 0;
+    background: #fff5f6;
+  }
+  .dx .orderMore > summary {
+    flex: none;
+    padding: 0 16px;
+  }
+  .dx .orderMoreMenu {
+    top: auto;
+    bottom: calc(100% + 10px);
+  }
+}
+
+.dx .orderRepeat {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff6e8;
+  color: #8f5200;
+  font-size: 14px;
+}
+.dx .billRow:has(.lineEdit) > b {
+  margin-left: auto;
+}
+@media (min-width: 801px) {
+  /* Desktop: one line per item, so Edit sits after the price, level with it. */
+  .dx .billRow:has(.lineEdit) .lineIdentity {
+    padding-right: 0;
+  }
+  .dx .billRow:has(.lineEdit) > b {
+    margin-right: 44px;
+  }
+  .dx .lineEdit > summary {
+    top: 16px;
+  }
+}
+@media (max-width: 800px) {
+  .dx .orderMrowLink {
+    gap: 5px;
+  }
+  .dx .orderMrowMeta {
+    color: #3b4254;
+    font-size: 14px;
+  }
+  .dx .orderMrowRef,
+  .dx .orderMrowTime {
+    color: var(--muted);
+    font-size: 12px;
+  }
+}

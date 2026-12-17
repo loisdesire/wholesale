@@ -692,3 +692,32 @@
     min-height: 36px;
   }
 }
+
+/* Toolbar controls on phones: small buttons, search boxes and sort/filter dropdowns all share
+   one 40px height (they ranged 31 to 66px). Big page actions keep their 44px. Repeated .dx
+   outranks each page's own rules. */
+@media (max-width: 800px) {
+  .dx.dx.dx .btn-sm {
+    height: 40px;
+    min-height: 40px;
+    padding-inline: 14px;
+  }
+  .dx.dx.dx .find {
+    height: 40px;
+    min-height: 40px;
+    padding-block: 0;
+    padding-inline: 12px;
+    display: flex;
+    align-items: center;
+  }
+  .dx.dx.dx .find input {
+    height: 100%;
+    min-height: 0;
+    padding-block: 0;
+  }
+  .dx.dx.dx .input-sm,
+  .dx.dx.dx main select:not(.input) {
+    height: 40px;
+    min-height: 40px;
+  }
+}
