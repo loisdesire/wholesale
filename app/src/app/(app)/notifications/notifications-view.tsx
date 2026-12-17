@@ -6,13 +6,10 @@ import { formatDateTime } from "@/lib/format";
 import { markAllNotificationsReadAction, markNotificationsReadAction } from "../operations/actions";
 import {
   Bell,
-  CheckCheck,
-  Mail,
-  MailOpen,
   RotateCcw,
   Search,
+  Settings2,
   ShoppingBag,
-  SlidersHorizontal,
   Users,
   Wallet,
 } from "lucide-react";
@@ -148,45 +145,23 @@ export function NotificationsView({
 
   return (
     <div className="noticePage">
-      <div className="between heading">
-        <div>
-          <h1>Notifications</h1>
-          <p>{unreadCount ? `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}` : "You're all caught up."}</p>
-        </div>
-        <div className="tools">
-          {isOwner && (
-            <Link href="/operations/settings?tab=Alerts" className="btn">
-              <SlidersHorizontal size={18} />
-              Preferences
-            </Link>
-          )}
-          <button
-            type="button"
-            className="btn primary"
-            disabled={!unreadCount || isPending}
-            onClick={handleMarkAllRead}
+      {/* Title with a small settings icon; the unread count lives on the Unread chip. */}
+      <div className="between heading noticeHead">
+        <h1>Notifications</h1>
+        {isOwner && (
+          <Link
+            href="/operations/settings?tab=Alerts"
+            className="btn noticeGear"
+            aria-label="Notification preferences"
+            title="Notification preferences"
           >
-            <CheckCheck size={18} />
-            Mark all read
-          </button>
-        </div>
+            <Settings2 size={18} />
+          </Link>
+        )}
       </div>
 
       <div className="card feed">
-        <div className="between">
-          <div className="segments">
-            {(["All", "Unread"] as FilterMode[]).map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={filter === s}
-                onClick={() => setFilter(s)}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-
+        <div className="feedTop">
           <div className="feedControls">
             <label className="find">
               <Search size={15} />
@@ -210,11 +185,37 @@ export function NotificationsView({
               ))}
             </select>
           </div>
+          <div className="feedChips">
+            <div className="segments">
+              {(["All", "Unread"] as FilterMode[]).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={filter === s}
+                  onClick={() => setFilter(s)}
+                >
+                  {s}
+                  {s === "Unread" && unreadCount > 0 && <em>{unreadCount}</em>}
+                </button>
+              ))}
+            </div>
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                className="link markAll"
+                disabled={isPending}
+                onClick={handleMarkAllRead}
+              >
+                Mark all read
+              </button>
+            )}
+          </div>
         </div>
 
         {dayGroups.map((group) => (
           <div key={group.label}>
-            <h4>{group.label}</h4>
+            {/* A day label only helps when there's more than one day to tell apart. */}
+            {dayGroups.length > 1 && <h4>{group.label}</h4>}
             {group.items.map((n) => {
               const { Icon, bubble } = getKindMeta(n);
               const unread = !n.readAt;
@@ -240,15 +241,16 @@ export function NotificationsView({
                   ) : (
                     <div>{content}</div>
                   )}
-                  <button
-                    type="button"
-                    title={unread ? "Mark read" : "Read"}
-                    aria-label={unread ? "Mark read" : "Read"}
-                    disabled={!unread || markingIds.has(n.id)}
-                    onClick={() => unread && handleMarkSingleRead(n.id)}
-                  >
-                    {unread ? <Mail size={18} /> : <MailOpen size={18} />}
-                  </button>
+                  {unread && (
+                    <button
+                      type="button"
+                      className="markOne"
+                      disabled={markingIds.has(n.id)}
+                      onClick={() => handleMarkSingleRead(n.id)}
+                    >
+                      Mark read
+                    </button>
+                  )}
                 </div>
               );
             })}

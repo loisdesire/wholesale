@@ -196,7 +196,7 @@
 .dx .prefCheckRow small {
   display: block;
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--muted);
   font-weight: 420;
@@ -507,7 +507,7 @@
   gap: 16px;
   padding: 15px 22px;
   border-top: 1px solid var(--line);
-  font-size: 13.5px;
+  font-size: 14px;
   transition: background 0.16s;
 }
 
@@ -605,5 +605,79 @@
   }
   .dx .searchRow {
     padding: 13px 16px;
+  }
+}
+
+/* Notifications: title plus a settings icon, search row, then chips with Mark all read. */
+.dx .noticeHead {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.dx.dx .noticeGear {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  flex: none;
+  justify-content: center;
+}
+.dx .feedTop {
+  display: grid;
+  gap: 12px;
+  padding: 18px 22px 14px;
+}
+.dx .feedTop .feedControls {
+  flex-wrap: nowrap;
+}
+.dx .feedTop .find {
+  flex: 1;
+  min-width: 0;
+}
+.dx .feedTop select {
+  flex: none;
+}
+.dx .feedChips {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dx .markAll {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  min-height: 40px;
+}
+/* Day labels: quiet sentence case, not spaced capitals. */
+.dx.dx .feed h4 {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #646e80;
+}
+.dx.dx .notice > .markOne {
+  flex: none;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 4px;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* A read notice has no button, so its link is also the last child: undo the button styling. */
+.dx.dx .notice > :first-child:last-child {
+  min-width: 0;
+  min-height: 0;
+  padding: 19px 0;
+  border-radius: 0;
+  color: inherit;
+  justify-content: flex-start;
+}
+@media (max-width: 800px) {
+  .dx .feedTop {
+    padding: 14px;
   }
 }

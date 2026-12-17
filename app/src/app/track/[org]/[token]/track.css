@@ -9,7 +9,7 @@
   color: var(--ink);
   min-height: 100dvh;
   padding: 36px 18px 56px;
-  font-family: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-size: 14px;
 }
 .trackPage *,

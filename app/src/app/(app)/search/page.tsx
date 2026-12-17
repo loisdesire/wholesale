@@ -51,7 +51,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           {results.orders.map((o) => (
             <Link key={o.id} href={`/orders/${o.id}`} className="searchRow">
               <span className="searchRowMain">
-                <strong style={{ fontFamily: "ui-monospace, monospace" }}>{o.reference}</strong>
+                <strong className="font-mono">{o.reference}</strong>
                 <OrderStatusBadge status={o.status} />
                 <small>{o.customer.name ?? o.customer.phone}</small>
               </span>
@@ -84,7 +84,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           {results.products.map((p) => (
             <Link key={p.id} href={`/catalogue/${p.id}`} className="searchRow">
               <strong>{p.name}</strong>
-              <small style={{ fontFamily: "ui-monospace, monospace" }}>{p.sku}</small>
+              <small className="font-mono">{p.sku}</small>
             </Link>
           ))}
         </Group>
@@ -95,7 +95,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           {results.returns.map((r) => (
             <Link key={r.id} href={`/orders/${r.orderId}`} className="searchRow">
               <span className="searchRowMain">
-                <strong style={{ fontFamily: "ui-monospace, monospace" }}>{r.reference}</strong>
+                <strong className="font-mono">{r.reference}</strong>
                 <ReturnStatusBadge status={r.status} />
                 <small>
                   {r.customer.name ?? r.customer.phone}, {r.order.reference}

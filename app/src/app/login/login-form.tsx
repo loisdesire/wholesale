@@ -63,7 +63,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
         {(state.error || demoState.error) && (
           <p
             role="alert"
-            className="rounded-[10px] bg-status-attention-bg px-3.5 py-2.5 text-[13.5px] font-medium text-status-attention-fg"
+            className="rounded-[10px] bg-status-attention-bg px-3.5 py-2.5 text-[14px] font-medium text-status-attention-fg"
           >
             {state.error ?? demoState.error}
           </p>

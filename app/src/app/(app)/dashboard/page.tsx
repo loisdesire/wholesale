@@ -309,7 +309,7 @@ export default async function DashboardPage() {
               {recentOrders.map((o) => (
                 <Link key={o.id} href={`/orders/${o.id}`} className="simple">
                   <div className="min-w-0 flex-1">
-                    <strong className="block truncate text-[13.5px] text-[#141927]">
+                    <strong className="block truncate text-[14px] text-[#141927]">
                       {o.customer.name ?? o.customer.phone}
                     </strong>
                     <small className="font-mono">{o.reference}</small>
@@ -338,7 +338,7 @@ export default async function DashboardPage() {
               {stockoutRisks.slice(0, 4).map((risk) => (
                 <Link key={risk.productId} href={`/catalogue/${risk.productId}`} className="simple">
                   <div className="min-w-0 flex-1">
-                    <strong className="block truncate text-[13.5px] text-[#141927]">{risk.name}</strong>
+                    <strong className="block truncate text-[14px] text-[#141927]">{risk.name}</strong>
                     {risk.variant && <small className="truncate">{risk.variant}</small>}
                   </div>
                   <span className={`status ${URGENCY_CLASS[risk.urgency] ?? "Neutral"}`}>

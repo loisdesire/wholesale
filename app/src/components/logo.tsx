@@ -25,7 +25,7 @@ export function Logo({ tone = "dark" }: { tone?: "dark" | "light" }) {
     <span className="inline-flex items-center gap-2.5">
       <LogoMark size={30} />
       <span
-        className={`text-[21px] font-[750] tracking-[-0.055em] ${tone === "light" ? "text-white" : "text-[#141927]"}`}
+        className={`text-[20px] font-[750] tracking-[-0.055em] ${tone === "light" ? "text-white" : "text-[#141927]"}`}
       >
         {BRAND_NAME}
       </span>

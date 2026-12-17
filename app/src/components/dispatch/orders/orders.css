@@ -195,7 +195,7 @@
   margin-left: auto;
 }
 .dx .orderUI .card h2 {
-  font-size: 17px;
+  font-size: 16px;
 }
 .dx .orderUI .orderTrack.card {
   display: flex;
@@ -271,7 +271,7 @@
   font-weight: 560;
 }
 .dx .orderSum strong {
-  font-size: 23px;
+  font-size: 24px;
   letter-spacing: -0.046em;
 }
 .dx .payMeter {
@@ -501,7 +501,7 @@
   .dx .record:not(.recordSelectable) > :nth-child(2) {
     grid-column: 1;
     grid-row: 2;
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--muted);
     min-width: 0;
   }
@@ -529,7 +529,7 @@
   .dx .record.recordSelectable > :nth-child(3) {
     grid-column: 2;
     grid-row: 2;
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--muted);
     min-width: 0;
   }
@@ -574,7 +574,7 @@
     flex: none;
     min-height: 36px;
     padding: 7px 11px;
-    font-size: 12.5px;
+    font-size: 13px;
   }
 }
 
@@ -628,7 +628,7 @@
     width: 43px;
   }
   .dx .orderUI .orderSum strong {
-    font-size: 19px;
+    font-size: 20px;
   }
 }
 
