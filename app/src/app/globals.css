@@ -124,20 +124,23 @@ input[type="radio"] {
   letter-spacing: -0.025em;
 }
 
-/* Scrollbars and focus, themed from the palette rather than left at browser defaults. */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgb(11 16 32 / 0.18);
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgb(11 16 32 / 0.32);
+/* Scrollbars themed from the palette, on mouse devices only: a styled scrollbar stops phones
+   using their own fade-away one and leaves a bar stuck on screen. */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(11 16 32 / 0.18);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(11 16 32 / 0.32);
+  }
 }
 /* Keyboard users can jump past the menu: hidden until it receives focus. */
 .skip-link {
