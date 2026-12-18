@@ -1,7 +1,7 @@
 import { tenantDb } from "@/lib/db";
 import { getCatalogueEntriesByIds } from "@/lib/ai/catalogue-search";
 import { formatMoneyExact, listOpenDrafts, type CustomerOrderView } from "@/lib/ai/order-context";
-import { nameKey, optionText, sortOptionValues } from "@/lib/product-options";
+import { nameKey, optionText } from "@/lib/product-options";
 import type { MessageCard, ProductCardItem } from "@/lib/message-cards";
 
 /**
@@ -84,9 +84,8 @@ export async function productsCard(
     const stockById = new Map((await getCatalogueEntriesByIds(organizationId, all.map((s) => s.id))).map((e) => [e.productId, e.stock]));
     for (const g of choose) {
       const mine = all.filter((s) => nameKey(s.name) === nameKey(g.name));
-      const options = sortOptionValues(mine.map((s) => optionText(s.variantAttributes)).filter((o): o is string => Boolean(o)));
       const total = mine.reduce((n, s) => n + Math.max(0, stockById.get(s.id) ?? 0), 0);
-      g.option = options.length > 0 ? options.join(", ") : g.option;
+      g.option = optionSummary(mine.map((s) => s.variantAttributes)) ?? g.option;
       g.stockText = total > 0 ? `${total} in stock` : "Sold out";
     }
   }
@@ -125,4 +124,25 @@ export function orderStatusCards(orders: CustomerOrderView[], replyText: string)
 /** "₦32,000" or "From ₦32,000" as a number, for picking the lowest. */
 function priceValue(text: string): number {
   return Number(text.replace(/[^\d.]/g, "")) || 0;
+}
+
+/**
+ * A short line for an item's choices, e.g. "3 sizes, 2 colours", instead of listing every
+ * size and colour pair. Only what actually varies is counted.
+ */
+export function optionSummary(attrsList: unknown[]): string | null {
+  const values = new Map<string, Set<string>>();
+  for (const attrs of attrsList) {
+    if (!attrs || typeof attrs !== "object") continue;
+    for (const [key, v] of Object.entries(attrs as Record<string, unknown>)) {
+      if (typeof v !== "string" || !v.trim()) continue;
+      const k = key.trim().toLowerCase();
+      if (!values.has(k)) values.set(k, new Set());
+      values.get(k)!.add(v.trim().toLowerCase());
+    }
+  }
+  const parts = [...values.entries()]
+    .filter(([, set]) => set.size > 1)
+    .map(([key, set]) => `${set.size} ${key === "color" ? "colour" : key}s`);
+  return parts.length > 0 ? parts.join(", ") : null;
 }
