@@ -5,7 +5,7 @@ import { tenantDb, transaction } from "@/lib/db";
 import { findOrCreateCustomerByPhoneTx } from "@/lib/customers";
 import { sendWhatsAppTextMessage, sendWhatsAppMediaMessage, WhatsAppSendError } from "@/lib/whatsapp";
 import { sendTelegramTextMessage, sendTelegramPhoto, telegramMarkup, TelegramSendError } from "@/lib/telegram";
-import { runAIAssist, isAIConfigured } from "@/lib/ai/engine";
+import { runAIAssist, isAIConfigured, type BagLine } from "@/lib/ai/engine";
 import { describeSendFailure, flagConversationForStaff } from "@/lib/reply-failures";
 import { promisesFollowUp } from "@/lib/ai/follow-up";
 import { notify } from "@/lib/notifications";
@@ -202,6 +202,8 @@ export async function dispatchAIAssistReply(params: {
   conversationId: string;
   /** The message that started this reply; a newer one takes over answering. */
   triggeringMessageId?: string;
+  /** Store chat: the customer's bag on the store page. */
+  bag?: BagLine[];
 }): Promise<{ replyText: string; sent: boolean; failureReason?: string; draftOrderReference?: string } | null> {
   if (!isAIConfigured()) return null;
   const setting = await prisma.organization.findUnique({ where: { id: params.organizationId }, select: { aiAutoReply: true } });
@@ -243,6 +245,7 @@ export async function dispatchAIAssistReply(params: {
       conversationId: params.conversationId,
       customerId: conversation.customerId,
       createdById: member.userId,
+      bag: params.bag,
     });
   } catch (err) {
     console.error("[AI Dispatch] The AI could not write a reply:", err);

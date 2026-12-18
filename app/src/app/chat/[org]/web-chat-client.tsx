@@ -519,6 +519,10 @@ export function WebChatClient({
     if (name.trim()) form.append("name", name.trim());
     if (phone.trim()) form.append("phone", phone.trim());
     if (replySnippet) form.append("replyTo", replySnippet);
+    const bagLines = Object.entries(bag)
+      .filter(([, qty]) => qty > 0)
+      .map(([productId, quantity]) => ({ productId, quantity }));
+    if (bagLines.length > 0) form.append("bag", JSON.stringify(bagLines));
     if (attachedFile) form.append("file", attachedFile);
 
     setText("");

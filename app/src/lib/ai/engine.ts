@@ -203,6 +203,7 @@ What you know
 - If a size or colour is out of stock, offer the other sizes or colours of the same item before anything else.
 - If an item comes in only one size and colour, say which, and ask only how many. Never ask which size or colour then.
 - A greeting or "are you open?" gets one short friendly line asking what they need.
+- "Their bag" lists what they added on the store page. "My cart", "what I added", "the ones I picked" mean those items: never say you can't see them. If they want to buy them, or say they're done ("that's enough", "that's all") while the bag has items, log the bag as an order with create_draft_order, using the productIds and quantities given, unless they are only asking a question.
 - "[Replying to: X]" means they are pointing at X. "[Photo sent: …]" records what they have already seen.
 - With a customer's photo, say "that looks like our X" or "I can't find that exact one". Never say "catalogue" or "database" to a customer.
 - If they name the item in words and send a photo "for the colour" ("in this colour", "the colour in this photo"), the photo only tells you the colour. Look at it, match it to that item's colours (black, red, ...) and carry on as if they had typed it. Near shades count as the same colour (very dark grey is black, wine is red). Ask only if it matches none of them, or two equally.
@@ -273,6 +274,8 @@ export async function runAIAssist(params: {
   conversationId: string;
   customerId: string;
   createdById: string;
+  /** Store chat: what the customer has put in their bag on the store page right now. */
+  bag?: BagLine[];
 }): Promise<AIAssistResult> {
   if (!isAIConfigured()) {
     throw new Error("AI assist isn't configured (missing OPENAI_API_KEY).");
@@ -312,7 +315,11 @@ export async function runAIAssist(params: {
   // What the customer has actually written (and whether they sent a photo), for the draft guard.
   const customerText = recentMessages.filter((m) => m.direction === "INBOUND").map((m) => m.body).join(" . ");
   const customerSentPhoto = recentMessages.some((m) => m.direction === "INBOUND" && m.attachments.some((a) => a.mimeType.startsWith("image/")));
-  const draftGapsFor = async (requested: [string, number][]) => {
+  const draftGapsFor = async (all: [string, number][]) => {
+    // A line exactly as it sits in their store bag is the customer's own pick: item, size and
+    // quantity were chosen on the page, so there is nothing to ask.
+    const requested = all.filter(([id, qty]) => !params.bag?.some((l) => l.productId === id && l.quantity === qty));
+    if (requested.length === 0) return [];
     const db = tenantDb(params.organizationId);
     const products = await db.product.findMany({ where: { id: { in: requested.map(([id]) => id) } }, select: { id: true, name: true, variantAttributes: true } });
     const siblings = await db.product.findMany({ where: { name: { in: products.map((p) => p.name) }, active: true }, select: { name: true, variantAttributes: true } });
@@ -449,6 +456,8 @@ export async function runAIAssist(params: {
   const openDrafts = await listOpenDrafts(params.organizationId, params.conversationId);
   const draftNote = describeDrafts(openDrafts);
   if (draftNote) transcriptContent.push({ type: "text", text: draftNote });
+  const bagNote = await describeBag(params.organizationId, params.bag);
+  if (bagNote) transcriptContent.push({ type: "text", text: bagNote });
 
   transcriptContent.push({
     type: "text",
@@ -1030,4 +1039,21 @@ function collapseRepeat(text: string): string {
     if (first && lines.length === size * 2 && first === lines.slice(size).join("\n").trim()) return first;
   }
   return text;
+}
+
+export type BagLine = { productId: string; quantity: number };
+
+/** The store-page bag as a note for the model, with the exact ids to order from. */
+async function describeBag(organizationId: string, bag: BagLine[] | undefined): Promise<string | null> {
+  if (!bag || bag.length === 0) return null;
+  const entries = await getCatalogueEntriesByIds(organizationId, bag.map((l) => l.productId));
+  const byId = new Map(entries.map((e) => [e.productId, e]));
+  const lines = bag
+    .map((l) => {
+      const e = byId.get(l.productId);
+      return e ? `${l.quantity} x ${e.name} (productId ${e.productId})` : null;
+    })
+    .filter(Boolean);
+  if (lines.length === 0) return null;
+  return `(Their bag on the store page right now: ${lines.join("; ")}.)`;
 }

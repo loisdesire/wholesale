@@ -4,6 +4,18 @@ Every real-model run of `npm run ai:eval`, newest first. Targets: serious 0, mod
 minor under 5%. `AI_EVAL_CHANNEL=WEB` runs the store-chat prompt (cards on); the default is
 WhatsApp. Add a row each time the prompt or engine changes. Older results are in `PROGRESS.md`.
 
+## 2026-12-18 (evening): the AI sees the store bag
+
+| Run | Channel | Runs | Serious | Moderate | Minor | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Full (336 runs) | Store chat | 336 | 0 | 0 | 0 | Met all targets after the bag prompt rule |
+| Browser check | Store chat | 1 | | | | 2 items in bag, "That's all, make we checkout": logged ORD with both items |
+
+Fixes made from a live chat (customer said "I just added something to cart", AI said it couldn't see it):
+- Engine: the store bag goes with each store-chat message and the AI gets it as a note with exact ids.
+- Prompt: "my cart" means the bag; "that's all" with items in the bag logs them as an order.
+- Guard (`draftGaps`): a line exactly as it sits in the bag needs no typed quantity.
+
 ## 2026-12-18 (later): Telegram buttons, photo orders
 
 | Run | Channel | Runs | Serious | Moderate | Minor | Notes |

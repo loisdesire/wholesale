@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ConversationChannel } from "@prisma/client";
 import { tenantDb } from "@/lib/db";
+import { MAX_QUANTITY } from "@/lib/limits";
 import { isAllowedImageType } from "@/lib/images";
 import { ingestInboundMessage, dispatchAIAssistReply } from "@/lib/inbox";
 import { checkRateLimit, clientIpFromHeaders } from "@/lib/rate-limit";
@@ -97,6 +98,7 @@ export async function POST(
   let contactName: string | undefined;
   let contactPhone: string | undefined;
   let replyTo: string | undefined;
+  let bag: { productId: string; quantity: number }[] | undefined;
   let attachment: { data: Buffer; mimeType: string } | undefined;
 
   const contentType = req.headers.get("content-type") ?? "";
@@ -109,6 +111,7 @@ export async function POST(
     if (rawName) contactName = rawName.slice(0, 80);
     if (rawPhone) contactPhone = rawPhone.slice(0, 30);
     if (rawReplyTo) replyTo = rawReplyTo.slice(0, 200);
+    bag = parseBag(form.get("bag"));
 
     const file = form.get("file");
     if (file instanceof File && file.size > 0) {
@@ -189,6 +192,7 @@ export async function POST(
         organizationId: org.id,
         conversationId: created.conversationId,
         triggeringMessageId: created.id,
+        bag,
       });
       draftOrderReference = ai?.draftOrderReference;
     } catch (err) {
@@ -206,4 +210,29 @@ export async function POST(
     }),
     newCookie
   );
+}
+
+/** The visitor's store-page bag, sent with each message: [{ productId, quantity }]. Untrusted, so
+ * only well-formed lines are kept; the engine looks every id up in this business's own products. */
+function parseBag(raw: FormDataEntryValue | null): { productId: string; quantity: number }[] | undefined {
+  if (typeof raw !== "string" || raw.length > 4000) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return undefined;
+    const lines = parsed
+      .filter(
+        (l): l is { productId: string; quantity: number } =>
+          !!l &&
+          typeof l.productId === "string" &&
+          l.productId.length <= 40 &&
+          Number.isInteger(l.quantity) &&
+          l.quantity > 0 &&
+          l.quantity <= MAX_QUANTITY,
+      )
+      .slice(0, 30)
+      .map((l) => ({ productId: l.productId, quantity: l.quantity }));
+    return lines.length > 0 ? lines : undefined;
+  } catch {
+    return undefined;
+  }
 }
