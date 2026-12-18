@@ -149,26 +149,6 @@
   cursor: not-allowed;
 }
 
-.accessDemoBtn {
-  height: clamp(42px, 5.5vh, 46px);
-  font-size: 14px;
-  font-weight: 560;
-  border-radius: 11px;
-  background: #f5f7fc;
-  color: #141927;
-  border: 1px solid #dfe2eb;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease;
-}
-
-.accessDemoBtn:hover:not(:disabled) {
-  border-color: #141927;
-  background: #eef1f9;
-}
-
 .accessHint {
   display: flex;
   align-items: center;

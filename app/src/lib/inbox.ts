@@ -177,9 +177,14 @@ export async function markConversationResolved(params: { conversationId: string;
  * Telegram or WhatsApp. Does nothing when the owner has switched auto-reply off. A person asking
  * for help with a chat gets a draft to check instead (src/lib/reply-drafts.ts).
  */
+/** How long an automatic reply waits for the rest of a burst of customer messages. */
+const BURST_WAIT_MS = process.env.NODE_ENV === "test" ? 0 : 1500;
+
 export async function dispatchAIAssistReply(params: {
   organizationId: string;
   conversationId: string;
+  /** The message that started this reply; a newer one takes over answering. */
+  triggeringMessageId?: string;
 }): Promise<{ replyText: string; sent: boolean; failureReason?: string; draftOrderReference?: string } | null> {
   if (!isAIConfigured()) return null;
   const setting = await prisma.organization.findUnique({ where: { id: params.organizationId }, select: { aiAutoReply: true } });
@@ -207,6 +212,13 @@ export async function dispatchAIAssistReply(params: {
       })
     )?.id ?? params.conversationId;
 
+  // Customers often send a burst (a photo, then "how much?"). Every message starts its own
+  // dispatch, and each one would answer the whole chat, so the customer got the same reply twice.
+  // Wait briefly, then only the dispatch for the newest message answers.
+  await new Promise((resolve) => setTimeout(resolve, BURST_WAIT_MS));
+  const answering = await latestInboundId();
+  if (params.triggeringMessageId && answering !== params.triggeringMessageId) return null;
+
   let result;
   try {
     result = await runAIAssist({
@@ -226,6 +238,11 @@ export async function dispatchAIAssistReply(params: {
     });
     return null;
   }
+
+  // Another message arrived while the AI was writing: its own dispatch will answer everything,
+  // so this reply would repeat it. Still send when this run logged an order, so the customer
+  // hears about it.
+  if (!result.draftOrder && (await latestInboundId()) !== answering) return null;
 
   const delivery = await deliverAIReply({
     organizationId: params.organizationId,

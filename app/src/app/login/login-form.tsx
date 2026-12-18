@@ -10,13 +10,6 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
   const { state, pending, formProps } = useSubmitAction(loginAction, {
     error: null,
   });
-  const {
-    state: demoState,
-    pending: demoPending,
-    formProps: demoFormProps,
-  } = useSubmitAction(loginAction, {
-    error: null,
-  });
 
   return (
     <div className="accessInputs">
@@ -60,18 +53,18 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
           </span>
         </label>
 
-        {(state.error || demoState.error) && (
+        {state.error && (
           <p
             role="alert"
             className="rounded-[10px] bg-status-attention-bg px-3.5 py-2.5 text-[14px] font-medium text-status-attention-fg"
           >
-            {state.error ?? demoState.error}
+            {state.error}
           </p>
         )}
 
         <button
           type="submit"
-          disabled={pending || demoPending}
+          disabled={pending}
           className="accessSubmitBtn"
         >
           <span>{pending ? "Signing in..." : "Sign in"}</span>
@@ -79,24 +72,6 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
         </button>
       </form>
 
-      <div className="relative flex items-center">
-        <span className="flex-1 border-t border-[#e5e7ee]" />
-        <span className="px-2.5 text-xs text-[#697184]">or</span>
-        <span className="flex-1 border-t border-[#e5e7ee]" />
-      </div>
-
-      <form {...demoFormProps}>
-        <input type="hidden" name="callbackUrl" value={callbackUrl} />
-        <input type="hidden" name="email" value="flomglobal@gmail.com" />
-        <input type="hidden" name="password" value="owner-dev-pass" />
-        <button
-          type="submit"
-          disabled={pending || demoPending}
-          className="accessDemoBtn w-full"
-        >
-          {demoPending ? "Entering..." : "Enter Adaeze Wholesale (Free Test Entry)"}
-        </button>
-      </form>
     </div>
   );
 }

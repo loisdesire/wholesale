@@ -98,6 +98,7 @@ export async function POST(req: NextRequest) {
     dispatchAIAssistReply({
       organizationId: organization.id,
       conversationId: created.conversationId,
+      triggeringMessageId: created.id,
     })
       .catch((err) => console.warn("Telegram webhook AI dispatch failed:", err))
       .finally(() => clearInterval(typingInterval));

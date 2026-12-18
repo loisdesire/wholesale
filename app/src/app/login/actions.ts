@@ -32,29 +32,3 @@ export async function loginAction(
     throw err;
   }
 }
-
-/**
- * TODO: Remove this temporary free-entry demo login before public launch.
- */
-export async function demoLoginAction(callbackUrl: string): Promise<{ error: string | null }> {
-  try {
-    await signIn("credentials", {
-      email: "flomglobal@gmail.com",
-      password: "owner-dev-pass",
-      redirectTo:
-        typeof callbackUrl === "string" &&
-        callbackUrl.startsWith("/") &&
-        !callbackUrl.startsWith("//") &&
-        !callbackUrl.startsWith("/\\") &&
-        callbackUrl !== "/"
-          ? callbackUrl
-          : "/dashboard",
-    });
-    return { error: null };
-  } catch (err) {
-    if (err instanceof AuthError) {
-      return { error: "Demo account not available." };
-    }
-    throw err;
-  }
-}

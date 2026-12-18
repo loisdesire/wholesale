@@ -188,6 +188,7 @@ export async function POST(
       const ai = await dispatchAIAssistReply({
         organizationId: org.id,
         conversationId: created.conversationId,
+        triggeringMessageId: created.id,
       });
       draftOrderReference = ai?.draftOrderReference;
     } catch (err) {
