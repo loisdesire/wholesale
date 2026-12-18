@@ -1294,3 +1294,27 @@ html[data-text="large"] .dx {
 html[data-text="larger"] .dx {
   zoom: 1.25;
 }
+
+/* Big lists and the product editor sit open on the page on a computer, not inside one large box:
+   search and filters on the canvas, rows divided by lines. Phones keep their stacked-row cards. */
+@media (min-width: 768px) {
+  .dx .card.card.records,
+  .dx .card.card.directory,
+  .dx .card.card.feed,
+  .dx .card.card.productEditor,
+  .dx #attention.card.card,
+  .dx .card.card.workload.relative {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-left: 0;
+    padding-right: 0;
+    overflow: visible;
+  }
+  /* Lines between rows, a white row under the pointer. */
+  .dx .card.records .record:not(.recordLabels):hover,
+  .dx .card.directory a.buyerRow:hover {
+    background: var(--surface, #fff);
+  }
+}
