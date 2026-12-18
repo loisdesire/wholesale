@@ -12,7 +12,6 @@ import {
   MessageCircle,
   Monitor,
   Plug,
-  Send,
   ShieldCheck,
   Store,
   UserRound,
@@ -24,6 +23,7 @@ import { Avatar } from "@/components/avatar";
 import { signOutAction } from "@/app/(app)/actions";
 import type { SlaOverrides, SlaThresholds } from "@/lib/ops-config";
 import { WebChatLinkCard } from "./web-chat-link-card";
+import { TelegramCard } from "./telegram-card";
 import { McpKeyCard } from "./mcp-key-card";
 import { CustomerMessagesForm } from "./customer-messages-form";
 import { SlaSettingsForm } from "./settings-form";
@@ -164,24 +164,7 @@ export function SettingsTabs({
               </span>
             </div>
 
-            <div className="integration">
-              <div className="prefRow">
-                <span className="bubble b1">
-                  <Send size={20} />
-                </span>
-                <div>
-                  <strong>Telegram</strong>
-                  <small>
-                    {telegramBotUsername
-                      ? `Connected as @${telegramBotUsername}`
-                      : "Customer enquiries through a bot"}
-                  </small>
-                </div>
-              </div>
-              <span className={"status " + (telegramBotUsername ? "" : "offline")}>
-                {telegramBotUsername ? "Connected" : "Not connected"}
-              </span>
-            </div>
+            <TelegramCard username={telegramBotUsername} />
 
             <McpKeyCard hasKey={hasMcpKey} />
           </div>

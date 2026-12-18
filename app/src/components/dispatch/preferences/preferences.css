@@ -794,3 +794,46 @@
     color: var(--blue);
   }
 }
+
+/* Telegram connect: three short steps and the token box, under the card. */
+.dx .tgConnect {
+  margin: 14px 0 0 45px;
+  padding: 16px;
+  background: #f7f8fc;
+  border-radius: 12px;
+  display: grid;
+  gap: 12px;
+}
+.dx .tgConnect ol {
+  list-style: decimal;
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.dx .tgConnect input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-family: var(--font-mono, monospace);
+  font-size: 14px;
+  background: #fff;
+}
+.dx .tgConnect [role="alert"] {
+  margin: 0;
+  color: #b1363c;
+  font-size: 14px;
+}
+.dx .tgConnect .tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .dx .tgConnect {
+    margin-left: 0;
+  }
+}

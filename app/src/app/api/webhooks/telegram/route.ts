@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { NextRequest } from "next/server";
 import { resolveOrganizationForTelegram } from "@/lib/telegram-routing";
+import { verifyTelegramWebhookSecret } from "@/lib/telegram-connect";
+import { prisma } from "@/lib/prisma";
 import { parseTelegramUpdate, fetchTelegramFileBytes, sendTelegramChatAction, TelegramMediaError } from "@/lib/telegram";
 import { ingestInboundMessage, dispatchAIAssistReply } from "@/lib/inbox";
 import { isAIConfigured } from "@/lib/ai/engine";
@@ -37,24 +39,12 @@ export async function POST(req: NextRequest) {
   }
 
   const { searchParams } = new URL(req.url);
-  const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
-  const headerSecret = req.headers.get("x-telegram-bot-api-secret-token");
-  if (webhookSecret) {
-    const provided = headerSecret ?? searchParams.get("secret") ?? "";
-    const a = crypto.createHash("sha256").update(provided).digest();
-    const b = crypto.createHash("sha256").update(webhookSecret).digest();
-    if (!provided || !crypto.timingSafeEqual(a, b)) {
-      return new Response("Invalid webhook secret", { status: 401 });
-    }
+  const organization = searchParams.has("org")
+    ? await organizationFromConnectedBot(searchParams.get("org"), req.headers.get("x-telegram-bot-api-secret-token"))
+    : await organizationFromLegacySetup(req, searchParams);
+  if (organization === "forbidden") {
+    return new Response("Invalid webhook secret", { status: 401 });
   }
-
-  const token =
-    searchParams.get("token") ||
-    searchParams.get("secret") ||
-    headerSecret ||
-    (webhookSecret ? process.env.TELEGRAM_BOT_TOKEN : undefined);
-
-  const organization = await resolveOrganizationForTelegram(token);
   if (!organization) {
     console.warn("Telegram webhook: Message matches no organization (unrouted) — not stored.");
     return Response.json({ ok: true, ignored: true, error: "unrouted" });
@@ -108,4 +98,34 @@ export async function POST(req: NextRequest) {
     ok: true,
     messageId: created?.id ?? null,
   });
+}
+
+/** A bot connected from Settings: its webhook names the business and carries that business's secret. */
+async function organizationFromConnectedBot(organizationId: string | null, secret: string | null) {
+  if (!organizationId) return null;
+  const organization = await prisma.organization.findUnique({ where: { id: organizationId } });
+  if (!organization?.telegramBotToken) return null;
+  return verifyTelegramWebhookSecret(organization.id, organization.telegramBotToken, secret) ? organization : "forbidden";
+}
+
+/** Bots set up by hand before Settings could connect them (token or shared secret in the URL). */
+async function organizationFromLegacySetup(req: NextRequest, searchParams: URLSearchParams) {
+  const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  const headerSecret = req.headers.get("x-telegram-bot-api-secret-token");
+  if (webhookSecret) {
+    const provided = headerSecret ?? searchParams.get("secret") ?? "";
+    const a = crypto.createHash("sha256").update(provided).digest();
+    const b = crypto.createHash("sha256").update(webhookSecret).digest();
+    if (!provided || !crypto.timingSafeEqual(a, b)) {
+      return "forbidden";
+    }
+  }
+
+  const token =
+    searchParams.get("token") ||
+    searchParams.get("secret") ||
+    headerSecret ||
+    (webhookSecret ? process.env.TELEGRAM_BOT_TOKEN : undefined);
+
+  return resolveOrganizationForTelegram(token);
 }

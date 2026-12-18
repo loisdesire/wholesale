@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { connectTelegram, disconnectTelegram, TelegramConnectError } from "@/lib/telegram-connect";
 import { auth } from "@/lib/auth";
 import { SlaSettingsError, updateSlaOverrides } from "@/lib/sla-settings";
 import { prisma } from "@/lib/prisma";
@@ -81,6 +83,43 @@ export async function updateChatSlugAction(_prev: FormState, formData: FormData)
     data: { slug: raw },
   });
 
+  revalidatePath("/operations/settings");
+  return { error: null, saved: true };
+}
+
+/** Where Telegram should send messages: the configured public URL, else the address this request came in on. */
+async function publicBaseUrl(): Promise<string> {
+  if (process.env.APP_URL) return process.env.APP_URL;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  return `${proto}://${host}`;
+}
+
+export async function connectTelegramAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await auth();
+  if (!session) throw new Error("Not signed in.");
+  if (session.user.role !== "OWNER") return { error: "Only an owner can connect Telegram." };
+  try {
+    await connectTelegram({
+      organizationId: session.user.organizationId,
+      token: String(formData.get("token") ?? ""),
+      baseUrl: await publicBaseUrl(),
+    });
+  } catch (err) {
+    if (err instanceof TelegramConnectError) return { error: err.message };
+    throw err;
+  }
+  revalidatePath("/operations/settings");
+  return { error: null, saved: true };
+}
+
+export async function disconnectTelegramAction(_prev: FormState, _formData: FormData): Promise<FormState> {
+  void _formData;
+  const session = await auth();
+  if (!session) throw new Error("Not signed in.");
+  if (session.user.role !== "OWNER") return { error: "Only an owner can disconnect Telegram." };
+  await disconnectTelegram(session.user.organizationId);
   revalidatePath("/operations/settings");
   return { error: null, saved: true };
 }

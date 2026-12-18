@@ -235,7 +235,7 @@ export function ShareStep({ chatPath }: { chatPath: string }) {
           </a>
         </div>
       </div>
-      <p className="setupNote">Want customers on WhatsApp or Telegram too? Our team connects those for you.</p>
+      <p className="setupNote">Want Telegram too? Connect your bot in Settings. WhatsApp is coming soon.</p>
       <div className="setupActions">
         <Link href="/dashboard" className="btn btn-primary">
           Go to dashboard <ArrowRight size={16} />
