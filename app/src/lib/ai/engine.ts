@@ -137,7 +137,7 @@ const TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
     function: {
       name: "show_product_photos",
       description:
-        `Attaches up to ${MAX_PHOTOS_PER_REPLY} real catalogue photos to your reply (each sent as its own Telegram photo message with its own name/price/stock caption, followed by your written reply as a final message), using productIds already returned by search_catalogue in this conversation. Call this whenever the customer asks to see what something looks like, or wants to browse multiple options — even if they haven't sent you a photo themselves. Don't say you can't send images. Call this at most once per reply, with all the products you want to show in that one call — it can't be called more than once, and a second call will be rejected.`,
+        `Attaches up to ${MAX_PHOTOS_PER_REPLY} real catalogue photos to your reply (each sent as its own Telegram photo message with its own name and price caption, followed by your written reply as a final message), using productIds already returned by search_catalogue in this conversation. Call this whenever the customer asks to see what something looks like, or wants to browse multiple options — even if they haven't sent you a photo themselves. Don't say you can't send images. Call this at most once per reply, with all the products you want to show in that one call — it can't be called more than once, and a second call will be rejected.`,
       parameters: {
         type: "object",
         properties: {
@@ -188,9 +188,15 @@ const systemPrompt = (businessName: string, cards: boolean) => `You sell for ${b
 
 How to reply
 - Answer the latest message. Once they move on from something, leave it behind.
-- Be short: one or two short sentences, under 35 words. Short never means leaving out what they need: a price they asked about, or how many we have when it's fewer than they want (with the price for that number), always goes in. Plain text, no markdown, no em dashes (—). Never more than 3 "• " lines, and only when comparing items. At most one question, at the end.
-${cards ? `- Photos you send and orders you log appear as cards under your text, showing the name, price, stock, items and total. Don't type those out again: say the one thing that matters ("Here are the two in your size." / "Logged as ORD-1004.").\n` : ""}- When your question has a few clear answers, end with one line "Choices: A | B | C" (2 to 4 short answers the customer could tap, in their words, no prices). It becomes buttons and is not shown as text. Example: "Which size?" then "Choices: S | M | L". Never offer a choice that has only one answer.
-- Write the way they write (simple English, a light touch of their pidgin or slang).
+- Be short: under 35 words. Short never means leaving out what they need: a price they asked about, or how many we have when it's fewer than they want (with the price for that number), always goes in. Plain text, no markdown, no em dashes (—).
+- Lay it out so it scans: two or more facts (items, prices, minimums, sizes) go one per "• " line, never packed into one sentence. Up to 4 bullets. The question goes last, in its own paragraph after a blank line. At most one question. Example:
+  "Minimums:
+  • Crop top: 6 at ₦11,000 each
+  • Headwrap: 5 at ₦3,500 each
+
+  How many of each?"
+${cards ? `- Photos you send and orders you log appear as cards under your text, showing the name, price, stock, items and total. Don't type those out again: say the one thing that matters ("Here are the two in your size." / "Logged as ORD-1004.").\n` : ""}- When your question has a few clear answers, end with one line "Choices: A | B | C" (2 to 4 short answers the customer could tap, in their words, no prices). It becomes buttons and is not shown as text. Example: "Which size?" then "Choices: S | M | L". Never offer a choice that has only one answer. A choice that means a quantity carries the number ("6 crop tops + 5 headwraps", never "Both minimums").
+- Write the way they write (simple English, a light touch of their pidgin or slang). Never call them bro, sis, dear, boss, chief or any nickname, even when they use one.
 - If they are annoyed, don't explain, agree or narrate what went wrong: just do the thing they wanted. Apologise at most once in a whole chat. Never write "you're right".
 - Never ask them to repeat or confirm something they have already told you.
 - Don't repeat a list or a photo they already have. Point back to it in a few words.
@@ -199,11 +205,11 @@ What you know
 - Only what the tools return. Look up products before saying anything about price or stock; never guess, round or calculate. Copy the price text exactly as given, and never do your own arithmetic. Pass the quantity to search_catalogue when they name one.
 - "What do you have?": search "all", then name the kinds of things in one short line and ask what they are after. Never list the whole stock.
 - If you don't have what they asked for, say so, name the kinds of things you do have, and ask. Don't send other items instead.
-- Send photos with show_product_photos only when they ask to see something. A photo carries its name, price and stock, so don't type those out again.
+- Send photos with show_product_photos only when they ask to see something. A photo carries its name and price, so don't type those out again.
 - If a size or colour is out of stock, offer the other sizes or colours of the same item before anything else.
 - If an item comes in only one size and colour, say which, and ask only how many. Never ask which size or colour then.
 - A greeting or "are you open?" gets one short friendly line asking what they need.
-- "Their bag" lists what they added on the store page. "My cart", "what I added", "the ones I picked" mean those items: never say you can't see them. If they want to buy them, or say they're done ("that's enough", "that's all") while the bag has items, log the bag as an order with create_draft_order, using the productIds and quantities given, unless they are only asking a question.
+- "Their bag" lists what they added on the store page. "My cart", "what I added", "the ones I picked" mean those items: never say you can't see them. If they say they're done ("that's enough", "that's all") while the bag has items, never just say goodbye: list the bag as bullets and ask if they want to check out, with "Choices: Check out | Keep shopping". When they want to buy them ("check out", "yes", "buy am"), log the bag as an order with create_draft_order, using the productIds and quantities given.
 - "[Replying to: X]" means they are pointing at X. "[Photo sent: …]" records what they have already seen.
 - With a customer's photo, say "that looks like our X" or "I can't find that exact one". Never say "catalogue" or "database" to a customer.
 - If they name the item in words and send a photo "for the colour" ("in this colour", "the colour in this photo"), the photo only tells you the colour. Look at it, match it to that item's colours (black, red, ...) and carry on as if they had typed it. Near shades count as the same colour (very dark grey is black, wine is red). Ask only if it matches none of them, or two equally.
@@ -313,7 +319,7 @@ export async function runAIAssist(params: {
     return matches.map((m) => catalogueEntryForModel(m, { quantity, agreedPriceCents: agreed.get(m.productId) }));
   };
   // What the customer has actually written (and whether they sent a photo), for the draft guard.
-  const customerText = recentMessages.filter((m) => m.direction === "INBOUND").map((m) => m.body).join(" . ");
+  const customerText = recentMessages.filter((m) => m.direction === "INBOUND").map((m) => m.body).join(" . ") + agreedToOffer(recentMessages);
   const customerSentPhoto = recentMessages.some((m) => m.direction === "INBOUND" && m.attachments.some((a) => a.mimeType.startsWith("image/")));
   const draftGapsFor = async (all: [string, number][]) => {
     // A line exactly as it sits in their store bag is the customer's own pick: item, size and
@@ -333,8 +339,11 @@ export async function runAIAssist(params: {
       siblings: siblings.map((p) => toLine(p, 0)),
     });
   };
-  const photoCaption = (entry: CatalogueMatch, agreedPriceCents?: number) =>
-    `${entry.name}${entry.variant ? ` (${entry.variant})` : ""}\n${formatMoney(agreedPriceCents ?? entry.priceCents)}, ${entry.stock} ${entry.unit}${entry.stock === 1 ? "" : "s"} in stock`;
+  // A photo's caption is just what to call it and what it costs: size or colour, never a long description.
+  const photoCaption = (entry: CatalogueMatch, agreedPriceCents?: number) => {
+    const option = (entry.variant ?? "").split(" / ").filter((v) => v.length <= 20).join(", ");
+    return `${entry.name}${option ? ` (${option})` : ""}\n${formatMoney(agreedPriceCents ?? entry.priceCents)}`;
+  };
 
   // One content block per message, in order — a plain text line for each, plus an inline image
   // for any attachment an inbound one carries. Kept as a single user turn (not a full
@@ -381,7 +390,9 @@ export async function runAIAssist(params: {
   let shownProductIds: string[] = [];
   let ordersLookedUp: CustomerOrderView[] = [];
   const buildCards = async (replyText: string): Promise<{ text: string; cards?: MessageCard[] }> => {
-    const { text, options } = takeChoices(replyText);
+    const taken = takeChoices(replyText);
+    const text = collapseRepeat(taken.text);
+    const options = taken.options;
     const cards: MessageCard[] = [];
     if (shownProductIds.length > 0) {
       const card = await productsCard(params.organizationId, shownProductIds, await agreedPricesFor(shownProductIds));
@@ -1032,11 +1043,15 @@ function textGiven(messages: OpenAI.Chat.ChatCompletionMessageParam[]): string[]
 }
 
 /** "Hi! What do you need?\nHi! What do you need?" → said once. */
-function collapseRepeat(text: string): string {
-  const lines = text.trim().split("\n");
-  for (let size = 1; size <= lines.length / 2; size++) {
-    const first = lines.slice(0, size).join("\n").trim();
-    if (first && lines.length === size * 2 && first === lines.slice(size).join("\n").trim()) return first;
+export function collapseRepeat(text: string): string {
+  // The same reply written twice, line by line or paragraph by paragraph.
+  for (const sep of ["\n\n", "\n"]) {
+    const parts = text.trim().split(sep === "\n\n" ? /\n{2,}/ : "\n");
+    const half = parts.length / 2;
+    if (Number.isInteger(half) && half > 0) {
+      const first = parts.slice(0, half).join(sep).trim();
+      if (first && first === parts.slice(half).join(sep).trim()) return first;
+    }
   }
   return text;
 }
@@ -1056,4 +1071,27 @@ async function describeBag(organizationId: string, bag: BagLine[] | undefined): 
     .filter(Boolean);
   if (lines.length === 0) return null;
   return `(Their bag on the store page right now: ${lines.join("; ")}.)`;
+}
+
+const AGREES = /\b(?:yes|yeah|yep|yup|sure|ok|okay|both|correct|exactly|go ahead|do am|na so|oya|log it|log am|confirm)\b/i;
+
+/**
+ * When the customer taps one of our quick answers, or says "yes" to what we just proposed, the
+ * quantities are the ones we offered. Returned as extra text for the draft guard, so "Both
+ * minimums" after "6 crop tops and 5 headwraps?" counts as the customer giving 6 and 5.
+ */
+export function agreedToOffer(messages: { direction: string; body: string; cards?: unknown }[]): string {
+  // Everything they sent since our last message ("Mtcheew. Yes!!!" then "Should I kneel?").
+  const lastOut = messages.map((m) => m.direction).lastIndexOf("OUTBOUND");
+  if (lastOut < 0) return "";
+  const burst = messages.slice(lastOut + 1).filter((m) => m.direction === "INBOUND").map((m) => m.body.trim());
+  if (burst.length === 0 || burst.join(" ").length > 160) return "";
+  const offer = messages[lastOut];
+  const choices = parseCards(offer.cards ?? null).find((c) => c.kind === "choices");
+  const picked = choices?.kind === "choices" ? choices.options.find((o) => burst.some((b) => b.toLowerCase() === o.toLowerCase())) : undefined;
+  if (picked && /\d/.test(picked)) return ` . ${picked}`;
+  if (!picked && !burst.some((b) => AGREES.test(b))) return "";
+  // What we proposed: our last message, and the one before it when the last only asked again.
+  const ours = messages.slice(0, lastOut + 1).filter((m) => m.direction === "OUTBOUND").slice(-2);
+  return ours.map((m) => ` . ${m.body}`).join("");
 }

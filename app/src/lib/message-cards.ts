@@ -55,7 +55,8 @@ export function parseCards(value: unknown): MessageCard[] {
   });
 }
 
-const CHOICES_LINE = /^\s*(?:choices|options|quick replies)\s*:\s*(.+)$/im;
+// On its own line, or tacked on after a sentence ("Which one? Choices: A | B").
+const CHOICES_LINE = /(?:^|(?<=[.?!]))[ \t]*(?:choices|options|quick replies)\s*:\s*(.+)$/im;
 
 /**
  * The model may end a reply with "Choices: M | L | XL" to offer quick answers. The line is taken
@@ -65,7 +66,8 @@ const CHOICES_LINE = /^\s*(?:choices|options|quick replies)\s*:\s*(.+)$/im;
 export function takeChoices(text: string): { text: string; options: string[] } {
   const m = CHOICES_LINE.exec(text);
   if (!m) return { text, options: [] };
-  const rest = (text.slice(0, m.index) + text.slice(m.index + m[0].length)).replace(/\n{3,}/g, "\n\n").trim();
+  // Every "Choices:" line goes, not just the first (a repeated reply carries two).
+  const rest = text.replace(new RegExp(CHOICES_LINE.source, "gim"), "").replace(/\n{3,}/g, "\n\n").trim();
   const seen = new Set<string>();
   const options = m[1]
     .split(m[1].includes("|") ? /\s*\|\s*/ : /\s*[;,]\s*/)
