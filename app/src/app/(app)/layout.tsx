@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { tenantDb } from "@/lib/db";
 import { unreadCount } from "@/lib/notifications";
 import { Nav } from "@/components/nav";
 import { TapFeedback } from "@/components/tap-feedback";
@@ -21,7 +22,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       orderBy: { createdAt: "asc" },
     }),
     unreadCount(session.user.organizationId, session.user.id),
-    prisma.conversation.count({
+    tenantDb(session.user.organizationId).conversation.count({
       where: {
         organizationId: session.user.organizationId,
         status: { in: ["AWAITING_STAFF", "NEW"] },

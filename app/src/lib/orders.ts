@@ -6,6 +6,22 @@ import { recordStockMovementTx, sortByProductId } from "@/lib/stock";
 import { recordAudit } from "@/lib/audit";
 import { resolveUnitPriceCents } from "@/lib/pricing";
 import { listInWords } from "@/lib/format";
+import { optionText } from "@/lib/product-options";
+
+/** The size/colour to print on an order line, only when the item comes in more than one. */
+async function optionLabelTx(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  product: { id: string; name: string; variantAttributes: Prisma.JsonValue }
+): Promise<string | null> {
+  const option = optionText(product.variantAttributes);
+  if (!option) return null;
+  const sibling = await tx.product.findFirst({
+    where: { organizationId, id: { not: product.id }, name: { equals: product.name, mode: "insensitive" } },
+    select: { id: true },
+  });
+  return sibling ? option : null;
+}
 import { getCustomerPriceMap } from "@/lib/customers";
 import { lockRow } from "@/lib/locks";
 import { ReturnPermissionError, createOwnerRefundTx } from "@/lib/returns";
@@ -75,6 +91,8 @@ export async function createDraftOrder(params: {
     });
     const productMap = new Map(products.map((p) => [p.id, p]));
 
+    const labels = new Map<string, string | null>();
+    for (const p of products) labels.set(p.id, await optionLabelTx(tx, params.organizationId, p));
     const itemsData = params.items.map((item) => {
       const product = productMap.get(item.productId);
       if (!product) throw new OrderStateError("One of the selected products could not be found.");
@@ -87,7 +105,7 @@ export async function createDraftOrder(params: {
       }
       return {
         productId: product.id,
-        variantLabel: null,
+        variantLabel: labels.get(product.id) ?? null,
         quantity: item.quantity,
         unitPriceCents: resolveUnitPriceCents(
           product.priceCents,
@@ -187,7 +205,7 @@ export async function addOrderItem(params: {
       data: {
         orderId: order.id,
         productId: product.id,
-        variantLabel: null,
+        variantLabel: await optionLabelTx(tx, params.organizationId, product),
         quantity: params.quantity,
         unitPriceCents: resolveUnitPriceCents(
           product.priceCents,
@@ -486,7 +504,7 @@ export async function amendConfirmedOrder(params: {
         data: {
           orderId: order.id,
           productId: product.id,
-          variantLabel: null,
+          variantLabel: await optionLabelTx(tx, params.organizationId, product),
           quantity: line.quantity,
           unitPriceCents: priceFor(line.productId, line.quantity),
         },

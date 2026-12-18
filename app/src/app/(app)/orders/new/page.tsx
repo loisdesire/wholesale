@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { groupedNames, nameKey, optionText } from "@/lib/product-options";
 import { tenantDb } from "@/lib/db";
 import { getStockByProduct } from "@/lib/stock";
 import { recentCustomersForPicker } from "@/lib/customer-picker";
@@ -30,13 +31,13 @@ export default async function NewOrderPage({
     getStockByProduct(organizationId, db),
   ]);
 
+  const grouped = groupedNames(products);
   const productOptions = products.map((p) => {
-    const variant = p.variantAttributes as Record<string, string> | null;
     return {
       id: p.id,
       sku: p.sku,
       name: p.name,
-      variantLabel: variant ? Object.values(variant).join(" / ") : null,
+      variantLabel: grouped.has(nameKey(p.name)) ? optionText(p.variantAttributes) : null,
       imageId: p.images[0]?.id ?? null,
       priceCents: p.priceCents,
       priceTiers: p.priceTiers.map((t) => ({

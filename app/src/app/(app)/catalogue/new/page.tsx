@@ -38,7 +38,10 @@ export default async function NewProductPage({
     if (source) {
       defaultValues = {
         name: source.name,
-        attributes: (source.variantAttributes as Record<string, string> | null) ?? undefined,
+        // Same option names, blank values: the new one is a different size or colour.
+        attributes: Object.fromEntries(
+          Object.keys((source.variantAttributes as Record<string, string> | null) ?? { size: "" }).map((k) => [k, ""])
+        ),
         priceNaira: source.priceCents / 100,
         costNaira: source.costCents ? source.costCents / 100 : undefined,
         moq: source.moq,
@@ -60,8 +63,8 @@ export default async function NewProductPage({
       </Link>
       <div className="between heading">
         <div>
-          <h1>{from ? "New variant" : "New product"}</h1>
-          {from && <p>A separate SKU with its own stock.</p>}
+          <h1>{from ? "New size or colour" : "New product"}</h1>
+          {from && <p>Same item, its own stock. Keep the name the same.</p>}
         </div>
       </div>
 
@@ -72,6 +75,7 @@ export default async function NewProductPage({
           defaultValues={defaultValues}
           showOpeningStock
           showImageUpload
+          copyPhotosFrom={from && defaultValues ? from : undefined}
         />
       </div>
     </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { groupedNames, nameKey, optionText } from "@/lib/product-options";
 import {
   ArrowUpDown,
   ChevronRight,
@@ -58,7 +59,7 @@ export default async function CataloguePage({
     db.organization.findUnique({ where: { id: organizationId }, select: { slug: true } }),
     db.product.findMany({
       where: { organizationId },
-      select: { id: true, active: true },
+      select: { id: true, active: true, name: true },
     }),
     db.product.findMany({
       where,
@@ -103,6 +104,7 @@ export default async function CataloguePage({
 
   const totalCount = filtered.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const grouped = groupedNames(allMeta);
   const products = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const link = (overrides: Record<string, string | undefined>) => {
@@ -273,6 +275,9 @@ export default async function CataloguePage({
 
                 <span className="catName min-w-0 flex-1">
                   <strong>{p.name}</strong>
+                  {grouped.has(nameKey(p.name)) && optionText(p.variantAttributes) && (
+                    <small>{optionText(p.variantAttributes)}</small>
+                  )}
                   {isList && <small>{p.sku}</small>}
                 </span>
 

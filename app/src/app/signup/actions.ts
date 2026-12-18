@@ -57,23 +57,15 @@ export async function signupAction(
   const slug = await freeSlug(businessName);
 
   try {
-    await prisma.$transaction(async (tx) => {
-      const org = await tx.organization.create({
-        data: {
-          name: businessName,
-          slug,
-          subscriptionStatus: "TRIALING",
-          trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000),
-        },
-      });
-      await tx.user.create({
-        data: {
-          email,
-          passwordHash,
-          name,
-          memberships: { create: { organizationId: org.id, role: "OWNER" } },
-        },
-      });
+    // One nested write, so the shop, the owner and their membership exist together or not at all.
+    await prisma.organization.create({
+      data: {
+        name: businessName,
+        slug,
+        subscriptionStatus: "TRIALING",
+        trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000),
+        memberships: { create: { role: "OWNER", user: { create: { email, passwordHash, name } } } },
+      },
     });
   } catch {
     return { error: "We couldn't create your account. Try again." };

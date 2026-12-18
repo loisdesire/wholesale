@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { nameKey } from "@/lib/product-options";
 import { cookies } from "next/headers";
 import { ConversationChannel, ConversationStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -102,9 +103,17 @@ export async function loadPublicCatalogue(organizationId: string): Promise<WebCh
     db
   );
 
+  // A size or colour without its own photo shows the item's photo.
+  const photosByName = new Map<string, string[]>();
+  for (const p of products) {
+    const k = nameKey(p.name);
+    if (p.images.length && !photosByName.has(k)) photosByName.set(k, p.images.map((img) => img.id));
+  }
+
   return products
     .map((p) => {
       const attrs = p.variantAttributes as Record<string, string> | null;
+      const photos = p.images.length ? p.images.map((img) => img.id) : (photosByName.get(nameKey(p.name)) ?? []);
       const variant = attrs ? Object.values(attrs).filter(Boolean).join(", ") : null;
       return {
         id: p.id,
@@ -119,8 +128,8 @@ export async function loadPublicCatalogue(organizationId: string): Promise<WebCh
         moq: p.moq,
         unit: p.unit,
         stock: stockMap.get(p.id)?.available ?? 0,
-        imageId: p.images[0]?.id ?? null,
-        imageIds: p.images.map((img) => img.id),
+        imageId: photos[0] ?? null,
+        imageIds: photos,
       };
     })
     .filter((p) => p.stock > 0);

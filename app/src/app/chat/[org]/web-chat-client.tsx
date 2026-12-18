@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { formatMoney } from "@/lib/format";
+import { nameKey } from "@/lib/product-options";
 import type { WebChatMessageView, WebChatProductView } from "@/lib/web-chat";
 import "./storefront.css";
 
@@ -376,8 +377,25 @@ export function WebChatClient({
     if (sort === "low") filtered.sort((a, b) => a.priceCents - b.priceCents);
     if (sort === "high") filtered.sort((a, b) => b.priceCents - a.priceCents);
     if (sort === "name") filtered.sort((a, b) => a.name.localeCompare(b.name));
-    return filtered;
+    // One card per item: its other sizes and colours are picked inside the product sheet.
+    const seen = new Set<string>();
+    return filtered.filter((p) => {
+      const k = nameKey(p.name);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
   }, [catalogue, search, sort, available, favorites, saved]);
+
+  // Every option of each item, for "3 options", "from" prices and the in-bag count.
+  const optionsOf = useMemo(() => {
+    const m = new Map<string, WebChatProductView[]>();
+    for (const p of catalogue) {
+      const k = nameKey(p.name);
+      m.set(k, [...(m.get(k) ?? []), p]);
+    }
+    return m;
+  }, [catalogue]);
 
   const bagLines = useMemo(() => {
     const lines = catalogue
@@ -411,7 +429,7 @@ export function WebChatClient({
   }
 
   // Other variants of the open product (same name), for the size/colour picker.
-  const siblings = product ? catalogue.filter((p) => p.name === product.name) : [];
+  const siblings = product ? catalogue.filter((p) => nameKey(p.name) === nameKey(product.name)) : [];
 
   // Size, colour, etc. across those variants: one row each, values in first-seen order.
   const optionGroups: { key: string; label: string; values: string[] }[] = [];
@@ -682,7 +700,12 @@ export function WebChatClient({
           </div>
 
           <div className="styleGrid">
-            {list.map((p) => (
+            {list.map((p) => {
+              const options = optionsOf.get(nameKey(p.name)) ?? [p];
+              const many = options.length > 1;
+              const fromCents = Math.min(...options.map((o) => o.priceCents));
+              const inBag = options.reduce((n, o) => n + (bag[o.id] ?? 0), 0);
+              return (
               <div className="styleCard" key={p.id}>
                 <button
                   type="button"
@@ -691,21 +714,24 @@ export function WebChatClient({
                 >
                   <ProductPhoto orgId={orgId} item={p} />
                   <strong>{p.name}</strong>
-                  {p.moq > 1 && <small>Min. {p.moq}</small>}
+                  {many ? <small>{options.length} options</small> : p.moq > 1 && <small>Min. {p.moq}</small>}
                 </button>
                 {renderHeart(p)}
                 <div className="between">
-                  <b>{formatMoney(p.priceCents, p.currency)}</b>
-                  {p.stock < p.moq ? (
+                  <b>
+                    {many && fromCents < p.priceCents ? "From " : ""}
+                    {formatMoney(many ? fromCents : p.priceCents, p.currency)}
+                  </b>
+                  {!many && p.stock < p.moq ? (
                     <small>Sold out</small>
-                  ) : bag[p.id] ? (
+                  ) : inBag ? (
                     <button
                       type="button"
                       className="inBag"
                       onClick={() => setMode("Your bag")}
                     >
                       <Check />
-                      {bag[p.id]} in bag
+                      {inBag} in bag
                     </button>
                   ) : (
                     <button
@@ -714,14 +740,15 @@ export function WebChatClient({
                       aria-label={`Add ${p.name}`}
                       // A minimum above 1 used to drop that many in the bag with no warning; show the
                       // product sheet so the buyer sees the minimum and quantity before adding.
-                      onClick={() => (p.moq > 1 ? openDetails(p) : updateBag(p, 1))}
+                      onClick={() => (p.moq > 1 || many ? openDetails(p) : updateBag(p, 1))}
                     >
                       <Plus />
                     </button>
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {!list.length && (

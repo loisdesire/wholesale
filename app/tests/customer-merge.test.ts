@@ -86,7 +86,7 @@ describe("customer merge", () => {
       const c = await make();
       await merge(a.id, b.id);
       await expect(merge(a.id, c.id)).rejects.toThrow(/already been merged/);
-      await expect(merge(c.id, a.id)).rejects.toThrow(/has itself been merged/);
+      await expect(merge(c.id, a.id)).rejects.toThrow(/was already merged/);
     });
   });
 
@@ -318,7 +318,7 @@ describe("customer merge", () => {
       const c = await make();
       const first = await merge(a.id, b.id);
       await merge(b.id, c.id);
-      await expect(undoMerge({ organizationId, mergeId: first.merge.id, actor: owner })).rejects.toThrow(/since been merged into another record/);
+      await expect(undoMerge({ organizationId, mergeId: first.merge.id, actor: owner })).rejects.toThrow(/was merged again/);
 
       const d = await make();
       const e = await make();

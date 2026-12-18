@@ -342,7 +342,7 @@ describe("order depth: amendments, repeat protection, cancelling paid orders", (
     it("a fulfilled order can't be cancelled — it goes through a return — and a cancelled one stays cancelled", async () => {
       const { order } = await paidOrder(1);
       await markOrderFulfilled(args(order.id));
-      await expect(cancelOrder({ ...args(order.id), actorRole: "OWNER" })).rejects.toThrow(/record a return/);
+      await expect(cancelOrder({ ...args(order.id), actorRole: "OWNER" })).rejects.toThrow(/can't be cancelled/);
 
       const second = await paidOrder(1);
       await cancelOrder({ ...args(second.order.id), actorRole: "OWNER" });

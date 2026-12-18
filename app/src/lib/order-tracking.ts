@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { withOption } from "@/lib/product-options";
 import { OrderStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { tenantDb } from "@/lib/db";
@@ -80,7 +81,7 @@ export async function getTrackingView(organizationId: string, token: string): Pr
     status: order.status,
     isPaid: order.paidAt !== null,
     createdAt: order.createdAt,
-    items: order.items.map((i) => ({ name: i.product.name, variantLabel: i.variantLabel, quantity: i.quantity, shipped: shippedByItem.get(i.id) ?? 0 })),
+    items: order.items.map((i) => ({ name: withOption(i.product.name, i.variantLabel), variantLabel: i.variantLabel, quantity: i.quantity, shipped: shippedByItem.get(i.id) ?? 0 })),
     shipments: order.shipments.map((s) => ({
       reference: s.reference,
       carrier: s.carrier,

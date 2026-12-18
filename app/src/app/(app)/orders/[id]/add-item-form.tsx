@@ -2,6 +2,7 @@
 
 
 import { useSubmitAction } from "@/lib/use-submit-action";
+import { withOption } from "@/lib/product-options";
 import { addOrderItemAction } from "../actions";
 import { formatMoney } from "@/lib/format";
 
@@ -33,7 +34,7 @@ export function AddItemForm({ orderId, products }: { orderId: string; products: 
           >
             {products.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name}
+                {withOption(p.name, p.variantLabel)}
                 , {formatMoney(p.priceCents)},{" "}
                 {p.stock} in stock{p.moq > 1 ? `, MOQ ${p.moq}` : ""}
               </option>

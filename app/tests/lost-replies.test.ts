@@ -158,7 +158,7 @@ describe("an AI reply is never lost", () => {
     mockCreate.mockResolvedValue(says("I'll check with the team and they will get back to you."));
     await dispatchAIAssistReply({ organizationId, conversationId });
     expect(await statusOf(conversationId)).toBe("AWAITING_STAFF");
-    expect((await notices(conversationId))[0].body).toContain("someone will get back to them");
+    expect((await notices(conversationId))[0].body).toContain("someone will reply");
 
     await ingestInboundMessage(organizationId, { externalId: `in-promise-${conversationId}`, from: phone, timestamp: new Date(), body: "And the price?" });
     expect(await statusOf(conversationId)).toBe("AWAITING_STAFF");

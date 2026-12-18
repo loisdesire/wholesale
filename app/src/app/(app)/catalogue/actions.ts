@@ -219,6 +219,26 @@ export async function createProductAction(
         data: { visualDescription },
       });
     }
+  } else {
+    // A new size or colour of an existing item shows that item's photos until it gets its own.
+    const copyFrom = formData.get("copyPhotosFrom");
+    if (typeof copyFrom === "string" && copyFrom) {
+      const db = tenantDb(session.user.organizationId);
+      const source = await db.product.findFirst({
+        where: { id: copyFrom, organizationId: session.user.organizationId },
+        select: { visualDescription: true, images: { orderBy: { position: "asc" }, take: 8 } },
+      });
+      if (source) {
+        for (const img of source.images) {
+          await db.productImage.create({
+            data: { productId, mimeType: img.mimeType, data: img.data, sizeBytes: img.sizeBytes, position: img.position, embedding: img.embedding },
+          });
+        }
+        if (source.visualDescription) {
+          await db.product.update({ where: { id: productId }, data: { visualDescription: source.visualDescription } });
+        }
+      }
+    }
   }
 
   revalidatePath("/catalogue");

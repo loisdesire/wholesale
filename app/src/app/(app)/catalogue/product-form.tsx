@@ -26,6 +26,8 @@ type Props = {
   showOpeningStock?: boolean;
   showImageUpload?: boolean;
   duplicateHref?: string;
+  /** Product whose photos a new size or colour starts with, if no photo is uploaded. */
+  copyPhotosFrom?: string;
 };
 
 export function ProductForm({
@@ -35,6 +37,7 @@ export function ProductForm({
   showOpeningStock,
   showImageUpload,
   duplicateHref,
+  copyPhotosFrom,
 }: Props) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(action, {
     error: null,
@@ -72,6 +75,7 @@ export function ProductForm({
 
   return (
     <form action={formAction} className="productEditor">
+      {copyPhotosFrom && <input type="hidden" name="copyPhotosFrom" value={copyPhotosFrom} />}
       <input type="hidden" name="attributesJson" value={attributesJson} />
       <input type="hidden" name="priceTiersJson" value={priceTiersJson} />
 
@@ -173,24 +177,21 @@ export function ProductForm({
 
       <div className="flex flex-col gap-2">
         <div className="between">
-          <span className="text-[13px] font-medium text-ink">Variant attributes</span>
+          <span className="text-[13px] font-medium text-ink">Size, colour and so on</span>
           <button
             type="button"
             onClick={() => setAttributes((prev) => [...prev, { key: "", value: "" }])}
             className="btn btn-sm"
           >
             <Plus size={14} />
-            Add attribute
+            Add
           </button>
         </div>
-        <p className="text-xs text-text-muted">
-          Colour, size, material and so on.
-        </p>
         {attributes.map((attr, i) => (
           <div key={i} className="flex items-center gap-2">
             <input
               type="text"
-              placeholder="Attribute (e.g. colour)"
+              placeholder="e.g. size"
               value={attr.key}
               onChange={(e) =>
                 setAttributes((prev) => prev.map((a, j) => (j === i ? { ...a, key: e.target.value } : a)))
@@ -200,7 +201,7 @@ export function ProductForm({
             />
             <input
               type="text"
-              placeholder="Value (e.g. Black)"
+              placeholder="e.g. M"
               value={attr.value}
               onChange={(e) =>
                 setAttributes((prev) => prev.map((a, j) => (j === i ? { ...a, value: e.target.value } : a)))
@@ -285,7 +286,7 @@ export function ProductForm({
       {duplicateHref && (
         <Link href={duplicateHref} className="btn">
           <Copy size={16} />
-          Create variant with new SKU
+          Add another size or colour
         </Link>
       )}
     </form>

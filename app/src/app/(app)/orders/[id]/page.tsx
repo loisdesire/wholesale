@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { groupedNames, nameKey, optionText } from "@/lib/product-options";
+import { withOption } from "@/lib/product-options";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
@@ -134,7 +136,7 @@ export default async function OrderDetailPage({
   ]);
   const returnableLines = order.items.map((item) => ({
     orderItemId: item.id,
-    label: `${item.product.name}`,
+    label: withOption(item.product.name, item.variantLabel),
     sku: item.product.sku,
     returnable: returnable.get(item.id) ?? 0,
     unit: item.product.unit,
@@ -165,7 +167,7 @@ export default async function OrderDetailPage({
   }
   const shipLines = order.items.map((item) => ({
     orderItemId: item.id,
-    label: `${item.product.name}`,
+    label: withOption(item.product.name, item.variantLabel),
     sku: item.product.sku,
     ordered: item.quantity,
     shipped: shippedByItem.get(item.id) ?? 0,
@@ -202,12 +204,12 @@ export default async function OrderDetailPage({
     listOrganizationMembers(organizationId),
   ]);
 
+  const grouped = groupedNames(activeProducts);
   const productOptions = activeProducts.map((p) => {
-    const variant = p.variantAttributes as Record<string, string> | null;
     return {
       id: p.id,
       name: p.name,
-      variantLabel: variant ? Object.values(variant).join(" / ") : null,
+      variantLabel: grouped.has(nameKey(p.name)) ? optionText(p.variantAttributes) : null,
       priceCents: p.priceCents,
       moq: p.moq,
       stock: stockMap.get(p.id) ?? 0,
@@ -263,7 +265,7 @@ export default async function OrderDetailPage({
                       name={item.product.name}
                     />
                     <div>
-                      <b>{item.product.name}</b>
+                      <b>{withOption(item.product.name, item.variantLabel)}</b>
                       <small>
                         {item.product.sku}
                       </small>
@@ -330,7 +332,7 @@ export default async function OrderDetailPage({
                   orderId={order.id}
                   lines={order.items.map((item) => ({
                     orderItemId: item.id,
-                    label: `${item.product.name}`,
+                    label: withOption(item.product.name, item.variantLabel),
                     sku: item.product.sku,
                     quantity: item.quantity,
                     moq: item.product.moq,
@@ -644,7 +646,7 @@ export default async function OrderDetailPage({
         {order.items.map((item) => (
           <div className="between billRow" key={item.id}>
             <span>
-              {item.product.name}
+              {withOption(item.product.name, item.variantLabel)}
               <small>
                 {item.quantity} ×{" "}
                 {formatMoney(item.unitPriceCents, order.currency)}

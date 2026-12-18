@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { withOption } from "@/lib/product-options";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -307,7 +308,7 @@ export function NewOrderForm({
                         >
                           {products.map((p) => (
                             <option key={p.id} value={p.id}>
-                              {p.name}, {p.stock} left
+                              {withOption(p.name, p.variantLabel)}, {p.stock} left
                             </option>
                           ))}
                         </select>
@@ -370,7 +371,7 @@ export function NewOrderForm({
             return (
               <div key={`${line.productId}-${i}`} className="between">
                 <span>
-                  {line.quantity} × {product.name}
+                  {line.quantity} × {withOption(product.name, product.variantLabel)}
                 </span>
                 <b className="shrink-0 whitespace-nowrap">{formatMoney(unitPrice * line.quantity)}</b>
               </div>

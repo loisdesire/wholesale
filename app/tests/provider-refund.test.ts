@@ -109,7 +109,7 @@ describe("requestProviderRefund — automated refund via Paystack", () => {
       recordManualPayment({ organizationId, orderId, amountCents: totalCents, actorId: owner.id }).then(() => {})
     );
     await expect(requestProviderRefund({ organizationId, returnId, actor: owner })).rejects.toThrow(
-      /wasn't paid through Paystack/
+      /Not paid through Paystack/
     );
   });
 
@@ -119,7 +119,7 @@ describe("requestProviderRefund — automated refund via Paystack", () => {
       await recordProviderPayment({ organizationId, orderId, amountCents: half, providerReference: buildPaymentReference(organizationId, orderId) });
       await recordProviderPayment({ organizationId, orderId, amountCents: totalCents - half, providerReference: buildPaymentReference(organizationId, orderId) });
     });
-    await expect(requestProviderRefund({ organizationId, returnId, actor: owner })).rejects.toThrow(/more than one Paystack payment/);
+    await expect(requestProviderRefund({ organizationId, returnId, actor: owner })).rejects.toThrow(/More than one Paystack payment/);
   });
 
   it("refuses when the refund is more than the original Paystack payment", async () => {
@@ -131,7 +131,7 @@ describe("requestProviderRefund — automated refund via Paystack", () => {
       await recordManualPayment({ organizationId, orderId, amountCents: totalCents - providerShare, actorId: owner.id });
     });
     await expect(requestProviderRefund({ organizationId, returnId, actor: owner })).rejects.toThrow(
-      /more than the original Paystack payment/
+      /more than the Paystack payment/
     );
   });
 

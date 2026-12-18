@@ -184,7 +184,7 @@ describe("partial fulfilment, partial refunds and amendments", () => {
       const p = await product(20);
       const o = await order("PAID", [{ productId: p, quantity: 4 }]);
       await shipOrderItems({ ...a(o.id), items: [{ orderItemId: o.items[0].id, quantity: 1 }] });
-      await expect(cancelOrder({ ...a(o.id), actorRole: "OWNER" })).rejects.toThrow(/close the remainder short/);
+      await expect(cancelOrder({ ...a(o.id), actorRole: "OWNER" })).rejects.toThrow(/Part of this order has shipped/);
     });
   });
 
@@ -484,7 +484,7 @@ describe("partial fulfilment, partial refunds and amendments", () => {
       await expect(amend(o.id, { changes: [{ orderItemId: itemId, quantity: 3 }] })).rejects.toThrow(/minimum order quantity of 5/);
       await expect(amend(o.id, { changes: [{ orderItemId: itemId, quantity: -1 }] })).rejects.toThrow(/whole numbers/);
       await expect(amend(o.id, { changes: [{ orderItemId: itemId, quantity: 1.5 }] })).rejects.toThrow(/whole numbers/);
-      await expect(amend(o.id, { changes: [{ orderItemId: itemId, quantity: 0 }] })).rejects.toThrow(/cancel the order instead/);
+      await expect(amend(o.id, { changes: [{ orderItemId: itemId, quantity: 0 }] })).rejects.toThrow(/needs at least one item/);
       await expect(amend(o.id, { changes: [{ orderItemId: other.items[0].id, quantity: 6 }] })).rejects.toThrow(/not on this order/);
       await expect(amend(o.id, { additions: [{ productId: p, quantity: 0 }] })).rejects.toThrow(/greater than zero/);
       await expect(amend(o.id, { additions: [{ productId: "nope", quantity: 5 }] })).rejects.toThrow(/could not be found/);

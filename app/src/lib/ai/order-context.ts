@@ -1,4 +1,5 @@
 import { CURRENCY } from "@/lib/locale";
+import { withOption } from "@/lib/product-options";
 import { OrderStatus } from "@prisma/client";
 import { tenantDb } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
@@ -40,7 +41,7 @@ export async function listOpenDrafts(organizationId: string, conversationId: str
       orderItemId: i.id,
       productId: i.productId,
       quantity: i.quantity,
-      label: `${i.product.name}`,
+      label: withOption(i.product.name, i.variantLabel),
     })),
   }));
 }
@@ -118,7 +119,7 @@ export async function getCustomerOrdersForAI(organizationId: string, customerId:
       status: STATUS_TEXT[o.status],
       placedOn: o.createdAt.toISOString().slice(0, 10),
       total: formatMoney(o.totalCents),
-      items: o.items.map((i) => `${i.quantity} × ${i.product.name}`),
+      items: o.items.map((i) => `${i.quantity} × ${withOption(i.product.name, i.variantLabel)}`),
       shipments: o.shipments.map((s) => ({
         shippedOn: s.createdAt.toISOString().slice(0, 10),
         units: s.items.reduce((n, x) => n + x.quantity, 0),

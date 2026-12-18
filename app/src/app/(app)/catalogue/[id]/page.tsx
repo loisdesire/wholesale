@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { optionText } from "@/lib/product-options";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Avatar } from "@/components/avatar";
@@ -37,6 +38,11 @@ export default async function ProductDetailPage({
     },
   });
   if (!product) notFound();
+  // Size/colour only means something when the item comes in more than one.
+  const hasSiblings = await db.product.count({
+    where: { organizationId, id: { not: product.id }, name: { equals: product.name, mode: "insensitive" } },
+  });
+  const option = hasSiblings ? optionText(product.variantAttributes) : null;
 
   const [figures, movements] = await Promise.all([
     getStockBreakdown(product.id, db),
@@ -98,7 +104,7 @@ export default async function ProductDetailPage({
               <b>{formatMoney(product.priceCents, product.currency)}</b>
               {product.unit.trim().toLowerCase() !== "piece" && <> per {product.unit}</>}
             </p>
-            <p className="prodSku">SKU {product.sku}</p>
+            <p className="prodSku">{option ? `${option}, SKU ${product.sku}` : `SKU ${product.sku}`}</p>
           </div>
         </div>
       </div>
