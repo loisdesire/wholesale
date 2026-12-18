@@ -842,7 +842,7 @@ export function WebChatClient({
                           aria-pressed={product.id === p.id}
                           onClick={() => openDetails(p)}
                         >
-                          {p.variant || "Standard"}
+                          {p.variant || formatMoney(p.priceCents, p.currency)}
                         </button>
                       ))}
                     </div>

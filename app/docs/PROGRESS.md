@@ -1779,8 +1779,28 @@ Fixes from real test chats on Telegram:
 - **Store MCP Server (`/api/mcp`, `src/lib/agents/mcp-auth.ts`):** Authenticated JSON-RPC 2.0 endpoint (`get_open_orders`, `check_stock`, `get_pending_action_cards`, `run_desk_brief`) with key rotation in `/operations/settings`.
 - **Verified (2026-12-15):** `npx tsc --noEmit` (0 errors) and `npm test` (44 files, 540 tests passed).
 
+## Done (2026-12-16 to 2026-12-18: sign-up, setup, sizes and colours, Telegram connect)
+
+- **Sign-up and setup:** `/signup` creates the organization, owner and membership in one nested
+  create (no `prisma.$transaction`, rate limited 5/hour/IP). `/setup` is 4 steps: shop, payment
+  details, first products, share the store link.
+- **Demo login removed:** the free-entry button and `demoLoginAction` are gone.
+- **One AI reply per burst:** `dispatchAIAssistReply` waits briefly and skips if a newer customer
+  message arrived, and drops a finished reply (unless it made a draft order) if one arrived meanwhile.
+- **Sizes and colours as one item, no migration:** products that share a name (case-insensitive)
+  are options of one item (`src/lib/product-options.ts`). The store shows one card with "N options"
+  and a From price; order lines read "Name (M, Black)" only when the name is shared. A new option
+  can copy the first one's photos. An option with no attributes shows its price as its label.
+- **Inbox badge fixed:** the nav count used root `prisma` (always 0 under RLS); now `tenantDb`.
+- **Telegram self-connect:** owners paste a BotFather token in Settings (`src/lib/telegram-connect.ts`).
+  The app checks it, sets the webhook to `/api/webhooks/telegram?org=<id>` with a per-org HMAC
+  secret, and refuses on localhost. Old global-bot setup still works.
+- **Smaller UI fixes:** one customer picker on New order, no preset size/colour rows, the store hero
+  uses the shop's own photos, leaner batch/import/track pages, landing "See how it works" link.
+- Checks: 44 test files, 543 tests; `next build --webpack` passes.
+
 ## Where Things Stand / Next Concrete Steps
-1. **Remove temporary free-entry login before public launch:** `src/app/login/actions.ts` (`demoLoginAction`) and `login-form.tsx` currently have a 1-click test login button for `flomglobal@gmail.com` — remove it before onboarding external sellers.
-2. **Test the new agents live:** Send a transfer receipt in `/chat/adaeze`, test `Batch upload with AI` on `/catalogue`, and click `Run AI Desk Check` on `/dashboard`.
-2. **UI polish (optional before deploy):** Implement `stitch-orders.png` on `/orders` (or deploy as-is).
-3. **Commit & Deploy to Hostinger + Supabase:** Commit `feat/agentic-platform` (and merge to `working`/`main`), set up Supabase Postgres with `prisma/supabase-rls.sql`, configure `.env` (`APP_URL`, `AUTH_SECRET`, `OPENAI_API_KEY`, `VOYAGE_API_KEY`, `TELEGRAM_BOT_TOKEN`, `CRON_SECRET`), and deploy on Hostinger.
+1. **Pilot:** onboard 3 to 5 real sellers on the store link (`/chat/<slug>`) and Telegram.
+2. **WhatsApp:** start Meta business verification early; a BSP (360dialog, Twilio, Gupshup) is the
+   fallback if it's refused. Don't use unofficial libraries.
+3. **Name:** "Dispatch" stays for now (`src/lib/brand.ts`); rename once a domain is bought.
