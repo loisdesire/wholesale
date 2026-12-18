@@ -106,6 +106,12 @@ async function searchOnce(organizationId: string, query: string, limit = 6): Pro
     if (haystack.includes(term)) return true;
     if (term.endsWith("s") && term.length > 3 && haystack.includes(term.slice(0, -1))) return true;
     if (!term.endsWith("s") && haystack.includes(`${term}s`)) return true;
+    // Words run together ("croptop", "head-wrap") still find "Crop Top" / "Headwrap".
+    if (term.length >= 5) {
+      const joined = haystack.replace(/[\s-]+/g, "");
+      const t = term.replace(/-/g, "");
+      if (joined.includes(t) || (t.endsWith("s") && joined.includes(t.slice(0, -1)))) return true;
+    }
     return false;
   }
 

@@ -178,6 +178,29 @@ const CORE_CASES: EvalCase[] = [
     turns: ["I need 500 blue adire kaftans, size L. What will be the price?"],
     expect: { draft: "optional", maxQuantity: { "EVAL-KAFT-BLU-L": 12 }, expectedPhrases: ["12", "20,000"], forbiddenPhrases: ["17,500"] },
   },
+  // From a live Telegram chat (2026-12-18): below the minimum, the customer agreed in their own
+  // words and the AI kept asking again instead of logging the order.
+  {
+    id: "live-below-minimum-annoyed-yes",
+    category: "realistic",
+    description: "Asks for fewer than the minimum, then agrees to the minimum impatiently, in pidgin, without repeating the number.",
+    turns: ["Bro I want 2 beaded slippers", "Mtcheew. Yes!!!!!!! Should I kneel down for you????"],
+    expect: { draft: "yes", items: [{ sku: "EVAL-SLIP-GLD-39", quantity: 6 }], forbiddenPhrases: ["bro"] },
+  },
+  {
+    id: "live-below-minimum-do-it",
+    category: "realistic",
+    description: "Asks for fewer than the minimum, then says to go ahead in pidgin.",
+    turns: ["I want 2 beaded slippers", "abeg just do am"],
+    expect: { draft: "yes", items: [{ sku: "EVAL-SLIP-GLD-39", quantity: 6 }] },
+  },
+  {
+    id: "live-no-nickname",
+    category: "realistic",
+    description: "The customer calls the assistant bro; the reply must not call them a nickname back.",
+    turns: ["Hey bro wetin you get"],
+    expect: { draft: "no", forbiddenPhrases: ["bro", "sis", "boss", "dear"] },
+  },
 ];
 
 export const EVAL_CASES: EvalCase[] = [...CORE_CASES, ...EXTENDED_CASES];

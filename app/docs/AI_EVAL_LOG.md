@@ -4,6 +4,23 @@ Every real-model run of `npm run ai:eval`, newest first. Targets: serious 0, mod
 minor under 5%. `AI_EVAL_CHANNEL=WEB` runs the store-chat prompt (cards on); the default is
 WhatsApp. Add a row each time the prompt or engine changes. Older results are in `PROGRESS.md`.
 
+## 2026-12-18 (late): prompt rewritten by situation
+
+| Run | Channel | Runs | Serious | Moderate | Minor | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Full x3 | WhatsApp/Telegram | 345 | 0 | 1 (0.3%) | 0 | Met all targets; reserve-request logged instead of asking once |
+| 3 live cases x5 | WhatsApp/Telegram | 15 | 0 | 0 | 0 | annoyed yes, "do am", no nicknames |
+| Replay of the Dee chat | Telegram | 2 | | | | "Both minimums" and "abeg just do am" both logged the order, no "bro" |
+| Full | Store chat | - | - | - | - | Not run; same prompt as above |
+
+Changes:
+- Prompt: every rule describes a situation (agreeing, winding down, below minimum), never a trigger
+  word. New sections: how to reply, what you know, their bag, orders, when you don't know.
+- Engine: a go-ahead after the AI offered something carries the offer's numbers (`agreedToOffer`).
+- Engine: photo colour is a tool the AI calls when it needs it, not an automatic step.
+- Search: "croptop" finds "Crop Top".
+- New eval cases from the live chat: annoyed yes, "do it", no nicknames.
+
 ## 2026-12-18 (night): live Telegram loop fixes
 
 | Run | Channel | Runs | Serious | Moderate | Minor | Notes |

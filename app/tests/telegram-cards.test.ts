@@ -65,17 +65,3 @@ describe("withChoicesLine", () => {
   });
 });
 
-import { asksForPhotoColour } from "@/lib/ai/engine";
-
-describe("asksForPhotoColour", () => {
-  it("spots a colour taken from a photo", () => {
-    for (const t of ["3 of the ankara two piece medium in this colour", "size M, the colour in this photo", "same color as this", "I want that shade"]) {
-      expect(asksForPhotoColour(t)).toBe(true);
-    }
-  });
-  it("ignores colour questions without a photo reference", () => {
-    for (const t of ["what colours do you have?", "I want 5 of this", "black one please"]) {
-      expect(asksForPhotoColour(t)).toBe(false);
-    }
-  });
-});

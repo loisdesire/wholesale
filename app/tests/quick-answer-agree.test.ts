@@ -39,8 +39,8 @@ describe("a tapped quick answer or a yes gives the quantities we offered", () =>
   it("'yes' agrees to what we proposed", () => {
     expect(customerGaveQuantity(agreedToOffer(chat("Yes")), 6)).toBe(true);
   });
-  it("a new question adds nothing", () => {
-    expect(agreedToOffer(chat("How much is delivery to Abuja?"))).toBe("");
+  it("their own number adds nothing (it is checked as their own words)", () => {
+    expect(agreedToOffer(chat("How much to send 3 to Abuja?"))).toBe("");
   });
 });
 
@@ -72,5 +72,15 @@ describe("a reply the model wrote twice", () => {
     const taken = takeChoices(`${block}\nChoices: Check out | Keep shopping\n\n${block}\n\nChoices: Check out | Keep shopping`);
     expect(taken.options).toEqual(["Check out", "Keep shopping"]);
     expect(collapseRepeat(taken.text)).toBe(block);
+  });
+});
+
+describe("any way of saying yes", () => {
+  const offer = { direction: "OUTBOUND", body: "Should I log 6 crop tops and 5 headwraps?" };
+  it.each(["abeg just do am", "Oya na", "Mtcheew. Yes!!!!!!!", "😩 go on"])("'%s' agrees", (answer) => {
+    expect(customerGaveQuantity(agreedToOffer([offer, { direction: "INBOUND", body: answer }]), 6)).toBe(true);
+  });
+  it.each(["No o, only 2", "make it 8", "wait first"])("'%s' doesn't", (answer) => {
+    expect(agreedToOffer([offer, { direction: "INBOUND", body: answer }])).toBe("");
   });
 });
