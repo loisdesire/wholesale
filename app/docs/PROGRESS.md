@@ -1818,6 +1818,11 @@ Fixes from real test chats on Telegram:
 - **One dropdown style:** chevron 14px from the edge, same border and focus ring everywhere (`globals.css`).
 - **Fix:** the print-only invoice was showing under every order page on screen.
 - Checks: 46 test files, 554 tests; `next build --webpack` passes.
+- **Telegram buttons:** quick answers are a one-tap keyboard (tapping sends the text); real https
+  payment and tracking links are "Pay now" / "Track" buttons (`telegramMarkup`). WhatsApp writes the
+  answers as a line ("S, M or L") until its own buttons are built.
+- **Photo orders:** "in this colour" gets a separate colour reading of the photo; a photo that
+  matched nothing can't become an order unless the item is named. Full eval 0/0/0 on both channels.
 
 1. **Pilot:** onboard 3 to 5 real sellers on the store link (`/chat/<slug>`) and Telegram.
 2. **WhatsApp:** start Meta business verification early; a BSP (360dialog, Twilio, Gupshup) is the

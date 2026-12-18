@@ -86,7 +86,7 @@ export function customerGaveQuantity(customerText: string, quantity: number): bo
   return QUANTITY_WORDS.test(lower);
 }
 
-export type DraftLine = { quantity: number; name: string; attributes: Record<string, string> | null };
+export type DraftLine = { id?: string; quantity: number; name: string; attributes: Record<string, string> | null };
 
 /**
  * Returns what the customer has not said yet ("which colour", "how many"); empty when the draft may
@@ -95,12 +95,21 @@ export type DraftLine = { quantity: number; name: string; attributes: Record<str
 export function draftGaps(params: {
   customerText: string;
   hasPhoto: boolean;
+  /** The message being answered carries a photo. */
+  latestPhoto?: boolean;
+  /** Product ids the photo search actually matched; a photo that matched none can't name an item. */
+  photoMatches?: Set<string>;
   lines: DraftLine[];
   siblings: DraftLine[];
 }): string[] {
   const gaps: string[] = [];
   for (const line of params.lines) {
     const label = line.name;
+    // "I want 5 of this" with a photo nothing matched: only their words can say which item it is.
+    if (params.latestPhoto && !(line.id && params.photoMatches?.has(line.id)) && !namesItem(params.customerText, line.name)) {
+      gaps.push(`which item the customer means (their photo matched nothing in stock and they have not named ${label})`);
+      continue;
+    }
     if (!customerGaveQuantity(params.customerText, line.quantity)) {
       gaps.push(`how many ${label} the customer wants (they have not given a quantity of ${line.quantity})`);
     }
@@ -116,6 +125,13 @@ export function draftGaps(params: {
     }
   }
   return [...new Set(gaps)];
+}
+
+/** True when the customer used a real word of the item's name ("ankara", "gown"), typos allowed. */
+export function namesItem(customerText: string, name: string): boolean {
+  return words(name)
+    .filter((w) => w.length >= 4 && !/^\d+$/.test(w))
+    .some((w) => customerMentions(customerText, w));
 }
 
 /** Letter-by-letter distance, for slips like "midum" for "medium". */

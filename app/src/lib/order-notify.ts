@@ -7,6 +7,7 @@ import { formatMoney } from "@/lib/format";
 import { notify } from "@/lib/notifications";
 import { initializePayment, isPaystackConfigured, PaystackError } from "@/lib/payments";
 import { describeSendFailure } from "@/lib/reply-failures";
+import { telegramCanLink } from "@/lib/telegram";
 import { ensurePublicToken, trackingUrl } from "@/lib/order-tracking";
 
 export type ShipNoticeResult = { sent: boolean; reason?: string };
@@ -133,10 +134,11 @@ export async function sendPaymentRequest(params: { organizationId: string; order
     }
     if (!link && !instructions) return await giveUp("PAYMENT_REQUEST_SKIPPED", "Add your bank details under Operations > Settings.");
 
+    const telegramButton = channel === "TELEGRAM" && telegramCanLink(link);
     const first = isPlaceholderName(order.customer.name) ? undefined : order.customer.name?.trim().split(/\s+/)[0];
     const body = [
       `${first ? `Hi ${first}, your` : "Your"} order ${order.reference} is confirmed. Total: ${formatMoney(order.totalCents)}.`,
-      link ? `Pay here: ${link}` : "",
+      link && !telegramButton ? `Pay here: ${link}` : "",
       instructions ? `${link ? "Or pay" : "Pay"} using these details:\n${instructions}` : "",
     ]
       .filter(Boolean)
@@ -149,7 +151,8 @@ export async function sendPaymentRequest(params: { organizationId: string; order
       organizationId,
       to: order.customer.phone,
       body: web ? `${first ? `Hi ${first}, your` : "Your"} order ${order.reference} is confirmed. Here's how to pay.` : body,
-      cards: web
+      // Telegram gets the same card as a "Pay now" button (see telegramMarkup).
+      cards: web || channel === "TELEGRAM"
         ? [{ kind: "payment", reference: order.reference, amountText: formatMoney(order.totalCents), ...(instructions ? { details: instructions } : {}), ...(link ? { payUrl: link } : {}) }]
         : undefined,
     });

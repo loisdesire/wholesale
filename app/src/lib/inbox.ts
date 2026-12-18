@@ -1,10 +1,10 @@
 import { ConversationStatus, ConversationChannel, MessageDeliveryStatus, Prisma } from "@prisma/client";
-import { type MessageCard } from "@/lib/message-cards";
+import { withChoicesLine, type MessageCard } from "@/lib/message-cards";
 import { prisma } from "@/lib/prisma";
 import { tenantDb, transaction } from "@/lib/db";
 import { findOrCreateCustomerByPhoneTx } from "@/lib/customers";
 import { sendWhatsAppTextMessage, sendWhatsAppMediaMessage, WhatsAppSendError } from "@/lib/whatsapp";
-import { sendTelegramTextMessage, sendTelegramPhoto, TelegramSendError } from "@/lib/telegram";
+import { sendTelegramTextMessage, sendTelegramPhoto, telegramMarkup, TelegramSendError } from "@/lib/telegram";
 import { runAIAssist, isAIConfigured } from "@/lib/ai/engine";
 import { describeSendFailure, flagConversationForStaff } from "@/lib/reply-failures";
 import { promisesFollowUp } from "@/lib/ai/follow-up";
@@ -109,6 +109,17 @@ export async function ingestInboundMessage(
 }
 
 /**
+ * Which cards are kept on the saved message. The store chat keeps them all (it draws them). On
+ * Telegram the photos already went out as photos, so only the buttons are kept: staff see what the
+ * customer could tap, and the AI remembers it.
+ */
+function cardsToSave(channel: ConversationChannel | undefined, cards: MessageCard[] | undefined) {
+  const kept =
+    channel === ConversationChannel.WEB ? cards : channel === ConversationChannel.TELEGRAM ? cards?.filter((c) => c.kind !== "products") : undefined;
+  return kept && kept.length > 0 ? { cards: kept as Prisma.InputJsonValue } : undefined;
+}
+
+/**
  * Sends a staff reply over WhatsApp or Telegram and only records it as a Message once
  * the send actually succeeds — never claim a message went out that didn't.
  */
@@ -117,7 +128,7 @@ export async function sendStaffReply(params: {
   organizationId: string;
   to: string;
   body: string;
-  /** Store chat only: cards shown under the text. */
+  /** Cards: drawn under the text on the store chat, buttons on Telegram. */
   cards?: MessageCard[];
 }) {
   const organization = await prisma.organization.findUnique({ where: { id: params.organizationId } });
@@ -127,14 +138,16 @@ export async function sendStaffReply(params: {
     select: { channel: true },
   });
 
+  const body =
+    conv?.channel === ConversationChannel.WEB || conv?.channel === ConversationChannel.TELEGRAM ? params.body : withChoicesLine(params.body, params.cards);
   let messageId: string;
   if (conv?.channel === ConversationChannel.WEB) {
     messageId = `web_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   } else if (conv?.channel === ConversationChannel.TELEGRAM) {
-    const res = await sendTelegramTextMessage(params.to, params.body, organization?.telegramBotToken);
+    const res = await sendTelegramTextMessage(params.to, params.body, organization?.telegramBotToken, telegramMarkup(params.cards));
     messageId = res.messageId;
   } else {
-    const res = await sendWhatsAppTextMessage(params.to, params.body, organization?.whatsappPhoneNumberId);
+    const res = await sendWhatsAppTextMessage(params.to, body, organization?.whatsappPhoneNumberId);
     messageId = res.messageId;
   }
 
@@ -144,9 +157,9 @@ export async function sendStaffReply(params: {
         conversationId: params.conversationId,
         direction: "OUTBOUND",
         sender: "STAFF",
-        body: params.body,
+        body,
         externalId: messageId,
-        ...(conv?.channel === ConversationChannel.WEB && params.cards?.length ? { cards: params.cards as Prisma.InputJsonValue } : {}),
+        ...(cardsToSave(conv?.channel, params.cards) ?? {}),
       },
     });
     await tx.conversation.update({
@@ -348,6 +361,9 @@ export async function deliverAIReply(params: {
   const telegram = conversation.channel === ConversationChannel.TELEGRAM;
   const to = conversation.customer.phone;
   const cards = isWeb && params.cards && params.cards.length > 0 ? params.cards : undefined;
+  const saveCards = cardsToSave(conversation.channel, params.cards);
+  // What the customer actually reads: WhatsApp gets quick answers as a line of text.
+  const replyText = !isWeb && !telegram ? withChoicesLine(params.replyText, params.cards) : params.replyText;
   // On the store chat a product card shows the photo, so it isn't attached twice.
   const photosAsCards = Boolean(cards?.some((c) => c.kind === "products"));
 
@@ -382,8 +398,8 @@ export async function deliverAIReply(params: {
       messageId = `web_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     } else {
       const res = telegram
-        ? await sendTelegramTextMessage(to, params.replyText, organization?.telegramBotToken)
-        : await sendWhatsAppTextMessage(to, params.replyText, organization?.whatsappPhoneNumberId);
+        ? await sendTelegramTextMessage(to, replyText, organization?.telegramBotToken, telegramMarkup(params.cards))
+        : await sendWhatsAppTextMessage(to, replyText, organization?.whatsappPhoneNumberId);
       messageId = res.messageId;
     }
   } catch (err) {
@@ -399,10 +415,10 @@ export async function deliverAIReply(params: {
         sender: params.sender ?? "AI",
         // Photos that went out are noted in the saved message, so staff — and the AI's own memory of
         // the chat — know exactly what the customer was shown.
-        body: photosSent.length > 0 ? `[Photo sent: ${photosSent.join("; ")}]\n${params.replyText}` : params.replyText,
+        body: photosSent.length > 0 ? `[Photo sent: ${photosSent.join("; ")}]\n${replyText}` : replyText,
         externalId: messageId,
         ...(webPhotoAttachments.length > 0 ? { attachments: { create: webPhotoAttachments } } : {}),
-        ...(cards ? { cards: cards as Prisma.InputJsonValue } : {}),
+        ...(saveCards ?? {}),
         ...(failureReason
           ? { deliveryStatus: MessageDeliveryStatus.FAILED, deliveryStatusAt: new Date(), deliveryError: failureReason }
           : {}),

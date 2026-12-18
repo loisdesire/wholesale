@@ -134,13 +134,14 @@ export async function InboxThread({
   const dayKeyOf = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
   const messageViews: ThreadMessageView[] = conversation.messages.map((m, i, all) => {
     const showDayDivider = i === 0 || dayKeyOf(m.createdAt) !== dayKeyOf(all[i - 1].createdAt);
-    const cardNote = describeCards(parseCards(m.cards));
+    const cards = parseCards(m.cards);
+    const cardNote = describeCards(cards);
     return {
       id: m.id,
       direction: m.direction,
       sender: m.sender,
       // The card note already says which products were shown.
-      body: cardNote ? m.body.replace(/^\[Photo sent:[^\]]*\]\n?/, "") : m.body,
+      body: cards.some((c) => c.kind === "products") ? m.body.replace(/^\[Photo sent:[^\]]*\]\n?/, "") : m.body,
       deliveryStatus: m.deliveryStatus,
       deliveryError: m.deliveryError,
       dayLabel: formatDayLabel(m.createdAt),

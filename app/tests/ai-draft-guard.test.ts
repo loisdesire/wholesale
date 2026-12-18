@@ -106,3 +106,17 @@ describe("adding to an order, and figures in a reply", () => {
     expect(wrongFigures("That is ₦92,500 under ORD-2000.", given)).toEqual(["₦92,500", "ORD-2000"]);
   });
 });
+
+describe("a photo nothing matched can't name the item", () => {
+  const gown = { id: "p1", name: "Plum Off-Shoulder Gown", quantity: 5, attributes: null };
+  it("asks which item when they only said 'this'", () => {
+    expect(draftGaps({ customerText: "I want 5 of this", hasPhoto: true, latestPhoto: true, photoMatches: new Set(), lines: [gown], siblings: [] })[0]).toContain("which item");
+  });
+  it("lets it through when they named it, or the photo matched it", () => {
+    expect(draftGaps({ customerText: "5 of this gown", hasPhoto: true, latestPhoto: true, photoMatches: new Set(), lines: [gown], siblings: [] })).toEqual([]);
+    expect(draftGaps({ customerText: "I want 5 of this", hasPhoto: true, latestPhoto: true, photoMatches: new Set(["p1"]), lines: [gown], siblings: [] })).toEqual([]);
+  });
+  it("doesn't apply to a later message without a photo", () => {
+    expect(draftGaps({ customerText: "I want 5", hasPhoto: true, latestPhoto: false, lines: [gown], siblings: [] })).toEqual([]);
+  });
+});

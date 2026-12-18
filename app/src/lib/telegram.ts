@@ -1,3 +1,52 @@
+import type { MessageCard } from "@/lib/message-cards";
+
+/**
+ * Buttons on a Telegram message (Bot API `reply_markup`). Quick answers are a keyboard of plain
+ * replies: tapping one just sends its text as the customer's next message, so nothing else has
+ * to change to handle it. Order and payment links are URL buttons under the message.
+ */
+export type TelegramMarkup =
+  | { keyboard: { text: string }[][]; one_time_keyboard: true; resize_keyboard: true }
+  | { inline_keyboard: { text: string; url: string }[][] }
+  | { remove_keyboard: true };
+
+/** Telegram refuses buttons that point at localhost or plain http, so only real https links get one. */
+const linkable = (url: string | undefined): url is string => {
+  if (!url) return false;
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && u.hostname !== "localhost" && !/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname);
+  } catch {
+    return false;
+  }
+};
+
+export function telegramMarkup(cards: MessageCard[] | undefined): TelegramMarkup {
+  const choices = cards?.find((c) => c.kind === "choices");
+  if (choices && choices.kind === "choices") {
+    const short = choices.options.every((o) => o.length <= 8);
+    return {
+      // Short answers (sizes) sit side by side; longer ones get a row each so nothing is cut off.
+      keyboard: short ? [choices.options.map((text) => ({ text }))] : choices.options.map((text) => [{ text }]),
+      one_time_keyboard: true,
+      resize_keyboard: true,
+    };
+  }
+  const links: { text: string; url: string }[] = [];
+  for (const c of cards ?? []) {
+    if (c.kind === "payment" && linkable(c.payUrl)) links.push({ text: "Pay now", url: c.payUrl });
+    if (c.kind === "order" && linkable(c.trackUrl)) links.push({ text: `Track ${c.reference}`, url: c.trackUrl });
+  }
+  if (links.length > 0) return { inline_keyboard: links.map((l) => [l]) };
+  // Any earlier quick-answer keyboard goes away once the question has moved on.
+  return { remove_keyboard: true };
+}
+
+/** True when the payment link will be a button, so the text doesn't need to spell it out. */
+export function telegramCanLink(url: string | undefined) {
+  return linkable(url);
+}
+
 export function isTelegramConfigured() {
   return Boolean(process.env.TELEGRAM_BOT_TOKEN);
 }
@@ -98,7 +147,8 @@ export function parseTelegramUpdate(body: unknown): InboundTelegramMessage | nul
 export async function sendTelegramTextMessage(
   chatId: string,
   text: string,
-  tokenOverride?: string | null
+  tokenOverride?: string | null,
+  replyMarkup?: TelegramMarkup
 ): Promise<{ messageId: string }> {
   const token = tokenOverride || process.env.TELEGRAM_BOT_TOKEN;
   if (!token) {
@@ -116,6 +166,7 @@ export async function sendTelegramTextMessage(
     body: JSON.stringify({
       chat_id: cleanChatId,
       text,
+      ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
     }),
   });
 

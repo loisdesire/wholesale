@@ -205,6 +205,7 @@ What you know
 - A greeting or "are you open?" gets one short friendly line asking what they need.
 - "[Replying to: X]" means they are pointing at X. "[Photo sent: …]" records what they have already seen.
 - With a customer's photo, say "that looks like our X" or "I can't find that exact one". Never say "catalogue" or "database" to a customer.
+- If they name the item in words and send a photo "for the colour" ("in this colour", "the colour in this photo"), the photo only tells you the colour. Look at it, match it to that item's colours (black, red, ...) and carry on as if they had typed it. Near shades count as the same colour (very dark grey is black, wine is red). Ask only if it matches none of them, or two equally.
 
 Orders
 - When you know the item (and size or colour, if it comes in more than one) and how many, call create_draft_order straight away. Don't ask permission. Never ask "want me to log it?" or "shall I log it?" when they already said what and how many: log it. "I need 15", "i wan 12" and "5 brown handbags" are orders, even next to a question. Then give the reference${cards ? "" : " and total"} in one short line and say payment details come next.
@@ -217,6 +218,40 @@ When you don't know
 - If they offer their own price ("do 13k and I take 5"), say the listed price and ask if they still want it at that price. Don't log it until they say yes, and never repeat the price they offered.
 - If they say they have paid but send no receipt, ask them to send the receipt here and say you've passed it to the team.
 - If they ask for a person or think it's a scam, say you've passed it to the team. If they ask whether you're a bot, say yes, you're the shop's automated assistant.`;
+
+/** "in this colour", "the colour in this photo", "same colour as this". */
+export function asksForPhotoColour(text: string): boolean {
+  return /\b(?:this|that|same|the) colou?r\b|\bcolou?r (?:in|of|from|like) (?:this|the|my) (?:photo|picture|pic|image|one)\b|\b(?:this|that) shade\b/i.test(text);
+}
+
+/** One or two plain colour words for the main item in a photo, or null when it can't tell. */
+async function readPhotoColour(
+  callModel: ReturnType<typeof createModelCall>,
+  photo: { mimeType: string; base64: string },
+): Promise<string | null> {
+  try {
+    const res = await callModel({
+      model: MODEL,
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "What is the main colour of the item (or colour swatch) in this photo? Ignore the background and skin. Reply with the nearest common colour name only: black, white, grey, red, blue, navy, green, yellow, orange, pink, purple, brown, beige, cream, gold or silver. Very dark shades are black. If you can't tell, reply \"unclear\".",
+            },
+            { type: "image_url", image_url: { url: `data:${photo.mimeType};base64,${photo.base64}` } },
+          ],
+        },
+      ],
+    });
+    const answer = (res.choices[0]?.message?.content ?? "").trim().toLowerCase().replace(/[^a-z\s-]/g, "").trim();
+    if (!answer || answer.includes("unclear") || answer.split(/\s+/).length > 3) return null;
+    return answer;
+  } catch {
+    return null;
+  }
+}
 
 export type AIAssistResult = {
   replyText: string;
@@ -281,10 +316,12 @@ export async function runAIAssist(params: {
     const db = tenantDb(params.organizationId);
     const products = await db.product.findMany({ where: { id: { in: requested.map(([id]) => id) } }, select: { id: true, name: true, variantAttributes: true } });
     const siblings = await db.product.findMany({ where: { name: { in: products.map((p) => p.name) }, active: true }, select: { name: true, variantAttributes: true } });
-    const toLine = (p: { name: string; variantAttributes: unknown }, quantity: number): DraftLine => ({ name: p.name, quantity, attributes: (p.variantAttributes as Record<string, string> | null) ?? null });
+    const toLine = (p: { id?: string; name: string; variantAttributes: unknown }, quantity: number): DraftLine => ({ id: p.id, name: p.name, quantity, attributes: (p.variantAttributes as Record<string, string> | null) ?? null });
     return draftGaps({
       customerText,
       hasPhoto: customerSentPhoto,
+      latestPhoto: Boolean(latestInboundImage),
+      photoMatches: new Set(visualMatchCandidates.map((c) => c.productId)),
       lines: products.map((p) => toLine(p, requested.find(([id]) => id === p.id)![1])),
       siblings: siblings.map((p) => toLine(p, 0)),
     });
@@ -394,6 +431,18 @@ export async function runAIAssist(params: {
           similarity: m.similarity,
         };
       });
+    }
+
+    // "3 of the ankara set in this colour": a focused look at just the photo's colour. Inside the
+    // full chat the model sometimes misread a plain black photo as red and logged the wrong item.
+    if (asksForPhotoColour(latestInbound)) {
+      const colour = await readPhotoColour(callModel, latestInboundImage);
+      if (colour) {
+        transcriptContent.push({
+          type: "text",
+          text: `(A separate look at the customer's photo: the main colour is ${colour}. Use that for "this colour".)`,
+        });
+      }
     }
   }
 

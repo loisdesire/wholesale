@@ -82,6 +82,20 @@ export function takeChoices(text: string): { text: string; options: string[] } {
 }
 
 /** One line for the staff inbox and the AI's memory of the chat: what the cards showed. */
+/**
+ * WhatsApp has no buttons here yet, so quick answers the reply doesn't already name are added as
+ * one plain line ("S, M or L") rather than lost.
+ */
+export function withChoicesLine(text: string, cards: MessageCard[] | undefined): string {
+  const choices = cards?.find((c) => c.kind === "choices");
+  if (!choices || choices.kind !== "choices") return text;
+  const lower = text.toLowerCase();
+  const named = (o: string) => new RegExp(`(^|[^a-z0-9])${o.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9])`).test(lower);
+  if (choices.options.every(named)) return text;
+  const list = choices.options.length === 2 ? choices.options.join(" or ") : `${choices.options.slice(0, -1).join(", ")} or ${choices.options.at(-1)}`;
+  return `${text}\n${list}`;
+}
+
 export function describeCards(cards: MessageCard[]): string {
   return cards
     .map((c) => {

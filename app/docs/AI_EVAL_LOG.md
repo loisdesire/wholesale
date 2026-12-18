@@ -4,6 +4,24 @@ Every real-model run of `npm run ai:eval`, newest first. Targets: serious 0, mod
 minor under 5%. `AI_EVAL_CHANNEL=WEB` runs the store-chat prompt (cards on); the default is
 WhatsApp. Add a row each time the prompt or engine changes. Older results are in `PROGRESS.md`.
 
+## 2026-12-18 (later): Telegram buttons, photo orders
+
+| Run | Channel | Runs | Serious | Moderate | Minor | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Full, final | Store chat | 112 | 0 | 0 | 0 | Met all targets |
+| Full, final | WhatsApp | 112 | 0 | 0 | 0 | Met all targets |
+| 4 photo cases x5, with guard | both | 40 | 0 | 0 | 0 | |
+| 4 photo cases x5, nearest colour name | Store chat | 20 | 0 | 1 | 0 | photo-unclear-order logged an order from a blurry photo |
+| 4 photo cases x5, first colour reader | Store chat | 20 | 0 | 2 | 0 | Reader said "dark gray" for black, so "we don't have it" |
+| 4 photo cases x5, prompt rule only | WhatsApp | 20 | 0 | 1 | 1 | Logged RED from a black photo |
+
+Fixes made from these runs:
+- Prompt: a photo sent "for the colour" only gives the colour; near shades count as the same colour.
+- Engine: `readPhotoColour` asks the model about the photo's colour alone (nearest common colour
+  name) when the customer says "this colour", and hands the answer to the main reply.
+- Guard (`draftGaps`): a photo that matched nothing in stock, with a message that never names the
+  item ("I want 5 of this"), can't become an order.
+
 ## 2026-12-18: chat cards and shorter replies
 
 | Run | Channel | Runs | Serious | Moderate | Minor | Notes |
