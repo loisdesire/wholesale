@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { contactLabel, customerLabel } from "@/lib/contact-label";
 import { notFound } from "next/navigation";
 import { OrderStatus } from "@prisma/client";
 import {
@@ -192,11 +193,7 @@ export default async function CustomerDetailPage({
     AWAITING_STAFF: "Waiting for your reply",
     RESOLVED: "Resolved",
   };
-  const contactLabel = customer.phone.startsWith("web_")
-    ? "Web chat visitor"
-    : customer.phone.startsWith("tg_")
-      ? "Telegram user"
-      : customer.phone;
+  const contactText = contactLabel(customer.phone);
 
   const orderEvents = orders.map((o) => ({
     id: o.id,
@@ -267,7 +264,7 @@ export default async function CustomerDetailPage({
           <span>
             <b>{customer.name ?? "Unnamed"}</b>
             <small>
-              {contactLabel}
+              {contactText}
               {customer.email ? `, ${customer.email}` : ""}
             </small>
           </span>
@@ -292,10 +289,10 @@ export default async function CustomerDetailPage({
           <p>
             This record was merged into{" "}
             <Link href={`/customers/${mergedInto.id}`} className="link">
-              {mergedInto.name ?? mergedInto.phone}
+              {customerLabel(mergedInto)}
             </Link>{" "}
             on {formatDateTime(customer.mergedAt!)}. Its orders, conversations and
-            messages from {customer.phone} now sit with them.
+            messages now sit with them.
           </p>
           {isOwner && archivedBy && (
             <form
@@ -321,11 +318,10 @@ export default async function CustomerDetailPage({
             {duplicates.map((d) => (
               <li key={d.customer.id} style={{ marginTop: 6 }}>
                 <Link href={`/customers/${d.customer.id}`} className="link">
-                  {d.customer.name ?? "Unnamed"} ({d.customer.phone})
-                </Link>{" "}
-                <small style={{ display: "inline", color: "#604016" }}>
-                  ({d.reasons.join("; ")})
-                </small>
+                  {customerLabel(d.customer)}
+                  {d.customer.name ? `, ${contactLabel(d.customer.phone)}` : ""}
+                </Link>
+                <small style={{ display: "block", color: "#604016" }}>{d.reasons.join(", ")}</small>
                 {isOwner && (
                   <>
                     {" "}
@@ -423,8 +419,7 @@ export default async function CustomerDetailPage({
             {activeMerge && (
               <>
                 <small>
-                  Archived: {activeMerge.source.name ?? activeMerge.source.phone} (
-                  {activeMerge.source.phone})
+                  Archived: {customerLabel(activeMerge.source)}, {contactLabel(activeMerge.source.phone)}
                 </small>
                 {isOwner && (
                   <form
@@ -500,7 +495,7 @@ export default async function CustomerDetailPage({
               {merges.map((m) => (
                 <div className="between" key={m.id}>
                   <span>
-                    {m.source.name ?? m.source.phone} ({m.source.phone})
+                    {customerLabel(m.source)}, {contactLabel(m.source.phone)}
                     {m.undoneAt ? " (undone)" : ""}
                     <small>{formatDateTime(m.undoneAt ?? m.performedAt)}</small>
                     {m.note && <small>{m.note}</small>}

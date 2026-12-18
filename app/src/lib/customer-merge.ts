@@ -1,4 +1,5 @@
 import { Prisma, UserRole } from "@prisma/client";
+import { contactLabel, customerLabel } from "@/lib/contact-label";
 import { transaction } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
 import { lockRow } from "@/lib/locks";
@@ -82,7 +83,7 @@ async function computePlan(tx: TxClient, source: Customer, target: Customer): Pr
     warnings.push(`The names differ ("${source.name}" and "${target.name}"). Check it's the same person.`);
   }
   warnings.push(
-    `Different phone numbers: after merging, messages from ${source.phone} will be filed under ${target.name ?? target.phone}.`
+    `After merging, new messages from ${contactLabel(source.phone)} go to ${customerLabel(target)}.`
   );
   const openConversations = conversations.filter((c) => c.status !== "RESOLVED").length;
   if (openConversations > 0) warnings.push(`${openConversations} open conversation${openConversations === 1 ? "" : "s"} will move too.`);

@@ -33,3 +33,23 @@ export function groupedNames(products: { name: string }[]): Set<string> {
 export function withOption(name: string, option: string | null | undefined) {
   return option ? `${name} (${option})` : name;
 }
+
+const SIZE_ORDER = ["xxs", "xs", "s", "m", "l", "xl", "xxl", "2xl", "xxxl", "3xl", "4xl", "5xl"];
+
+/**
+ * Option values in the order a buyer expects: S, M, L, XL (not the order they were
+ * added), numbers low to high, anything else as entered.
+ */
+export function sortOptionValues(values: string[]): string[] {
+  const rank = (v: string) => {
+    const t = v.trim().toLowerCase();
+    const i = SIZE_ORDER.indexOf(t);
+    if (i >= 0) return i;
+    const n = parseFloat(t);
+    return Number.isFinite(n) ? 1000 + n : Infinity;
+  };
+  return values
+    .map((v, i) => ({ v, i, r: rank(v) }))
+    .sort((a, b) => (a.r === b.r ? a.i - b.i : a.r - b.r))
+    .map((x) => x.v);
+}

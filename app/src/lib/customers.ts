@@ -1,4 +1,5 @@
 import { MAX_PRICE_CENTS, PRICE_TOO_BIG } from "@/lib/limits";
+import { isPlaceholderName } from "@/lib/contact-label";
 import { Prisma, UserRole } from "@prisma/client";
 import { tenantDb, transaction, type DbClient } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
@@ -382,7 +383,9 @@ export async function findPossibleDuplicates(organizationId: string, customerId:
   const conditions: Prisma.CustomerWhereInput[] = [];
   if (customer.phoneKey.length >= 9) conditions.push({ phoneKey: { endsWith: customer.phoneKey.slice(-9) } });
   if (customer.email) conditions.push({ email: { equals: customer.email, mode: "insensitive" } });
-  if (customer.name) conditions.push({ name: { equals: customer.name.trim(), mode: "insensitive" } });
+  // "Web Visitor" is the name we give anyone who never told us theirs: matching on it means nothing.
+  const realName = customer.name && !isPlaceholderName(customer.name) ? customer.name : null;
+  if (realName) conditions.push({ name: { equals: realName.trim(), mode: "insensitive" } });
   if (conditions.length === 0) return [];
 
   const others = await db.customer.findMany({
@@ -397,7 +400,7 @@ export async function findPossibleDuplicates(organizationId: string, customerId:
         reasons.push("Phone number matches apart from the country code or formatting");
       }
       if (customer.email && other.email?.toLowerCase() === customer.email) reasons.push("Same email address");
-      if (customer.name && other.name?.trim().toLowerCase() === customer.name.trim().toLowerCase()) {
+      if (realName && other.name?.trim().toLowerCase() === realName.trim().toLowerCase()) {
         reasons.push("Same name (could be different people)");
       }
       return { customer: { id: other.id, name: other.name, phone: other.phone }, reasons };

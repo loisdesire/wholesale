@@ -1,5 +1,6 @@
 "use client";
 
+import { contactLabel } from "@/lib/contact-label";
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -281,7 +282,7 @@ export function InboxThreadClient({
               {customer.city && <small>{customer.city}</small>}
             </span>
           </span>
-          <p>{customer.phone}</p>
+          <p>{contactLabel(customer.phone)}</p>
           <p>
             {customer.ordersCount} {customer.ordersCount === 1 ? "order" : "orders"}
           </p>

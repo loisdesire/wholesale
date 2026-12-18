@@ -1,3 +1,4 @@
+import { contactLabel, customerLabel } from "@/lib/contact-label";
 import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
 import { Avatar } from "@/components/avatar";
@@ -53,7 +54,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               <span className="searchRowMain">
                 <strong className="font-mono">{o.reference}</strong>
                 <OrderStatusBadge status={o.status} />
-                <small>{o.customer.name ?? o.customer.phone}</small>
+                <small>{customerLabel(o.customer)}</small>
               </span>
               <span className="font-tabular" style={{ color: "var(--muted)" }}>
                 {formatMoney(o.totalCents, o.currency)}
@@ -72,7 +73,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 <strong>{c.name ?? "Unnamed"}</strong>
               </span>
               <span className="font-tabular" style={{ color: "var(--muted)" }}>
-                {c.phone}
+                {contactLabel(c.phone)}
               </span>
             </Link>
           ))}
@@ -98,7 +99,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 <strong className="font-mono">{r.reference}</strong>
                 <ReturnStatusBadge status={r.status} />
                 <small>
-                  {r.customer.name ?? r.customer.phone}, {r.order.reference}
+                  {customerLabel(r.customer)}, {r.order.reference}
                 </small>
               </span>
               <span className="font-tabular" style={{ color: "var(--muted)" }}>

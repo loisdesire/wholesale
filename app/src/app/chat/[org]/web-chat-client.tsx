@@ -24,7 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { formatMoney } from "@/lib/format";
-import { nameKey } from "@/lib/product-options";
+import { nameKey, sortOptionValues } from "@/lib/product-options";
 import type { WebChatMessageView, WebChatProductView } from "@/lib/web-chat";
 import "./storefront.css";
 
@@ -431,7 +431,7 @@ export function WebChatClient({
   // Other variants of the open product (same name), for the size/colour picker.
   const siblings = product ? catalogue.filter((p) => nameKey(p.name) === nameKey(product.name)) : [];
 
-  // Size, colour, etc. across those variants: one row each, values in first-seen order.
+  // Size, colour, etc. across those variants: one row each, sizes in S, M, L order.
   const optionGroups: { key: string; label: string; values: string[] }[] = [];
   for (const p of siblings) {
     for (const [key, value] of Object.entries(p.attrs)) {
@@ -443,6 +443,7 @@ export function WebChatClient({
       if (!g.values.includes(value)) g.values.push(value);
     }
   }
+  for (const g of optionGroups) g.values = sortOptionValues(g.values);
 
   // Prefer the variant that keeps every other choice; otherwise any with this value.
   function pickOption(key: string, value: string) {

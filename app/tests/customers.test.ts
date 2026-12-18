@@ -388,6 +388,13 @@ describe("customer records", () => {
       expect(found.find((f) => f.customer.id === b.id)?.reasons).toEqual(["Same name (could be different people)"]);
     });
 
+    it("ignores the default 'Web Visitor' name: it says nothing about who someone is", async () => {
+      const a = await create({ name: "Web Visitor" });
+      const b = await create({ name: "Web Visitor" });
+      const found = await findPossibleDuplicates(organizationId, a.id);
+      expect(found.find((f) => f.customer.id === b.id)).toBeUndefined();
+    });
+
     it("only reports; it never merges or changes anything", async () => {
       const a = await create({ phone: "+2348035552001", name: "Twin" });
       const b = await create({ phone: "+448035552001", name: "Twin" });

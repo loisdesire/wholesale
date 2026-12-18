@@ -1,5 +1,6 @@
 "use client";
 
+import { customerLabel } from "@/lib/contact-label";
 import { useState } from "react";
 import Link from "next/link";
 import type { ConversationStatus, OrderStatus, ReturnStatus } from "@prisma/client";
@@ -52,7 +53,7 @@ export function DashboardAttentionConsole({
     key: `c-${c.id}`,
     kind: "chats" as const,
     href: `/inbox/${c.id}`,
-    name: c.customer.name ?? c.customer.phone,
+    name: customerLabel(c.customer),
     typeLabel: "Chat",
     statusClass: "Waiting",
     statusLabel: "Waiting for a reply",
@@ -67,7 +68,7 @@ export function DashboardAttentionConsole({
       key: `o-${o.id}`,
       kind: "orders" as const,
       href: `/orders/${o.id}`,
-      name: o.customer.name ?? o.customer.phone,
+      name: customerLabel(o.customer),
       typeLabel: "Order",
       statusClass: isDraft ? "Neutral" : isUnpaid ? "Payment" : "Waiting",
       statusLabel: isDraft ? "Draft order" : isUnpaid ? "Payment pending" : "Ready to ship",
@@ -80,7 +81,7 @@ export function DashboardAttentionConsole({
     key: `r-${r.id}`,
     kind: "returns" as const,
     href: `/orders/${r.orderId}`,
-    name: r.customer.name ?? r.customer.phone,
+    name: customerLabel(r.customer),
     typeLabel: "Return",
     statusClass: "Return",
     statusLabel: r.status === "REQUESTED" ? "Return requested" : "Return approved",

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { contactLabel, customerLabel } from "@/lib/contact-label";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowLeftRight } from "lucide-react";
 import { Avatar } from "@/components/avatar";
@@ -84,7 +85,7 @@ export default async function MergePage({
   const keepOther = keep === otherCustomer.id;
   const target = keepOther ? otherCustomer : thisCustomer;
   const source = keepOther ? thisCustomer : otherCustomer;
-  const label = (c: { name: string | null; phone: string }) => c.name ?? c.phone;
+  const label = customerLabel;
 
   let plan: Awaited<ReturnType<typeof previewMerge>> | null = null;
   let error: string | null = null;
@@ -130,7 +131,7 @@ export default async function MergePage({
           selectedId={otherCustomer.id}
           options={compareOptions.map((c) => ({
             id: c.id,
-            label: `${c.name ?? "Unnamed"} (${c.phone})`,
+            label: c.name ? `${c.name}, ${contactLabel(c.phone)}` : contactLabel(c.phone),
           }))}
         />
 
@@ -148,7 +149,7 @@ export default async function MergePage({
                     <Avatar name={label(target)} />
                     <span>
                       <b>{label(target)}</b>
-                      <small>{target.phone}</small>
+                      <small>{contactLabel(target.phone)}</small>
                     </span>
                   </span>
                 </div>
@@ -166,7 +167,7 @@ export default async function MergePage({
                     <Avatar name={label(source)} />
                     <span>
                       <b>{label(source)}</b>
-                      <small>{source.phone}</small>
+                      <small>{contactLabel(source.phone)}</small>
                     </span>
                   </span>
                 </div>

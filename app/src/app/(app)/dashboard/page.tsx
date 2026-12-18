@@ -1,3 +1,4 @@
+import { customerLabel } from "@/lib/contact-label";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -310,7 +311,7 @@ export default async function DashboardPage() {
                 <Link key={o.id} href={`/orders/${o.id}`} className="simple">
                   <div className="min-w-0 flex-1">
                     <strong className="block truncate text-[14px] text-[#141927]">
-                      {o.customer.name ?? o.customer.phone}
+                      {customerLabel(o.customer)}
                     </strong>
                     <small className="font-mono">{o.reference}</small>
                   </div>

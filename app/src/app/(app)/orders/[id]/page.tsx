@@ -1,3 +1,4 @@
+import { contactLabel, customerLabel } from "@/lib/contact-label";
 import Link from "next/link";
 import { groupedNames, nameKey, optionText } from "@/lib/product-options";
 import { withOption } from "@/lib/product-options";
@@ -64,7 +65,21 @@ const AUDIT_ACTION_LABEL: Record<string, string> = {
   SHIP_NOTICE_SKIPPED: "No shipping message sent (no chat with this customer)",
   SHIP_NOTICE_FAILED:
     "Shipping message not sent. Send the status link by hand.",
+  ORDER_ASSIGNED: "Assigned",
+  ORDER_UNASSIGNED: "Unassigned",
+  PAYMENT_REQUEST_SENT: "Payment details sent to the customer",
+  PAYMENT_REQUEST_SKIPPED: "Payment details not sent",
+  PAYMENT_REQUEST_FAILED: "Payment details failed to send",
+  PAYMENT_VERIFIED: "Payment verified",
 };
+
+/** Any action without a label still reads as words, never as ORDER_SOMETHING. */
+function auditLabel(action: string) {
+  const known = AUDIT_ACTION_LABEL[action];
+  if (known) return known;
+  const words = action.toLowerCase().replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 export const metadata = { title: "Order" };
 
@@ -562,7 +577,7 @@ export default async function OrderDetailPage({
               <Avatar name={order.customer.name ?? order.customer.phone} />
               <b>
                 {order.customer.name ?? "Unnamed"}
-                <small>{order.customer.phone}</small>
+                <small>{contactLabel(order.customer.phone)}</small>
               </b>
               <ChevronRight size={16} />
             </Link>
@@ -619,7 +634,7 @@ export default async function OrderDetailPage({
               auditLog.map((entry) => (
                 <div key={entry.id} className="orderEvent">
                   <span>
-                    {AUDIT_ACTION_LABEL[entry.action] ?? entry.action}
+                    {auditLabel(entry.action)}
                     <small>
                       {entry.actor?.name ?? "System"},{" "}
                       {formatDateTime(entry.createdAt)}
@@ -641,7 +656,7 @@ export default async function OrderDetailPage({
         <p>
           {order.reference}, {formatDateTime(order.createdAt)}
         </p>
-        <h3>{order.customer.name ?? order.customer.phone}</h3>
+        <h3>{customerLabel(order.customer)}</h3>
         {order.deliveryAddress && <p>{order.deliveryAddress}</p>}
         {order.items.map((item) => (
           <div className="between billRow" key={item.id}>

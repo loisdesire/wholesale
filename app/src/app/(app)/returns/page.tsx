@@ -1,3 +1,4 @@
+import { customerLabel } from "@/lib/contact-label";
 import Link from "next/link";
 import { ReturnStatus } from "@prisma/client";
 import { ChevronRight, RotateCcw, Wallet } from "lucide-react";
@@ -205,7 +206,7 @@ export default async function ReturnsPage({
               <span className="buyer">
                 <Avatar name={r.customer.name ?? r.customer.phone} />
                 <span>
-                  <b>{r.customer.name ?? r.customer.phone}</b>
+                  <b>{customerLabel(r.customer)}</b>
                   <small>{formatDateTime(r.createdAt)}</small>
                 </span>
               </span>

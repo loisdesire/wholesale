@@ -1,5 +1,6 @@
 "use client";
 
+import { contactLabel } from "@/lib/contact-label";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MessageCircle, Plus, X } from "lucide-react";
@@ -87,7 +88,7 @@ export function NewChatDrawer({
                     <Avatar name={c.name} />
                     <span>
                       <b>{c.name}</b>
-                      <small>{c.phone}</small>
+                      <small>{contactLabel(c.phone)}</small>
                     </span>
                   </span>
                   <MessageCircle />
@@ -104,7 +105,7 @@ export function NewChatDrawer({
                     <Avatar name={c.name} />
                     <span>
                       <b>{c.name}</b>
-                      <small>{c.phone}, no chat yet</small>
+                      <small>{contactLabel(c.phone)}, no chat yet</small>
                     </span>
                   </span>
                   <MessageCircle />
