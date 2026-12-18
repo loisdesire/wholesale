@@ -45,6 +45,7 @@ async function main() {
   await prisma.reportView.deleteMany();
   await prisma.membership.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.storeBanner.deleteMany();
   await prisma.organization.deleteMany();
 
   // Paying, active subscriber — demos the "already paying" billing state.

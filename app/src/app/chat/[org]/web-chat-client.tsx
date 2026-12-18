@@ -284,10 +284,13 @@ export function WebChatClient({
   orgId,
   businessName,
   catalogue,
+  look,
 }: {
   orgId: string;
   businessName: string;
   catalogue: WebChatProductView[];
+  /** The business's own store front (src/lib/store-look.ts). */
+  look: { headline: string; tagline: string; accent: string; heroProductIds: string[]; bannerSrc: string | null };
 }) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("");
@@ -364,7 +367,12 @@ export function WebChatClient({
 
   // The shop's own products, not a stock photo: a spice trader's store shouldn't show dresses.
   const catalogueById = useMemo(() => new Map(catalogue.map((p) => [p.id, p])), [catalogue]);
-  const heroPhotos = useMemo(() => catalogue.filter((p) => p.imageId).slice(0, 3), [catalogue]);
+  // The owner's featured products first, then the newest photos to fill up to three.
+  const heroPhotos = useMemo(() => {
+    const withPhoto = catalogue.filter((p) => p.imageId);
+    const chosen = look.heroProductIds.map((id) => withPhoto.find((p) => p.id === id)).filter((p): p is WebChatProductView => Boolean(p));
+    return chosen.length > 0 ? chosen : withPhoto.slice(0, 3);
+  }, [catalogue, look.heroProductIds]);
 
   const list = useMemo(() => {
     const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -577,7 +585,7 @@ export function WebChatClient({
   const complete = mode === "Quote sent";
 
   return (
-    <div className="boutique">
+    <div className="boutique" style={{ "--blue": look.accent } as React.CSSProperties}>
       <div className="buyerNav">
         <div className="buyWidth">
           <button
@@ -640,8 +648,11 @@ export function WebChatClient({
 
       <div className="buyWidth">
         {!favorites && !search && (
-          <section className="buyHero">
-            {heroPhotos.length > 0 && (
+          <section className={look.bannerSrc ? "buyHero hasBanner" : "buyHero"}>
+            {look.bannerSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="heroBanner" src={look.bannerSrc} alt="" />
+            ) : heroPhotos.length > 0 && (
               <div className="heroPhotos" aria-hidden="true">
                 {heroPhotos.map((p) => (
                   <ProductPhoto key={p.id} orgId={orgId} item={p} />
@@ -649,8 +660,8 @@ export function WebChatClient({
               </div>
             )}
             <div className="heroCopy">
-              <h1>Buy in bulk, pay less.</h1>
-              <p>Pick what you want, or ask us anything in chat.</p>
+              <h1>{look.headline}</h1>
+              <p>{look.tagline}</p>
               <button type="button" onClick={scrollToBrowse}>
                 Shop collection <ArrowDown />
               </button>

@@ -197,7 +197,7 @@ export function ProductsStep({ products }: { products: AddedProduct[] }) {
   );
 }
 
-export function ShareStep({ chatPath }: { chatPath: string }) {
+export function ShareStep({ chatPath, children }: { chatPath: string; children?: React.ReactNode }) {
   const [copied, setCopied] = useState(false);
   const origin = useSyncExternalStore(
     () => () => {},
@@ -235,6 +235,12 @@ export function ShareStep({ chatPath }: { chatPath: string }) {
           </a>
         </div>
       </div>
+      {children && (
+        <details className="setupLook">
+          <summary>Make the store yours: headline and colour</summary>
+          {children}
+        </details>
+      )}
       <p className="setupNote">Want Telegram too? Connect your bot in Settings. WhatsApp is coming soon.</p>
       <div className="setupActions">
         <Link href="/dashboard" className="btn btn-primary">

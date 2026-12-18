@@ -4,8 +4,12 @@ import { getSlaSettings } from "@/lib/sla-settings";
 import { prisma } from "@/lib/prisma";
 import { webChatUrl } from "@/lib/web-chat";
 import "@/components/dispatch/preferences/preferences.css";
+import "@/components/dispatch/preferences/store-look.css";
+import "@/components/dispatch/orders/orders.css";
 import { SettingsTabs } from "./settings-tabs";
 import { TextSizeControl } from "@/components/dispatch/preferences/text-size-control";
+import { getStoreLookSettings } from "@/lib/store-look";
+import { storeProductOptions } from "@/lib/store-products";
 import { isWhatsAppConfigured } from "@/lib/whatsapp";
 
 export const metadata = { title: "Settings" };
@@ -37,7 +41,7 @@ export default async function OperationsSettingsPage({
     );
   }
 
-  const [{ overrides, defaults }, org] = await Promise.all([
+  const [{ overrides, defaults }, org, storeLook, storeProducts] = await Promise.all([
     getSlaSettings(organizationId),
     prisma.organization.findUniqueOrThrow({
       where: { id: organizationId },
@@ -52,6 +56,8 @@ export default async function OperationsSettingsPage({
         telegramBotUsername: true,
       },
     }),
+    getStoreLookSettings(organizationId),
+    storeProductOptions(organizationId),
   ]);
 
   return (
@@ -79,6 +85,9 @@ export default async function OperationsSettingsPage({
         paymentInstructions={org.paymentInstructions ?? ""}
         slaOverrides={overrides}
         slaDefaults={defaults}
+        storeLook={storeLook}
+        storeProducts={storeProducts}
+        storeKey={org.slug ?? organizationId}
       />
     </>
   );

@@ -28,6 +28,8 @@ import { McpKeyCard } from "./mcp-key-card";
 import { CustomerMessagesForm } from "./customer-messages-form";
 import { SlaSettingsForm } from "./settings-form";
 import { TextSizeControl } from "@/components/dispatch/preferences/text-size-control";
+import { StoreLookCard, type StoreLookInitial } from "./store-look-card";
+import type { FinderProduct } from "@/components/dispatch/orders/product-finder";
 
 type TabName =
   | "Profile"
@@ -66,6 +68,9 @@ export function SettingsTabs({
   paymentInstructions,
   slaOverrides,
   slaDefaults,
+  storeLook,
+  storeProducts,
+  storeKey,
 }: {
   initialTab?: string;
   userName: string;
@@ -82,6 +87,9 @@ export function SettingsTabs({
   paymentInstructions: string;
   slaOverrides: SlaOverrides;
   slaDefaults: SlaThresholds;
+  storeLook: StoreLookInitial;
+  storeProducts: FinderProduct[];
+  storeKey: string;
 }) {
   const validTab = TABS.find((t) => !t.href && t.name.toLowerCase() === initialTab?.toLowerCase())?.name;
   const [tab, setTab] = useState<TabName>(validTab ?? "Profile");
@@ -142,6 +150,7 @@ export function SettingsTabs({
             </label>
             <small>Currency: Nigerian naira (NGN)</small>
             <WebChatLinkCard chatPath={chatPath} currentSlug={currentSlug} />
+            <StoreLookCard initial={storeLook} products={storeProducts} storeKey={storeKey} />
           </div>
         )}
 

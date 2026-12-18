@@ -1,0 +1,237 @@
+/* Store front settings (Settings > Business, and the last setup step). Not scoped to .dx so the
+   setup pages can use it too. */
+.storeLook {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.storeLookForm {
+  display: grid;
+  gap: 14px;
+}
+.storeLookForm label {
+  display: grid;
+  gap: 6px;
+}
+.storeLookRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.storeLookRow small {
+  color: var(--text-muted, #697184);
+  font-size: 14px;
+}
+.storeLookLabel {
+  font-weight: 600;
+  font-size: 15px;
+}
+.storeLookError {
+  color: #b43442;
+  font-size: 14px;
+  margin: 0;
+}
+.storeAccent {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.storeAccent legend {
+  font-weight: 600;
+  font-size: 15px;
+  padding: 0;
+  margin-bottom: 8px;
+}
+.storeAccent > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.storeAccent > div > button {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #d6d9e1;
+  cursor: pointer;
+}
+.storeAccent > div > button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px #0b1020;
+}
+.storeLook .storeAccentCustom {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-muted, #697184);
+  cursor: pointer;
+}
+.storeLook .storeAccentCustom input[type="color"] {
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #d6d9e1;
+  border-radius: 999px;
+  overflow: hidden;
+  background: none;
+  cursor: pointer;
+}
+.storeHero,
+.storeBanner {
+  display: grid;
+  gap: 8px;
+}
+.storeHero > small,
+.storeBanner > small {
+  color: var(--text-muted, #697184);
+  font-size: 14px;
+}
+.storeHeroPicked {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.storeHeroPicked li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid #e5e7ee;
+  border-radius: 12px;
+  background: #fff;
+  min-width: 0;
+}
+.storeHeroPicked li > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.storeHeroPicked .finderPhoto {
+  width: 44px;
+  height: 44px;
+}
+.storeHeroPicked button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: #697184;
+}
+.storeBannerPick {
+  cursor: pointer;
+}
+
+/* Preview: a small copy of the store's top. */
+.storePreview {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 150px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--look, #304fff) 10%, white), color-mix(in srgb, var(--look, #304fff) 24%, white) 60%);
+  border: 1px solid #e5e7ee;
+}
+.storePreviewBanner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.storePreview.hasBanner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, rgb(8 10 22 / 0.74), rgb(8 10 22 / 0.42) 55%, rgb(8 10 22 / 0.08));
+}
+.storePreviewPhotos {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 42%;
+  display: flex;
+  gap: 6px;
+  padding: 10px;
+  justify-content: flex-end;
+}
+.storePreviewPhotos img {
+  flex: 1 1 0;
+  max-width: 90px;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.storePreviewCopy {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 18px;
+  max-width: 58%;
+  color: #10152a;
+}
+.storePreviewCopy b {
+  font-size: 20px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.storePreviewCopy span {
+  font-size: 13px;
+  color: #697184;
+}
+.storePreview.hasBanner .storePreviewCopy b {
+  color: #fff;
+}
+.storePreview.hasBanner .storePreviewCopy span {
+  color: rgb(255 255 255 / 0.88);
+}
+.storePreviewCopy i {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--look, #304fff);
+  border-radius: 99px;
+  padding: 7px 14px;
+  margin-top: 4px;
+}
+@media (max-width: 560px) {
+  .storePreviewCopy {
+    max-width: none;
+  }
+  .storePreviewPhotos {
+    display: none;
+  }
+}
+
+/* The settings panel styles every label as a stacked field; these two are buttons. */
+.dx .prefPanel .storeLook label.storeAccentCustom,
+.dx .prefPanel .storeLook label.storeBannerPick {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.dx .prefPanel .storeLook .storeAccentCustom input[type="color"] {
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 999px;
+}
+.dx .prefPanel .storeLook h3 + p {
+  margin-top: -8px;
+}

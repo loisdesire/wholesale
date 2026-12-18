@@ -133,6 +133,12 @@ model Organization {
   // Reply to new customer messages automatically with an AI-drafted answer (Telegram and WhatsApp).
   // When off, staff press "Let AI respond" on a chat instead. Orders are still only ever drafted.
   aiAutoReply           Boolean  @default(true)
+  // The public store's front (src/lib/store-look.ts). Empty means the shared default text,
+  // the first product photos and the house blue.
+  storeHeadline         String?
+  storeTagline          String?
+  storeHeroProductIds   String[] @default([])
+  storeAccent           String?
   createdAt             DateTime @default(now())
 
   // Subscription/billing status — foundations only, not final pricing (see
@@ -151,6 +157,7 @@ model Organization {
   paystackAuthorizationCode String?
 
   mcpKeyHash                String?            @unique
+  storeBanner          StoreBanner?
   memberships          Membership[]
   products             Product[]
   stockMovements       StockMovement[]
@@ -815,4 +822,16 @@ model AgentActionCard {
   @@index([organizationId, status, createdAt])
   @@index([organizationId, conversationId, status])
   @@index([organizationId, dedupeKey])
+}
+
+/// The banner photo at the top of a business's public store. Kept out of Organization so the
+/// many plain reads of that row never pull image bytes. One per organization.
+model StoreBanner {
+  id             String       @id @default(cuid())
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  mimeType       String
+  data           Bytes
+  sizeBytes      Int
+  updatedAt      DateTime     @updatedAt
 }

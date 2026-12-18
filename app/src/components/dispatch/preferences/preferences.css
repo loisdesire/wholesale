@@ -169,10 +169,20 @@
   flex: none;
 }
 
-.dx .prefPanel .prefSlugInput input {
+/* One box: the "/chat/" prefix and the field share the wrapper's border. Doubled selector so it
+   beats the panel's general input rule. */
+.dx .prefPanel .prefSlugInput.prefSlugInput input {
+  flex: 1;
+  min-width: 0;
   border: 0;
+  box-shadow: none;
+  background: transparent;
   padding: 11px 4px;
   outline: none;
+}
+.dx .prefSlugInput:focus-within {
+  border-color: var(--accent, #2347f5);
+  box-shadow: 0 0 0 3px rgb(35 71 245 / 0.16);
 }
 
 .dx .prefCheckRow {

@@ -6,7 +6,10 @@ import { tenantDb } from "@/lib/db";
 import { Logo } from "@/components/logo";
 import { webChatUrl } from "@/lib/web-chat";
 import { PaymentStep, ProductsStep, ShareStep, ShopStep } from "./setup-steps";
+import { getStoreLookSettings } from "@/lib/store-look";
+import { StoreLookCard } from "@/app/(app)/operations/settings/store-look-card";
 import "./setup.css";
+import "@/components/dispatch/preferences/store-look.css";
 
 export const metadata = { title: "Set up your shop" };
 
@@ -34,6 +37,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     }),
   ]);
   if (!org) redirect("/dashboard");
+  const look = step === 4 ? await getStoreLookSettings(orgId) : null;
 
   return (
     <div className="setupPage">
@@ -61,7 +65,11 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
             products={products.map((p) => ({ id: p.id, name: p.name, priceCents: p.priceCents, imageId: p.images[0]?.id ?? null }))}
           />
         )}
-        {step === 4 && <ShareStep chatPath={webChatUrl(org.slug ?? orgId)} />}
+        {step === 4 && look && (
+          <ShareStep chatPath={webChatUrl(org.slug ?? orgId)}>
+            <StoreLookCard initial={look} storeKey={org.slug ?? orgId} lite />
+          </ShareStep>
+        )}
       </main>
     </div>
   );

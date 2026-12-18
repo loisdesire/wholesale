@@ -63,7 +63,7 @@
   border-radius: 9px;
   width: 33px;
   height: 33px;
-  background: #e8edff;
+  background: color-mix(in srgb, var(--blue) 12%, white);
   color: var(--blue);
   flex: none;
 }
@@ -205,7 +205,7 @@
   font-size: 13px;
   letter-spacing: 0.135em;
   text-transform: uppercase;
-  color: #2645df;
+  color: var(--blue);
   gap: 10px;
   font-weight: 700;
   overflow-wrap: anywhere;
@@ -371,7 +371,7 @@
 }
 .boutique .addStyle,
 .boutique .inBag {
-  background: #edf1ff;
+  background: color-mix(in srgb, var(--blue) 10%, white);
   color: var(--blue);
 }
 .boutique .inBag {
@@ -605,7 +605,7 @@ body:has(.buySheet[open]) {
   resize: none;
 }
 .boutique .quoteDone {
-  background: #eff3ff;
+  background: color-mix(in srgb, var(--blue) 8%, white);
   border-radius: 16px;
   padding: 22px;
 }
@@ -790,7 +790,7 @@ body:has(.buySheet[open]) {
 }
 @media (max-width: 520px) {
   .boutique .buyHero {
-    background: linear-gradient(130deg, #e9eeff, #ceddff);
+    background: linear-gradient(130deg, color-mix(in srgb, var(--blue) 11%, white), color-mix(in srgb, var(--blue) 24%, white));
   }
   .boutique .fashionImage {
     width: 100%;
@@ -1178,7 +1178,7 @@ body:has(.buySheet[open]) {
   font-weight: 600;
 }
 .boutique .chatProductAdd[aria-pressed="true"] {
-  background: #eef1ff;
+  background: color-mix(in srgb, var(--blue) 9%, white);
   color: var(--blue);
 }
 .boutique .chatOrder,
@@ -1212,7 +1212,7 @@ body:has(.buySheet[open]) {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: #eef1ff;
+  background: color-mix(in srgb, var(--blue) 9%, white);
   color: var(--blue);
 }
 .boutique .chatOrder ul {
@@ -1294,11 +1294,68 @@ body:has(.buySheet[open]) {
   font-size: 13px;
 }
 .boutique .chatChoices button:active {
-  background: #eef1ff;
+  background: color-mix(in srgb, var(--blue) 9%, white);
 }
 .boutique .chatProductOpen {
   flex: 1;
 }
 .boutique .chatProductAdd {
   margin-top: auto;
+}
+
+/* Each business's own store front (src/lib/store-look.ts): --blue is their button colour, and the
+   hero is tinted from it. */
+.boutique .buyHero {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--blue) 10%, white), color-mix(in srgb, var(--blue) 24%, white) 60%);
+}
+.boutique :is(.openBag, .heroCopy button, .buyAction):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--blue) 84%, black);
+}
+.boutique .heroBanner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* A banner photo: the words sit on a dark wash so they read on any photo. */
+.boutique .buyHero.hasBanner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(8 10 22 / 0.74), rgb(8 10 22 / 0.42) 55%, rgb(8 10 22 / 0.08));
+  z-index: 1;
+}
+.boutique .buyHero.hasBanner .heroCopy {
+  z-index: 2;
+}
+.boutique .buyHero.hasBanner .heroCopy h1 {
+  color: #fff;
+}
+.boutique .buyHero.hasBanner .heroCopy p {
+  color: rgb(255 255 255 / 0.88);
+}
+@media (max-width: 730px) {
+  /* Phones: the photo on top, the words underneath on the tint. */
+  .boutique .buyHero.hasBanner {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+  }
+  .boutique .buyHero.hasBanner::before {
+    display: none;
+  }
+  .boutique .heroBanner {
+    position: static;
+    height: 180px;
+  }
+  .boutique .buyHero.hasBanner .heroCopy {
+    width: auto;
+  }
+  .boutique .buyHero.hasBanner .heroCopy h1 {
+    color: inherit;
+  }
+  .boutique .buyHero.hasBanner .heroCopy p {
+    color: var(--muted);
+  }
 }

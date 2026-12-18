@@ -266,3 +266,20 @@
     height: 160px;
   }
 }
+
+.setupLook {
+  border: 1px solid #e5e7ee;
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.setupLook summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 15px;
+}
+.setupLook[open] summary {
+  margin-bottom: 14px;
+}
+.setupLook input:not([type="color"]) {
+  width: 100%;
+}

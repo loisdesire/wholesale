@@ -92,6 +92,7 @@ describe("end-to-end: WhatsApp message -> AI draft -> confirm -> paid -> fulfill
     await prisma.reportView.deleteMany();
     await prisma.membership.deleteMany();
     await prisma.user.deleteMany();
+    await prisma.storeBanner.deleteMany();
     await prisma.organization.deleteMany();
 
     // This test models "staff presses Let AI respond", so the automatic reply is off for this business.

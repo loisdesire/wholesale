@@ -86,9 +86,10 @@ export type WebChatProductView = {
   imageIds: string[];
 };
 
-export async function loadPublicCatalogue(organizationId: string): Promise<WebChatProductView[]> {
+/** `featuredIds`: products the owner put at the top of the store, loaded even past the first 40. */
+export async function loadPublicCatalogue(organizationId: string, featuredIds: string[] = []): Promise<WebChatProductView[]> {
   const db = tenantDb(organizationId);
-  const products = await db.product.findMany({
+  const firstPage = await db.product.findMany({
     where: { organizationId, active: true },
     orderBy: { name: "asc" },
     take: 40,
@@ -96,6 +97,14 @@ export async function loadPublicCatalogue(organizationId: string): Promise<WebCh
       images: { orderBy: { position: "asc" }, take: 8, select: { id: true } },
     },
   });
+  const missing = featuredIds.filter((id) => !firstPage.some((p) => p.id === id)).slice(0, 3);
+  const extra = missing.length
+    ? await db.product.findMany({
+        where: { organizationId, active: true, id: { in: missing } },
+        include: { images: { orderBy: { position: "asc" }, take: 8, select: { id: true } } },
+      })
+    : [];
+  const products = [...firstPage, ...extra];
   if (products.length === 0) return [];
 
   const stockMap = await getStockBreakdownByProduct(

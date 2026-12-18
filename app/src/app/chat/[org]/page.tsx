@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getWebChatOrg, loadPublicCatalogue } from "@/lib/web-chat";
 import { WebChatClient } from "./web-chat-client";
+import { getStoreLook } from "@/lib/store-look";
 
 export const dynamic = "force-dynamic";
 
@@ -43,13 +44,22 @@ export default async function PublicWebChatPage({
     );
   }
 
-  const catalogue = await loadPublicCatalogue(org.id);
+  const look = await getStoreLook(org.id);
+  const catalogue = await loadPublicCatalogue(org.id, look.heroProductIds);
+  const storeKey = org.slug ?? org.id;
 
   return (
     <WebChatClient
-      orgId={org.slug ?? org.id}
+      orgId={storeKey}
       businessName={org.name}
       catalogue={catalogue}
+      look={{
+        headline: look.headline,
+        tagline: look.tagline,
+        accent: look.accent,
+        heroProductIds: look.heroProductIds,
+        bannerSrc: look.bannerVersion ? `/api/chat/${storeKey}/banner?v=${look.bannerVersion}` : null,
+      }}
     />
   );
 }

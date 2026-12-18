@@ -7,6 +7,8 @@ import { auth } from "@/lib/auth";
 import { SlaSettingsError, updateSlaOverrides } from "@/lib/sla-settings";
 import { prisma } from "@/lib/prisma";
 import { SLA_FIELDS, type SlaKey } from "@/lib/ops-config";
+import { removeStoreBanner, saveStoreBanner, saveStoreLook } from "@/lib/store-look";
+import { suggestStoreCopy } from "@/lib/ai/store-copy";
 
 export type FormState = { error: string | null; saved?: boolean };
 
@@ -122,4 +124,52 @@ export async function disconnectTelegramAction(_prev: FormState, _formData: Form
   await disconnectTelegram(session.user.organizationId);
   revalidatePath("/operations/settings");
   return { error: null, saved: true };
+}
+
+/** The store front: headline, line, featured products and button colour. */
+export async function updateStoreLookAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await auth();
+  if (!session) throw new Error("Not signed in.");
+  const result = await saveStoreLook(session.user.organizationId, session.user.role, {
+    headline: String(formData.get("storeHeadline") ?? ""),
+    tagline: String(formData.get("storeTagline") ?? ""),
+    accent: String(formData.get("storeAccent") ?? ""),
+    heroProductIds: String(formData.get("storeHeroProductIds") ?? "").split(",").filter(Boolean),
+  });
+  if (result.error) return { error: result.error };
+  revalidatePath("/operations/settings");
+  revalidatePath("/setup");
+  return { error: null, saved: true };
+}
+
+export async function uploadStoreBannerAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await auth();
+  if (!session) throw new Error("Not signed in.");
+  const file = formData.get("banner");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a photo first." };
+  const result = await saveStoreBanner(session.user.organizationId, session.user.role, {
+    type: file.type,
+    size: file.size,
+    bytes: new Uint8Array(await file.arrayBuffer()),
+  });
+  if (result.error) return { error: result.error };
+  revalidatePath("/operations/settings");
+  return { error: null, saved: true };
+}
+
+export async function removeStoreBannerAction(_prev: FormState, _formData: FormData): Promise<FormState> {
+  const session = await auth();
+  if (!session) throw new Error("Not signed in.");
+  const result = await removeStoreBanner(session.user.organizationId, session.user.role);
+  if (result.error) return { error: result.error };
+  revalidatePath("/operations/settings");
+  return { error: null, saved: true };
+}
+
+/** Fills the form with an AI-written headline and line; nothing is saved until the owner saves. */
+export async function suggestStoreCopyAction(): Promise<{ headline: string; tagline: string } | { error: string }> {
+  const session = await auth();
+  if (!session) throw new Error("Not signed in.");
+  if (session.user.role !== "OWNER") return { error: "Only an owner can change the store front." };
+  return suggestStoreCopy(session.user.organizationId);
 }
