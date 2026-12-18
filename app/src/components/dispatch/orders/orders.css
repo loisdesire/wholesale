@@ -1041,3 +1041,69 @@
     flex: none;
   }
 }
+
+/* New order: one search box that lists customers; picking one collapses it to a row. */
+.dx .orderUI .buyerSearch {
+  display: grid;
+  gap: 8px;
+}
+.dx .orderUI .buyerSearch ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  border: 1px solid var(--line, #e5e7ee);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.dx .orderUI .buyerSearch li + li {
+  border-top: 1px solid var(--line, #e5e7ee);
+}
+.dx .orderUI .buyerSearch li button,
+.dx .orderUI .buyerPicked {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #fff;
+  text-align: left;
+}
+.dx .orderUI .buyerSearch li button:hover {
+  background: #f5f7fc;
+}
+.dx .orderUI .buyerSearch strong,
+.dx .orderUI .buyerPicked strong {
+  font-weight: 560;
+  font-size: 15px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dx .orderUI .buyerSearch small,
+.dx .orderUI .buyerPicked small {
+  color: var(--muted, #697184);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.dx .orderUI .buyerEmpty {
+  padding: 12px 14px;
+  color: var(--muted, #697184);
+  font-size: 14px;
+}
+.dx .orderUI .buyerPicked {
+  border: 1px solid var(--accent, #2347f5);
+  border-radius: 12px;
+  background: #f4f6ff;
+}
+.dx .orderUI .buyerPicked > span {
+  display: grid;
+  min-width: 0;
+}
+.dx .orderUI .buyerPicked button {
+  color: var(--accent, #2347f5);
+  font-weight: 560;
+  font-size: 14px;
+}

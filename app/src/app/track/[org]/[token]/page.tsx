@@ -125,7 +125,7 @@ export default async function TrackPage({
           </ul>
         </section>
 
-        {view.shipments.length > 0 ? (
+        {view.shipments.length > 1 || view.shipments.some((s) => s.carrier || s.trackingReference) ? (
           <section className="trackCard">
             <h2>Shipments</h2>
             <ul className="trackList">

@@ -61,11 +61,7 @@ export default async function NewProductPage({
       <div className="between heading">
         <div>
           <h1>{from ? "New variant" : "New product"}</h1>
-          <p>
-            {from
-              ? "A separate SKU with its own stock."
-              : "Add a product and its opening stock."}
-          </p>
+          {from && <p>A separate SKU with its own stock.</p>}
         </div>
       </div>
 

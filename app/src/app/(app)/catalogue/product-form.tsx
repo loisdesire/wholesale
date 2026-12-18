@@ -42,10 +42,7 @@ export function ProductForm({
 
   const initialAttributes: AttributeRow[] = defaultValues?.attributes
     ? Object.entries(defaultValues.attributes).map(([key, value]) => ({ key, value }))
-    : [
-        { key: "colour", value: "" },
-        { key: "size", value: "" },
-      ];
+    : [];
   const [attributes, setAttributes] = useState<AttributeRow[]>(initialAttributes);
   const [tiers, setTiers] = useState<PriceTierRow[]>(
     (defaultValues?.priceTiers ?? []).map((t) => ({

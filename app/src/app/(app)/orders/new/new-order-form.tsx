@@ -17,6 +17,13 @@ import { resolveUnitPriceCents } from "@/lib/pricing";
 import type { PickerCustomer } from "@/lib/customer-picker";
 import { ProductPhoto } from "@/components/dispatch/orders/product-photo";
 
+/** Web and Telegram customers have an internal key, not a phone number. */
+function contactOf(phone: string) {
+  if (phone.startsWith("web_")) return "Web chat visitor";
+  if (phone.startsWith("tg_")) return "Telegram user";
+  return phone;
+}
+
 type ProductOption = {
   id: string;
   sku: string;
@@ -202,38 +209,46 @@ export function NewOrderForm({
 
             {customerMode === "existing" ? (
               <>
-                <label>
-                  Search customers
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search customers by name or phone"
-                    aria-label="Search customers by name or phone"
-                  />
-                </label>
-                <label>
-                  Buyer
-                  <select
-                    name="customerId"
-                    value={selectedCustomerId}
-                    onChange={(e) => setSelectedCustomerId(e.target.value)}
-                    required
-                  >
-                    <option value="">
-                      {searching
-                        ? "Searching…"
-                        : shownOptions.length === 0
-                          ? "No customers match"
-                          : "Select customer"}
-                    </option>
-                    {shownOptions.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name ?? "Unnamed"} ({c.phone})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <input type="hidden" name="customerId" value={selectedCustomerId} />
+                {selectedKnown ? (
+                  <div className="buyerPicked">
+                    <span>
+                      <strong>{selectedKnown.name ?? "Unnamed"}</strong>
+                      <small>{contactOf(selectedKnown.phone)}</small>
+                    </span>
+                    <button type="button" onClick={() => setSelectedCustomerId("")}>
+                      Change
+                    </button>
+                  </div>
+                ) : (
+                  <div className="buyerSearch">
+                    <input
+                      type="search"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search by name or phone"
+                      aria-label="Search customers by name or phone"
+                    />
+                    <ul role="listbox" aria-label="Customers">
+                      {shownOptions.slice(0, 6).map((c) => (
+                        <li key={c.id}>
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={false}
+                            onClick={() => setSelectedCustomerId(c.id)}
+                          >
+                            <strong>{c.name ?? "Unnamed"}</strong>
+                            <small>{contactOf(c.phone)}</small>
+                          </button>
+                        </li>
+                      ))}
+                      {shownOptions.length === 0 && (
+                        <li className="buyerEmpty">{searching ? "Searching..." : "No customers match"}</li>
+                      )}
+                    </ul>
+                  </div>
+                )}
               </>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
@@ -292,7 +307,7 @@ export function NewOrderForm({
                         >
                           {products.map((p) => (
                             <option key={p.id} value={p.id}>
-                              {p.name} ({p.sku}), {p.stock} available
+                              {p.name}, {p.stock} left
                             </option>
                           ))}
                         </select>
@@ -372,8 +387,7 @@ export function NewOrderForm({
             />
           </label>
           <small>
-            Drafts stay editable and don&apos;t affect inventory. Confirm on the
-            next step to reserve stock.
+            Stock is reserved when you confirm the order.
           </small>
           {/* On phones this becomes the fixed bottom action bar and replaces the tab bar
               (MOBILE.md); on wider screens .confirmBar is display: contents. */}

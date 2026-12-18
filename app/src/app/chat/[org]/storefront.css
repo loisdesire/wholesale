@@ -1004,3 +1004,67 @@ body:has(.buySheet[open]) {
   text-align: center;
   color: #727991;
 }
+
+/* Hero: the shop's own first photos on the right instead of a shared stock image. */
+.boutique .heroPhotos {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 46%;
+  display: flex;
+  gap: 10px;
+  padding: 18px;
+  justify-content: flex-end;
+}
+.boutique .heroPhotos .goods {
+  flex: 1 1 0;
+  max-width: 220px;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 18px;
+  aspect-ratio: auto;
+}
+.boutique .heroCopy p {
+  color: var(--muted);
+  font-size: 16px;
+  margin: -14px 0 24px;
+}
+.boutique .chatFab svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.boutique .buyHero:has(.heroPhotos) .heroCopy {
+  width: 52%;
+}
+@media (max-width: 730px) {
+  /* Phones: words first, then the photos in a row underneath. */
+  .boutique .buyHero:has(.heroPhotos) {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+  }
+  .boutique .heroPhotos {
+    order: 2;
+  }
+  .boutique .buyHero:has(.heroPhotos) .heroCopy {
+    width: auto;
+    padding-bottom: 14px;
+  }
+  .boutique .heroPhotos {
+    position: static;
+    width: auto;
+    height: 120px;
+    padding: 0 4% 18px;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+  .boutique .heroPhotos .goods {
+    max-width: none;
+  }
+  .boutique .heroCopy h1 {
+    font-size: 30px;
+  }
+  .boutique .heroCopy p {
+    font-size: 14px;
+  }
+}

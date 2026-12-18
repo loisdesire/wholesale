@@ -84,11 +84,7 @@ export function ImportFlow() {
       <div className="between heading">
         <div>
           <h1>{review ? "Review products" : "Import & export"}</h1>
-          <p>
-            {review
-              ? "Only approved rows are saved."
-              : "Upload a CSV of products."}
-          </p>
+          {review && <p>Only approved rows are saved.</p>}
         </div>
         <span className="batchStep">Step {review ? 2 : 1} of 2</span>
       </div>

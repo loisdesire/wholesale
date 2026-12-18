@@ -361,6 +361,9 @@ export function WebChatClient({
     return () => URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
+  // The shop's own products, not a stock photo: a spice trader's store shouldn't show dresses.
+  const heroPhotos = useMemo(() => catalogue.filter((p) => p.imageId).slice(0, 3), [catalogue]);
+
   const list = useMemo(() => {
     const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const filtered = catalogue.filter((p) => {
@@ -575,8 +578,8 @@ export function WebChatClient({
             <Search />
             <input
               type="search"
-              aria-label="Search styles"
-              placeholder="Search styles, colours or SKUs"
+              aria-label="Search products"
+              placeholder="Search products"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => {
@@ -618,14 +621,16 @@ export function WebChatClient({
       <div className="buyWidth">
         {!favorites && !search && (
           <section className="buyHero">
-            <div className="fashionImage" />
+            {heroPhotos.length > 0 && (
+              <div className="heroPhotos" aria-hidden="true">
+                {heroPhotos.map((p) => (
+                  <ProductPhoto key={p.id} orgId={orgId} item={p} />
+                ))}
+              </div>
+            )}
             <div className="heroCopy">
-              <div className="eyebrow">{businessName}</div>
-              <h1>
-                Bold styles.
-                <br />
-                Wholesale prices.
-              </h1>
+              <h1>Buy in bulk, pay less.</h1>
+              <p>Pick what you want, or ask us anything in chat.</p>
               <button type="button" onClick={scrollToBrowse}>
                 Shop collection <ArrowDown />
               </button>
@@ -664,7 +669,7 @@ export function WebChatClient({
               aria-pressed={!available}
               onClick={() => setAvailable(false)}
             >
-              All styles
+              All products
             </button>
             <label>
               <input

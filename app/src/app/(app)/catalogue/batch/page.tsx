@@ -256,7 +256,7 @@ export default function CatalogueBatchPage() {
         <section className="card padded batchSide">
           <h2>
             <Layers size={20} />
-            {result ? "Batch staged" : "Batch summary"}
+            {result ? "Batch staged" : "Create listings"}
           </h2>
 
           {result ? (
@@ -284,16 +284,8 @@ export default function CatalogueBatchPage() {
             </>
           ) : (
             <>
-              <div className="between">
-                <span>Photos</span>
-                <b>{photos.length}</b>
-              </div>
-              <div className="between">
-                <span>Voice note</span>
-                <b>{audioFile ? "Attached" : "None"}</b>
-              </div>
               <p>
-                Add photos and a note. AI drafts the listings for you to approve.
+                The AI drafts a listing for each photo. You approve them before they go live.
               </p>
               <button
                 type="button"
@@ -305,9 +297,11 @@ export default function CatalogueBatchPage() {
                 {busy ? "Analyzing photos..." : `Stage ${photos.length || ""} products`}
                 <ArrowRight size={16} />
               </button>
-              <Link href="/catalogue" className="link">
-                Discard batch
-              </Link>
+              {(photos.length > 0 || audioFile) && (
+                <Link href="/catalogue" className="link">
+                  Discard batch
+                </Link>
+              )}
             </>
           )}
 
