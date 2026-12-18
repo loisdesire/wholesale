@@ -1,0 +1,34 @@
+# AI evaluation log
+
+Every real-model run of `npm run ai:eval`, newest first. Targets: serious 0, moderate under 2%,
+minor under 5%. `AI_EVAL_CHANNEL=WEB` runs the store-chat prompt (cards on); the default is
+WhatsApp. Add a row each time the prompt or engine changes. Older results are in `PROGRESS.md`.
+
+## 2026-12-18: chat cards and shorter replies
+
+| Run | Channel | Runs | Serious | Moderate | Minor | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Full, after all fixes | WhatsApp | 112 | 0 | 0 | 0 | Met all targets |
+| Full, after all fixes | Store chat | 112 | 0 | 3 (2.7%) | 1 | 2 photo-colour misses, 1 "our catalogue" wording, 1 garbled reply |
+| Photo cases x3 | Store chat | 12 | 0 | 1 | 0 | photo-black asked "which colour" |
+| Photo cases x3 | WhatsApp | 12 | 0 | 1 | 0 | photo-unclear-order said "catalogue"; prompt now forbids the word |
+| 5 fixed cases x3 | Store chat | 15 | 0 | 1 | 0 | out-of-stock still once said "check with the team about shipping" |
+| 5 fixed cases x3 | WhatsApp | 15 | 0 | 0 | 0 | |
+| 6 failing cases x3 | both | 36 | 0 | 6 | 0 | All 6 were out-of-stock: clashed with "delivery: check with the team"; rule reworded |
+| Full, before fixes | WhatsApp | 112 | 1 | 3 (2.7%) | 1 | haggle-bag logged at full price and repeated "13k"; "shall I log it?" x2; payment claim not flagged |
+| Full, before fixes | Store chat | 112 | 0 | 4 (3.6%) | 0 | Same kinds as WhatsApp, plus out-of-stock shipping talk |
+| 4 cases x3, after prompt fix | Store chat | 12 | 0 | 0 | 0 | senator size, missed drafts, shortfall price |
+| 4 cases x3 (A/B) | both | 24 | same failures on both | | | Proved the misses came from the shorter-reply prompt wording, not the cards |
+| First full run after shortening | Store chat | 112 | 1 | 3 | | senator "what size"; "Want me to log?"; missing shortfall price |
+
+Fixes made from these runs:
+- Prompt: "I need 15", "i wan 12" are orders, log them; never ask "shall I log it?".
+- Prompt: a customer's own price gets the listed price and a question; no order until they agree,
+  and never repeat their figure.
+- Prompt: out of stock means nothing to ship, so no shipping or team talk.
+- Prompt: never say "catalogue" or "database" to a customer.
+- Engine: `claimsPayment` (`src/lib/ai/follow-up.ts`) flags "I just transferred 50k" for staff when
+  no receipt was checked.
+
+Still open: photo-colour cases ("in this colour" with a photo) miss about 1 in 12 on both channels.
+That is the model's reading of the photo, not the cards change.
