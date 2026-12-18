@@ -4,6 +4,17 @@ Every real-model run of `npm run ai:eval`, newest first. Targets: serious 0, mod
 minor under 5%. `AI_EVAL_CHANNEL=WEB` runs the store-chat prompt (cards on); the default is
 WhatsApp. Add a row each time the prompt or engine changes. Older results are in `PROGRESS.md`.
 
+## 2026-12-18 (night): live Telegram loop fixes
+
+| Run | Channel | Runs | Serious | Moderate | Minor | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Full | WhatsApp/Telegram | - | - | - | - | Stopped early at the user's request; not scored |
+| Browser check | Store chat | 2 | | | | "That's enough" lists the bag, Check out / Keep shopping; "Check out" logs it |
+
+Found in a live Telegram chat, not by the eval: tapping "Both minimums" and "Yes!!!" never logged
+the order, "Choices:" leaked into text, every reply said "bro". The eval's cases are single clean
+turns; real multi-turn chats like this one should become eval cases.
+
 ## 2026-12-18 (evening): the AI sees the store bag
 
 | Run | Channel | Runs | Serious | Moderate | Minor | Notes |
