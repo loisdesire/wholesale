@@ -2,7 +2,7 @@ import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
 // "/opengraph-image" is the preview picture for the site's address: link crawlers aren't signed in.
-const PUBLIC_PREFIXES = ["/login", "/images", "/track", "/chat", "/privacy", "/terms", "/opengraph-image"];
+const PUBLIC_PREFIXES = ["/login", "/signup", "/images", "/track", "/chat", "/privacy", "/terms", "/opengraph-image"];
 
 export default auth((req) => {
   const isExactRoot = req.nextUrl.pathname === "/";
@@ -15,7 +15,7 @@ export default auth((req) => {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (isLoggedIn && (req.nextUrl.pathname.startsWith("/login") || isExactRoot)) {
+  if (isLoggedIn && (req.nextUrl.pathname.startsWith("/login") || req.nextUrl.pathname.startsWith("/signup") || isExactRoot)) {
     return NextResponse.redirect(new URL("/dashboard", req.nextUrl.origin));
   }
 });

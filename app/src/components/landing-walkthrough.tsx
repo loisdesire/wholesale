@@ -75,7 +75,7 @@ export function LandingHeader() {
           <Link href="/login" className="demoText">
             Sign in
           </Link>
-          <Link href="/login" className="pill ink">
+          <Link href="/signup" className="pill ink">
             Get started <ArrowUpRight />
           </Link>
           <button

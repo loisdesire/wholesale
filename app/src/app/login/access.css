@@ -253,3 +253,14 @@
     font-size: clamp(28px, 7vw, 37px);
   }
 }
+
+/* "New here? Create an account" / "Already have an account? Sign in" */
+.accessSwitch {
+  margin-top: 18px;
+  font-size: 14px;
+  color: #697184;
+}
+.accessSwitch a {
+  color: #304fff;
+  font-weight: 600;
+}

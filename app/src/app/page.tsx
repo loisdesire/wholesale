@@ -170,7 +170,7 @@ export default function LandingPage() {
             stock in sync. All in one workspace for your team.
           </p>
           <div className="siteActions">
-            <Link href="/login" className="pill electric">
+            <Link href="/signup" className="pill electric">
               Get started <ArrowRight />
             </Link>
             <Link href="/login" className="pill seeDemo">
@@ -243,7 +243,7 @@ export default function LandingPage() {
                 </p>
               ))}
               <Link
-                href="/login"
+                href="/signup"
                 className={`pill ${i === 1 ? "electric" : "ink"}`}
               >
                 Try {p.name} <ArrowRight />
@@ -271,7 +271,7 @@ export default function LandingPage() {
       <div className="outro">
         <Star />
         <h2>Ready for your next order?</h2>
-        <Link href="/login" className="pill ink">
+        <Link href="/signup" className="pill ink">
           Get started <ArrowRight />
         </Link>
       </div>

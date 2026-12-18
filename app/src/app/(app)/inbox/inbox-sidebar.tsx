@@ -109,7 +109,7 @@ export function InboxSidebar({
             <span className="threadText">
               <span className="threadLine">
                 <b>{x.customerName}</b>
-                <time dateTime={x.lastMessageAt}>{formatRelativeTime(new Date(x.lastMessageAt))}</time>
+                <time dateTime={x.lastMessageAt} suppressHydrationWarning>{formatRelativeTime(new Date(x.lastMessageAt))}</time>
               </span>
               <span className="threadLine">
                 <small>

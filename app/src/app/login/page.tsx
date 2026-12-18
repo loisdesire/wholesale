@@ -33,6 +33,9 @@ export default async function LoginPage({
             Sign in to manage your orders and conversations.
           </p>
           <LoginForm callbackUrl={callbackUrl} />
+          <p className="accessSwitch">
+            New here? <Link href="/signup">Create an account</Link>
+          </p>
         </div>
 
         <small className="accessHint">

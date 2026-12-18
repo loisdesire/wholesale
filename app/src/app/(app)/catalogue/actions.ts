@@ -38,7 +38,7 @@ async function tryDescribeImage(mimeType: string, base64: string): Promise<strin
   }
 }
 
-export type FormState = { error: string | null };
+export type FormState = { error: string | null; saved?: boolean };
 
 // Reasons staff can record by hand, and which way each one moves stock. Only a
 // manual adjustment can go either way; the rest have one meaningful direction.
@@ -222,6 +222,11 @@ export async function createProductAction(
   }
 
   revalidatePath("/catalogue");
+  // The setup flow adds several products in a row without leaving the page.
+  if (formData.get("stay") === "1") {
+    revalidatePath("/setup");
+    return { error: null, saved: true };
+  }
   redirect(`/catalogue/${productId}`);
 }
 

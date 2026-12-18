@@ -686,7 +686,6 @@ export function WebChatClient({
                 >
                   <ProductPhoto orgId={orgId} item={p} />
                   <strong>{p.name}</strong>
-                  <small>{p.variant || "Standard"}</small>
                   {p.moq > 1 && <small>Min. {p.moq}</small>}
                 </button>
                 {renderHeart(p)}

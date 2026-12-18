@@ -1,0 +1,268 @@
+/* Post-sign-up setup: one focused card, one step at a time. */
+.setupPage {
+  min-height: 100dvh;
+  background: #f6f7fb;
+  padding: 20px 16px 48px;
+  color: #141927;
+}
+.setupTop {
+  max-width: 560px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.setupSkipAll,
+.setupSkip {
+  color: #697184;
+  font-size: 14px;
+  font-weight: 500;
+}
+.setupCard {
+  max-width: 560px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid #e5e7ee;
+  border-radius: 20px;
+  padding: 28px;
+}
+.setupProgress {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.setupProgress span {
+  height: 4px;
+  border-radius: 4px;
+  background: #e9ecf4;
+}
+.setupProgress span.on {
+  background: #304fff;
+}
+.setupStepLabel {
+  display: block;
+  margin-top: 12px;
+  color: #697184;
+  font-size: 13px;
+}
+.setupForm {
+  display: grid;
+  gap: 16px;
+  margin-top: 6px;
+}
+.setupForm h1 {
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.setupForm > p {
+  margin: -8px 0 4px;
+  color: #697184;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.setupForm label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 560;
+}
+.setupForm label small {
+  font-weight: 400;
+  color: #697184;
+  font-size: 12px;
+}
+.setupForm input,
+.setupForm textarea {
+  width: 100%;
+  border: 1px solid #dfe2ea;
+  border-radius: 11px;
+  padding: 11px 13px;
+  font: inherit;
+  font-weight: 400;
+  background: #fff;
+}
+.setupForm textarea {
+  resize: none;
+  line-height: 1.5;
+}
+.setupForm input:focus,
+.setupForm textarea:focus {
+  outline: 2px solid #304fff33;
+  border-color: #304fff;
+}
+.setupPrefix {
+  display: flex;
+  align-items: center;
+  border: 1px solid #dfe2ea;
+  border-radius: 11px;
+  overflow: hidden;
+}
+.setupPrefix em {
+  font-style: normal;
+  color: #697184;
+  padding-left: 13px;
+  font-weight: 400;
+}
+.setupPrefix input {
+  border: 0;
+  padding-left: 2px;
+}
+.setupPrefix:focus-within {
+  outline: 2px solid #304fff33;
+  border-color: #304fff;
+}
+.setupPrefix input:focus {
+  outline: none;
+}
+.setupError {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #ffeff0;
+  color: #b1363c;
+  font-size: 14px;
+}
+.setupActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 6px;
+}
+.setupActions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.setupAdded {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.setupAdded li {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid #eef0f5;
+  border-radius: 12px;
+}
+.setupAdded img,
+.setupNoPhoto {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #f1f3f8;
+}
+.setupAdded b {
+  font-size: 14px;
+  font-weight: 560;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.setupAdded small {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.setupProduct {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 16px;
+  padding: 16px;
+  border: 1px dashed #cfd5e6;
+  border-radius: 14px;
+}
+.setupPhoto {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 12px;
+  background: #f4f6ff;
+  display: grid !important;
+  place-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  color: #304fff;
+}
+.setupPhoto span {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.setupPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.setupPhoto input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.setupProductFields {
+  display: grid;
+  gap: 12px;
+}
+.setupTwo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.setupProductFields .btn {
+  justify-self: start;
+}
+.setupBatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #304fff;
+  font-size: 14px;
+  font-weight: 560;
+}
+.setupLink {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #f4f6ff;
+}
+.setupLink code {
+  font-size: 14px;
+  word-break: break-all;
+  color: #141927;
+}
+.setupLink div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.setupLink .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.setupNote {
+  color: #697184;
+  font-size: 14px;
+}
+@media (max-width: 560px) {
+  .setupCard {
+    padding: 22px 18px;
+    border-radius: 18px;
+  }
+  .setupProduct {
+    grid-template-columns: 1fr;
+  }
+  .setupPhoto {
+    width: 100%;
+    height: 160px;
+  }
+}
