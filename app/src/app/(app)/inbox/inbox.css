@@ -123,6 +123,24 @@
   height: 48px;
 }
 
+/* On a computer the inbox fills everything under the top bar, like any chat app: no card, no
+   margins around it, so the conversation gets every pixel of a short screen. */
+@media (min-width: 768px) {
+  .dx article:has(> .mail),
+  .dx article:has(.mail) {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .dx .mail.card.card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    height: calc(100dvh - 72px);
+    min-height: 420px;
+  }
+}
+
 /* Mail split layout */
 .dx .mail {
   display: grid;
