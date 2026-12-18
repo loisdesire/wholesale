@@ -173,8 +173,8 @@ export default function LandingPage() {
             <Link href="/signup" className="pill electric">
               Get started <ArrowRight />
             </Link>
-            <Link href="/login" className="pill seeDemo">
-              <Play fill="currentColor" /> Explore demo
+            <Link href="#how" className="pill seeDemo">
+              <Play fill="currentColor" /> See how it works
             </Link>
           </div>
         </div>
