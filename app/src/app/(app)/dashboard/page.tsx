@@ -282,7 +282,7 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e5e7ee] pt-3.5 text-[12px] text-[#697184]">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e5e7ee] pt-3.5 text-[13px] text-[#697184]">
             <span className="flex items-center gap-1.5">
               <span className="inline-block size-2 rounded-full bg-[#068151]" />
               Web chat live

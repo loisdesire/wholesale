@@ -395,7 +395,7 @@
   background: #fafbfc;
   color: #646e80;
   border-top: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -555,7 +555,7 @@
   .dx .threshold {
     grid-template-columns: 1fr 65px 65px;
     gap: 6px;
-    font-size: 12px;
+    font-size: 13px;
   }
   .dx .threshold.single {
     grid-template-columns: 1fr 65px auto;
@@ -586,10 +586,10 @@
   }
   .dx .feed select {
     padding: 8px 6px;
-    font-size: 12px;
+    font-size: 13px;
   }
   .dx .segments button {
-    font-size: 12px;
+    font-size: 13px;
     padding: 7px 9px;
   }
   .dx .noticePage .tools {
@@ -597,7 +597,7 @@
   }
   .dx .noticePage .tools button,
   .dx .noticePage .tools a {
-    font-size: 12px;
+    font-size: 13px;
     padding: 0 9px;
   }
   .dx .prefRow .action {
@@ -836,4 +836,25 @@
   .dx .tgConnect {
     margin-left: 0;
   }
+}
+
+/* Text size: Normal / Large / Larger, set on <html data-text> (see src/lib/text-size.ts). */
+.dx .textSize {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line, #e5e7ee);
+  padding-top: 20px;
+}
+.dx .textSize > span {
+  font-weight: 600;
+}
+.dx .textSize .segments {
+  width: max-content;
+  max-width: 100%;
+}
+.dx .textSize .textSize-large {
+  font-size: 1.1em;
+}
+.dx .textSize .textSize-larger {
+  font-size: 1.22em;
 }

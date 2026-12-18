@@ -27,6 +27,7 @@ import { TelegramCard } from "./telegram-card";
 import { McpKeyCard } from "./mcp-key-card";
 import { CustomerMessagesForm } from "./customer-messages-form";
 import { SlaSettingsForm } from "./settings-form";
+import { TextSizeControl } from "@/components/dispatch/preferences/text-size-control";
 
 type TabName =
   | "Profile"
@@ -129,6 +130,7 @@ export function SettingsTabs({
               <input type="email" value={userEmail} readOnly disabled />
             </label>
             <small>Profile details are tied to your workspace sign-in.</small>
+            <TextSizeControl />
           </div>
         )}
 

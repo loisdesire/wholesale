@@ -58,7 +58,7 @@ export function SeverityBadge({ severity }: { severity: string }) {
 function Badge({ label, tone }: { label: string; tone: Tone }) {
   return (
     <span
-      className={`status inline-flex items-center whitespace-nowrap rounded-full px-[9px] py-[5px] text-[12px] font-[550] ${TONE_CLASSES[tone]}`}
+      className={`status inline-flex items-center whitespace-nowrap rounded-full px-[9px] py-[5px] text-[13px] font-[550] ${TONE_CLASSES[tone]}`}
     >
       {label}
     </span>

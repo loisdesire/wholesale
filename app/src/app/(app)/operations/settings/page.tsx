@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { webChatUrl } from "@/lib/web-chat";
 import "@/components/dispatch/preferences/preferences.css";
 import { SettingsTabs } from "./settings-tabs";
+import { TextSizeControl } from "@/components/dispatch/preferences/text-size-control";
 import { isWhatsAppConfigured } from "@/lib/whatsapp";
 
 export const metadata = { title: "Settings" };
@@ -28,8 +29,9 @@ export default async function OperationsSettingsPage({
             Back to Operations
           </Link>
         </div>
-        <div className="card padded">
-          <p>Only an owner can change these.</p>
+        <div className="card padded prefPanel" style={{ display: "grid", gap: 20 }}>
+          <TextSizeControl />
+          <p>Only an owner can change the other settings.</p>
         </div>
       </>
     );

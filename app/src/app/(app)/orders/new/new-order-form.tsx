@@ -17,13 +17,8 @@ import { formatMoney } from "@/lib/format";
 import { resolveUnitPriceCents } from "@/lib/pricing";
 import type { PickerCustomer } from "@/lib/customer-picker";
 import { ProductPhoto } from "@/components/dispatch/orders/product-photo";
-
-/** Web and Telegram customers have an internal key, not a phone number. */
-function contactOf(phone: string) {
-  if (phone.startsWith("web_")) return "Web chat visitor";
-  if (phone.startsWith("tg_")) return "Telegram user";
-  return phone;
-}
+import { ProductFinder } from "@/components/dispatch/orders/product-finder";
+import { contactLabel as contactOf } from "@/lib/contact-label";
 
 type ProductOption = {
   id: string;
@@ -113,11 +108,8 @@ export function NewOrderForm({
     () => new Map(products.map((p) => [p.id, p])),
     [products],
   );
-  const [cart, setCart] = useState<CartLine[]>(() =>
-    products[0]
-      ? [{ productId: products[0].id, quantity: Math.max(1, products[0].moq) }]
-      : [],
-  );
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [finderOpen, setFinderOpen] = useState(false);
 
   const agreedFor = (productId: string) =>
     customerMode === "existing"
@@ -142,18 +134,16 @@ export function NewOrderForm({
     );
   }
 
-  function addProductLine() {
-    if (products.length === 0) return;
-    const next =
-      products.find(
-        (p) => p.stock > 0 && !cart.some((l) => l.productId === p.id),
-      ) ??
-      products.find((p) => !cart.some((l) => l.productId === p.id)) ??
-      products[0];
-    setCart((prev) => [
-      ...prev,
-      { productId: next.id, quantity: Math.max(1, next.moq) },
-    ]);
+  /** Picking something already on the order adds one more of it instead of a second line. */
+  function pickProduct(id: string) {
+    const p = productMap.get(id);
+    if (!p) return;
+    setCart((prev) =>
+      prev.some((l) => l.productId === id)
+        ? prev.map((l) => (l.productId === id ? { ...l, quantity: l.quantity + 1 } : l))
+        : [...prev, { productId: id, quantity: Math.max(1, p.moq) }],
+    );
+    setFinderOpen(false);
   }
 
   function removeLine(index: number) {
@@ -285,7 +275,8 @@ export function NewOrderForm({
             ) : (
               <>
                 {cart.map((line, i) => {
-                  const product = productMap.get(line.productId) ?? products[0];
+                  const product = productMap.get(line.productId);
+                  if (!product) return null;
                   const unitPrice = unitPriceFor(product, line.quantity);
                   const isAgreed = agreedFor(product.id) != null;
                   return (
@@ -295,27 +286,16 @@ export function NewOrderForm({
                           imageId={product.imageId}
                           name={product.name}
                         />
-                        <select
-                          aria-label="Product"
-                          value={line.productId}
-                          onChange={(e) => {
-                            const nextProd = productMap.get(e.target.value);
-                            updateLine(i, {
-                              productId: e.target.value,
-                              quantity: Math.max(1, nextProd?.moq ?? 1),
-                            });
-                          }}
-                        >
-                          {products.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {withOption(p.name, p.variantLabel)}, {p.stock} left
-                            </option>
-                          ))}
-                        </select>
+                        <span className="lineName">
+                          <b>{product.name}</b>
+                          <small>
+                            {product.variantLabel ? `${product.variantLabel}, ` : ""}
+                            {product.stock} in stock
+                          </small>
+                        </span>
                         <button
                           type="button"
                           aria-label="Remove product"
-                          disabled={cart.length === 1}
                           onClick={() => removeLine(i)}
                           className="h-11 w-10 shrink-0 justify-center rounded-lg text-[#697184] hover:text-[#b43442] disabled:opacity-35"
                         >
@@ -349,14 +329,24 @@ export function NewOrderForm({
                     </div>
                   );
                 })}
-                <button
-                  type="button"
-                  className="link"
-                  onClick={addProductLine}
-                >
-                  <Plus size={16} />
-                  Add product
-                </button>
+                {finderOpen || cart.length === 0 ? (
+                  <ProductFinder
+                    products={products}
+                    pickedIds={new Set(cart.map((l) => l.productId))}
+                    onPick={(p) => pickProduct(p.id)}
+                    onClose={cart.length ? () => setFinderOpen(false) : undefined}
+                    autoFocus={finderOpen}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => setFinderOpen(true)}
+                  >
+                    <Plus size={16} />
+                    Add product
+                  </button>
+                )}
               </>
             )}
           </section>

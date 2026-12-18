@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { parseCards } from "@/lib/message-cards";
 import { tenantDb, transaction } from "@/lib/db";
 import { runAIAssist } from "@/lib/ai/engine";
 import { deliverAIReply } from "@/lib/inbox";
@@ -51,6 +52,7 @@ export async function createReplyDraft(params: { organizationId: string; convers
         conversationId,
         body: result.replyText,
         photos: photos.length > 0 ? photos : Prisma.JsonNull,
+        cards: result.cards ? (result.cards as Prisma.InputJsonValue) : Prisma.JsonNull,
         needsStaff: Boolean(result.needsStaff),
         orderId: result.draftOrder?.id,
         orderReference: result.draftOrder?.reference,
@@ -93,6 +95,8 @@ export async function sendReplyDraft(params: {
     conversationId,
     replyText: body,
     photos: params.includePhotos ? draftPhotos(draft.photos) : [],
+    // Product cards go with the photos; the order card and quick answers always go.
+    cards: parseCards(draft.cards).filter((c) => params.includePhotos || c.kind !== "products"),
     sender: unchanged ? "AI" : "STAFF",
     sendNotification: false, // the person who pressed Send sees the outcome right there
     sentByPerson: true,

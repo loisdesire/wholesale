@@ -210,10 +210,11 @@ export default async function OrderDetailPage({
     order.status === "DRAFT" || order.status === "CONFIRMED"
       ? db.product.findMany({
           where: { organizationId, active: true },
+          include: { images: { select: { id: true }, orderBy: { position: "asc" }, take: 1 } },
           orderBy: { name: "asc" },
         })
       : Promise.resolve([]),
-    order.status === "DRAFT"
+    order.status === "DRAFT" || order.status === "CONFIRMED"
       ? getStockByProduct(organizationId, db)
       : Promise.resolve(new Map()),
     listOrganizationMembers(organizationId),
@@ -224,6 +225,8 @@ export default async function OrderDetailPage({
     return {
       id: p.id,
       name: p.name,
+      sku: p.sku,
+      imageId: p.images[0]?.id ?? null,
       variantLabel: grouped.has(nameKey(p.name)) ? optionText(p.variantAttributes) : null,
       priceCents: p.priceCents,
       moq: p.moq,
@@ -352,12 +355,7 @@ export default async function OrderDetailPage({
                     quantity: item.quantity,
                     moq: item.product.moq,
                   }))}
-                  products={activeProducts.map((p) => {
-                    return {
-                      id: p.id,
-                      label: p.name,
-                    };
-                  })}
+                  products={productOptions}
                 />
               </details>
             )}

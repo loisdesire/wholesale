@@ -37,7 +37,7 @@
 .boutique small {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 440;
 }
 .boutique .between {
@@ -172,7 +172,7 @@
   border-radius: 99px;
   min-width: 20px;
   padding: 3px 5px;
-  font-size: 12px;
+  font-size: 13px;
   text-align: center;
 }
 .boutique :is(.openBag, .heroCopy button, .buyAction):hover:not(:disabled) {
@@ -202,7 +202,7 @@
   width: 64%;
 }
 .boutique .eyebrow {
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.135em;
   text-transform: uppercase;
   color: #2645df;
@@ -375,7 +375,7 @@
   color: var(--blue);
 }
 .boutique .inBag {
-  font-size: 12px;
+  font-size: 13px;
   padding: 6px 11px;
   border-radius: 20px;
   gap: 4px;
@@ -726,14 +726,14 @@ body:has(.buySheet[open]) {
     margin: 13px 0 20px;
   }
   .boutique .eyebrow {
-    font-size: 12px;
+    font-size: 13px;
     letter-spacing: 0.06em;
   }
   .boutique .eyebrow:before {
     width: 12px;
   }
   .boutique .heroCopy button {
-    font-size: 12px;
+    font-size: 13px;
     height: 36px;
     padding: 0 13px;
     gap: 8px;
@@ -766,13 +766,13 @@ body:has(.buySheet[open]) {
   }
   .boutique .sortStyles {
     padding: 7px;
-    font-size: 12px;
+    font-size: 13px;
   }
   .boutique .buyFilters {
     margin: 14px 0 17px;
   }
   .boutique .buyFilters button {
-    font-size: 12px;
+    font-size: 13px;
   }
   .boutique .buySheet {
     padding-inline: 18px;
@@ -812,7 +812,7 @@ body:has(.buySheet[open]) {
     margin-top: 5px;
   }
   .boutique .openStyle small {
-    font-size: 12px;
+    font-size: 13px;
   }
   .boutique .buyFilters {
     gap: 6px;
@@ -930,7 +930,7 @@ body:has(.buySheet[open]) {
 }
 .boutique .detailSku {
   color: #727991;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.2;
 }
 .boutique .detailOptions {
@@ -1067,4 +1067,238 @@ body:has(.buySheet[open]) {
   .boutique .heroCopy p {
     font-size: 14px;
   }
+}
+
+/* ---------- Chat cards (products, order, payment, quick answers) ---------- */
+.boutique .chatCards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-self: stretch;
+  max-width: 100%;
+  margin-top: -6px;
+}
+.boutique .chatCards svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.boutique .cardRail {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 4px;
+  margin-right: -4px;
+  scrollbar-width: none;
+}
+.boutique .cardRail::-webkit-scrollbar {
+  display: none;
+}
+.boutique .cardRail .chatProduct {
+  flex: 0 0 158px;
+  scroll-snap-align: start;
+}
+.boutique .cardSingle .chatProduct {
+  max-width: 300px;
+}
+.boutique .chatProduct {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.boutique .chatProductOpen {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  text-align: left;
+  width: 100%;
+}
+.boutique .cardSingle .chatProductOpen {
+  flex-direction: row;
+}
+.boutique .chatProductPhoto {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  background: #f3f4f8;
+  color: var(--muted);
+  overflow: hidden;
+}
+.boutique .cardSingle .chatProductPhoto {
+  width: 108px;
+  flex: none;
+  aspect-ratio: 4 / 5;
+}
+.boutique .chatProductPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.boutique .chatProductText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px 8px;
+  min-width: 0;
+}
+.boutique .chatProductText b {
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.boutique .chatProductText small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.boutique .chatProductText small.soldOut {
+  color: #b42318;
+}
+.boutique .chatProductPrice {
+  font-weight: 700;
+  margin-top: 4px;
+}
+.boutique .chatProductAdd {
+  margin: 0 10px 10px;
+  justify-content: center;
+  min-height: 36px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+}
+.boutique .chatProductAdd[aria-pressed="true"] {
+  background: #eef1ff;
+  color: var(--blue);
+}
+.boutique .chatOrder,
+.boutique .chatPay {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  padding: 14px;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.boutique .chatOrder header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.boutique .chatOrder header span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.boutique .chatOrder header small,
+.boutique .chatPay small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.boutique .chatOrderIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #eef1ff;
+  color: var(--blue);
+}
+.boutique .chatOrder ul {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.boutique .chatOrderTotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.boutique .chatOrderTotal b {
+  font-size: 17px;
+}
+.boutique .chatCardAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--blue);
+  text-decoration: none;
+}
+.boutique .chatCardAction.primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+.boutique .chatPayAmount {
+  font-size: 24px;
+  line-height: 1.1;
+  margin-top: -6px;
+}
+.boutique .chatPayDetails {
+  background: #f5f6fa;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.boutique .chatPayDetails p {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.boutique .chatPayDetails button {
+  align-self: flex-start;
+  color: var(--blue);
+  font-weight: 600;
+  font-size: 13px;
+}
+.boutique .chatChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.boutique .chatChoices button {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--blue);
+  color: var(--blue);
+  background: white;
+  font-weight: 600;
+  font-size: 13px;
+}
+.boutique .chatChoices button:active {
+  background: #eef1ff;
+}
+.boutique .chatProductOpen {
+  flex: 1;
+}
+.boutique .chatProductAdd {
+  margin-top: auto;
 }

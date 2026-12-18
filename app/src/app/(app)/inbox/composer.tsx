@@ -141,7 +141,7 @@ export function InboxComposer({
                     style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover", border: "1px solid var(--line)" }}
                   />
                 ))}
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
                   <input type="checkbox" name="includePhotos" defaultChecked />
                   Include {draft.photos.length === 1 ? "photo" : "photos"}
                 </label>
@@ -149,7 +149,7 @@ export function InboxComposer({
             )}
 
             {(draft.needsStaff || draft.outOfDate) && (
-              <p style={{ color: "#ab6206", fontSize: 12, marginTop: 6 }}>
+              <p style={{ color: "#ab6206", fontSize: 13, marginTop: 6 }}>
                 {draft.outOfDate
                   ? "The customer sent a newer message after this draft was written."
                   : "This reply notes a staff member will follow up."}
@@ -178,17 +178,17 @@ export function InboxComposer({
       )}
 
       {drafting.error && (
-        <p role="alert" style={{ padding: "8px 20px 0", fontSize: 12, color: "#b43442" }}>
+        <p role="alert" style={{ padding: "8px 20px 0", fontSize: 13, color: "#b43442" }}>
           {drafting.error}
         </p>
       )}
       {sendingDraft.error && (
-        <p role="alert" style={{ padding: "8px 20px 0", fontSize: 12, color: "#b43442" }}>
+        <p role="alert" style={{ padding: "8px 20px 0", fontSize: 13, color: "#b43442" }}>
           {sendingDraft.error}
         </p>
       )}
       {sendingDraft.sent === false && sendingDraft.failureReason && (
-        <p role="alert" style={{ padding: "8px 20px 0", fontSize: 12, color: "#ab6206" }}>
+        <p role="alert" style={{ padding: "8px 20px 0", fontSize: 13, color: "#ab6206" }}>
           Saved, but not delivered: {sendingDraft.failureReason}
         </p>
       )}
@@ -302,7 +302,7 @@ export function InboxComposer({
           )}
 
           {replyState.error && (
-            <p role="alert" style={{ fontSize: 12, color: "#b43442", margin: 0 }}>
+            <p role="alert" style={{ fontSize: 13, color: "#b43442", margin: 0 }}>
               {replyState.error}
             </p>
           )}

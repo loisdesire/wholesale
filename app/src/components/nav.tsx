@@ -401,7 +401,7 @@ export function Nav({
                       }`}
                     >
                       <span className="truncate">{org.name}</span>
-                      <small className="text-[12px] opacity-75">{org.role}</small>
+                      <small className="text-[13px] opacity-75">{org.role}</small>
                     </button>
                   ))}
                 </div>

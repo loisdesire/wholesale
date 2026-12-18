@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { parseCards, type MessageCard } from "@/lib/message-cards";
 import { nameKey } from "@/lib/product-options";
 import { cookies } from "next/headers";
 import { ConversationChannel, ConversationStatus } from "@prisma/client";
@@ -142,6 +143,7 @@ export type WebChatMessageView = {
   body: string;
   createdAt: string;
   attachments: { id: string; mimeType: string }[];
+  cards: MessageCard[];
 };
 
 export async function loadVisitorMessages(organizationId: string, visitorId: string): Promise<{
@@ -185,6 +187,7 @@ export async function loadVisitorMessages(organizationId: string, visitorId: str
       body: m.body,
       createdAt: m.createdAt.toISOString(),
       attachments: m.attachments,
+      cards: parseCards(m.cards),
     })),
   };
 }

@@ -19,6 +19,11 @@ const WILL_CONFIRM = /\b(?:team|staff(?: member)?|someone|somebody) will (?:(?:n
 /** "If you send the reference, I'll check it" waits on the customer, not on staff. */
 const WAITS_ON_CUSTOMER = /\b(?:if|once|when) you\b/i;
 
+/** "I just transferred 50k", "I don pay": only staff can check that money arrived. */
+export function claimsPayment(customerMessage: string): boolean {
+  return /\b(?:i(?:['’]ve| have| just| don| don already)? ?(?:transferred|paid|sent (?:the |you )?(?:money|payment|transfer))|i (?:don|have|just) pay|payment (?:is )?done|made (?:the )?(?:payment|transfer))\b/i.test(customerMessage);
+}
+
 export function promisesFollowUp(reply: string, options: { hasDraft: boolean }): boolean {
   return reply
     .split(/(?<=[.?!])\s+|\n+/)

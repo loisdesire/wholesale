@@ -33,7 +33,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 640;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -85,7 +85,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   border: 1px solid var(--line);
   color: var(--muted);
@@ -129,7 +129,7 @@
   font-size: 13px;
 }
 .trackPage .trackFoot {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   margin: 4px 0 0;
 }

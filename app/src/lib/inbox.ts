@@ -1,4 +1,5 @@
 import { ConversationStatus, ConversationChannel, MessageDeliveryStatus, Prisma } from "@prisma/client";
+import { type MessageCard } from "@/lib/message-cards";
 import { prisma } from "@/lib/prisma";
 import { tenantDb, transaction } from "@/lib/db";
 import { findOrCreateCustomerByPhoneTx } from "@/lib/customers";
@@ -116,6 +117,8 @@ export async function sendStaffReply(params: {
   organizationId: string;
   to: string;
   body: string;
+  /** Store chat only: cards shown under the text. */
+  cards?: MessageCard[];
 }) {
   const organization = await prisma.organization.findUnique({ where: { id: params.organizationId } });
   const db = tenantDb(params.organizationId);
@@ -143,6 +146,7 @@ export async function sendStaffReply(params: {
         sender: "STAFF",
         body: params.body,
         externalId: messageId,
+        ...(conv?.channel === ConversationChannel.WEB && params.cards?.length ? { cards: params.cards as Prisma.InputJsonValue } : {}),
       },
     });
     await tx.conversation.update({
@@ -249,6 +253,7 @@ export async function dispatchAIAssistReply(params: {
     conversationId: params.conversationId,
     replyText: result.replyText,
     photos: result.matchedProductImages,
+    cards: result.cards,
     sendNotification: true,
   });
 
@@ -324,6 +329,8 @@ export async function deliverAIReply(params: {
   conversationId: string;
   replyText: string;
   photos?: { base64: string; mimeType: string; caption: string }[];
+  /** Store chat only: shown under the text. Other chats get the photos and text as before. */
+  cards?: MessageCard[];
   /** STAFF when a person rewrote the AI's draft before sending it. */
   sender?: "AI" | "STAFF";
   /** False when a staff member pressed the button and is already looking at the result. */
@@ -340,6 +347,9 @@ export async function deliverAIReply(params: {
   const isWeb = conversation.channel === ConversationChannel.WEB;
   const telegram = conversation.channel === ConversationChannel.TELEGRAM;
   const to = conversation.customer.phone;
+  const cards = isWeb && params.cards && params.cards.length > 0 ? params.cards : undefined;
+  // On the store chat a product card shows the photo, so it isn't attached twice.
+  const photosAsCards = Boolean(cards?.some((c) => c.kind === "products"));
 
   // Each matched product's photo goes out as its own message (with its own name/price/stock
   // caption), oldest-shown-first, then the reply text follows. A photo that fails never stops the
@@ -350,14 +360,16 @@ export async function deliverAIReply(params: {
   for (const photo of params.photos ?? []) {
     try {
       const data = Buffer.from(photo.base64, "base64");
-      if (isWeb) {
+      if (isWeb && photosAsCards) {
+        // shown on the product card
+      } else if (isWeb) {
         webPhotoAttachments.push({ data: new Uint8Array(data), mimeType: photo.mimeType, sizeBytes: data.byteLength });
       } else if (telegram) {
         await sendTelegramPhoto(to, { data, mimeType: photo.mimeType }, photo.caption, organization?.telegramBotToken);
       } else {
         await sendWhatsAppMediaMessage(to, { data, mimeType: photo.mimeType }, photo.caption, organization?.whatsappPhoneNumberId);
       }
-      photosSent.push(photo.caption.split(" — ")[0]);
+      photosSent.push(photo.caption.split("\n")[0]);
     } catch (err) {
       console.warn("[AI Dispatch] Failed to send a product photo:", err);
     }
@@ -390,6 +402,7 @@ export async function deliverAIReply(params: {
         body: photosSent.length > 0 ? `[Photo sent: ${photosSent.join("; ")}]\n${params.replyText}` : params.replyText,
         externalId: messageId,
         ...(webPhotoAttachments.length > 0 ? { attachments: { create: webPhotoAttachments } } : {}),
+        ...(cards ? { cards: cards as Prisma.InputJsonValue } : {}),
         ...(failureReason
           ? { deliveryStatus: MessageDeliveryStatus.FAILED, deliveryStatusAt: new Date(), deliveryError: failureReason }
           : {}),

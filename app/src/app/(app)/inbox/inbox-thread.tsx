@@ -1,4 +1,5 @@
 import { tenantDb } from "@/lib/db";
+import { describeCards, parseCards } from "@/lib/message-cards";
 import { channelLabel } from "@/lib/channels";
 import { isWhatsAppConfigured } from "@/lib/whatsapp";
 import { isTelegramConfigured } from "@/lib/telegram";
@@ -133,17 +134,20 @@ export async function InboxThread({
   const dayKeyOf = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
   const messageViews: ThreadMessageView[] = conversation.messages.map((m, i, all) => {
     const showDayDivider = i === 0 || dayKeyOf(m.createdAt) !== dayKeyOf(all[i - 1].createdAt);
+    const cardNote = describeCards(parseCards(m.cards));
     return {
       id: m.id,
       direction: m.direction,
       sender: m.sender,
-      body: m.body,
+      // The card note already says which products were shown.
+      body: cardNote ? m.body.replace(/^\[Photo sent:[^\]]*\]\n?/, "") : m.body,
       deliveryStatus: m.deliveryStatus,
       deliveryError: m.deliveryError,
       dayLabel: formatDayLabel(m.createdAt),
       showDayDivider,
       timeStr: formatTimeOnly(m.createdAt),
       attachments: m.attachments,
+      cardNote,
     };
   });
 

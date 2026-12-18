@@ -122,6 +122,36 @@ describe("runAIAssist", () => {
     expect(order.items[0].unitPriceCents).toBe(1850000);
   });
 
+  it("puts a logged order on a card built from the order itself, not from the model's words", async () => {
+    mockCreate
+      .mockResolvedValueOnce(toolCallMessage([{ id: "tu1", name: "search_catalogue", input: { query: "black ankara two-piece medium" } }]))
+      .mockResolvedValueOnce(toolCallMessage([{ id: "tu2", name: "create_draft_order", input: { items: [{ productId, quantity: 2 }] } }]))
+      .mockResolvedValueOnce(textMessage("Logged! Payment details come next."));
+
+    const result = await runAIAssist({ organizationId, conversationId, customerId, createdById: userId });
+    const card = result.cards?.find((c) => c.kind === "order");
+    expect(card).toMatchObject({ kind: "order", reference: result.draftOrder!.reference, totalText: "₦37,000", lines: ["2 × Ankara Two-Piece Set"] });
+  });
+
+  it("turns a trailing 'Choices:' line into quick answers and keeps it out of the text", async () => {
+    mockCreate
+      .mockResolvedValueOnce(toolCallMessage([{ id: "tu1", name: "search_catalogue", input: { query: "heels" } }]))
+      .mockResolvedValueOnce(textMessage("Which colour do you want?\nChoices: Black | Red | Nude"));
+
+    const result = await runAIAssist({ organizationId, conversationId, customerId, createdById: userId });
+    expect(result.replyText).toBe("Which colour do you want?");
+    expect(result.cards).toContainEqual({ kind: "choices", options: ["Black", "Red", "Nude"] });
+  });
+
+  it("sends a long reply back once to be cut down", async () => {
+    const long = Array.from({ length: 70 }, (_, i) => `word${i}`).join(" ");
+    mockCreate.mockResolvedValueOnce(textMessage(long)).mockResolvedValueOnce(textMessage("What do you need today?"));
+
+    const result = await runAIAssist({ organizationId, conversationId, customerId, createdById: userId });
+    expect(mockCreate).toHaveBeenCalledTimes(2);
+    expect(result.replyText).toBe("What do you need today?");
+  });
+
   it("asks a clarifying question without drafting an order when ambiguous", async () => {
     mockCreate
       .mockResolvedValueOnce(toolCallMessage([{ id: "tu1", name: "search_catalogue", input: { query: "heels" } }]))

@@ -72,7 +72,7 @@ export function AIAssist({
                   <li key={i} className="w-24">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`data:${p.mimeType};base64,${p.base64}`} alt={p.caption} className="h-24 w-24 rounded-lg border border-line object-cover" />
-                    <p className="mt-1 text-[12px] leading-snug text-text-muted">{p.caption}</p>
+                    <p className="mt-1 text-[13px] leading-snug text-text-muted">{p.caption}</p>
                   </li>
                 ))}
               </ul>

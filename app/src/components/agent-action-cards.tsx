@@ -181,7 +181,7 @@ export function AgentActionCards({
                   {warnings.length > 0 && (
                     <div className="mt-1.5 flex flex-col gap-1">
                       {warnings.map((w, idx) => (
-                        <p key={idx} className="inline-flex items-center gap-1 text-[12px] font-medium text-[#ab6206]">
+                        <p key={idx} className="inline-flex items-center gap-1 text-[13px] font-medium text-[#ab6206]">
                           <AlertTriangle size={12} className="shrink-0" />
                           {w}
                         </p>

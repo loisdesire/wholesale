@@ -20,3 +20,18 @@ describe("contact labels", () => {
     expect(customerLabel({ name: null, phone: "web_abc" })).toBe("Web chat visitor");
   });
 });
+
+import { parseCards, takeChoices } from "@/lib/message-cards";
+
+describe("quick answers", () => {
+  it("takes the Choices line out and keeps only short, price-free answers", () => {
+    expect(takeChoices("Which size?\nChoices: S | M | L")).toEqual({ text: "Which size?", options: ["S", "M", "L"] });
+    expect(takeChoices("Want it?\nChoices: Yes, log it | No").options).toEqual(["Yes, log it", "No"]);
+    expect(takeChoices("Which?\nChoices: ₦5,000 one | the other").options).toEqual([]);
+    expect(takeChoices("No line here").options).toEqual([]);
+  });
+  it("drops anything that isn't a valid card", () => {
+    expect(parseCards([{ kind: "choices", options: ["A", "B"] }, { kind: "nonsense" }, "x"])).toEqual([{ kind: "choices", options: ["A", "B"] }]);
+    expect(parseCards(null)).toEqual([]);
+  });
+});

@@ -26,6 +26,7 @@ import {
 import { formatMoney } from "@/lib/format";
 import { nameKey, sortOptionValues } from "@/lib/product-options";
 import type { WebChatMessageView, WebChatProductView } from "@/lib/web-chat";
+import { ChatCards } from "./chat-cards";
 import "./storefront.css";
 
 function renderBodyWithLinks(text: string) {
@@ -48,11 +49,10 @@ function renderBodyWithLinks(text: string) {
   );
 }
 
+/** "[Photo sent: …]" is the app's own note of what was shown; the customer never sees it. */
 function cleanDisplayBody(body: string, hasAttachments: boolean): string {
-  if (hasAttachments) {
-    return body.replace(/^\[Photo sent:[^\]]*\]\n?/, "").trim();
-  }
-  return body;
+  const cleaned = body.replace(/^\[Photo sent:[^\]]*\]\n?/, "").trim();
+  return hasAttachments || cleaned ? cleaned : body;
 }
 
 function ProductPhoto({
@@ -363,6 +363,7 @@ export function WebChatClient({
   }, [previewUrl]);
 
   // The shop's own products, not a stock photo: a spice trader's store shouldn't show dresses.
+  const catalogueById = useMemo(() => new Map(catalogue.map((p) => [p.id, p])), [catalogue]);
   const heroPhotos = useMemo(() => catalogue.filter((p) => p.imageId).slice(0, 3), [catalogue]);
 
   const list = useMemo(() => {
@@ -1090,7 +1091,7 @@ export function WebChatClient({
                 <button
                   type="button"
                   className="link"
-                  style={{ fontSize: 12 }}
+                  style={{ fontSize: 13 }}
                   onClick={() => setShowDetails((v) => !v)}
                 >
                   <User size={14} />
@@ -1161,8 +1162,10 @@ export function WebChatClient({
                     ))}
                   </div>
                 ) : (
-                  messages.map((m) => {
+                  messages.map((m, index) => {
                     const inbound = m.direction === "INBOUND";
+                    const cards = inbound ? [] : (m.cards ?? []);
+                    const newest = index === messages.length - 1;
                     const displayBody = cleanDisplayBody(
                       m.body,
                       m.attachments.length > 0,
@@ -1170,8 +1173,8 @@ export function WebChatClient({
                     const replySnippet = (displayBody || m.body).slice(0, 80);
 
                     return (
+                      <React.Fragment key={m.id}>
                       <div
-                        key={m.id}
                         className={inbound ? "userBubble" : "botBubble"}
                       >
                         {!inbound && (
@@ -1218,7 +1221,7 @@ export function WebChatClient({
                             aria-label="Reply to this message"
                             style={{
                               marginTop: 6,
-                              fontSize: 12,
+                              fontSize: 13,
                               color: "#697184",
                             }}
                           >
@@ -1226,6 +1229,19 @@ export function WebChatClient({
                           </button>
                         )}
                       </div>
+                      {cards.length > 0 && (
+                        <ChatCards
+                          cards={cards}
+                          orgId={orgId}
+                          findProduct={(id) => catalogueById.get(id)}
+                          bagQty={(id) => bag[id] ?? 0}
+                          onOpen={(p) => openDetails(p)}
+                          onAdd={(p) => updateBag(p, Math.max(bag[p.id] ?? 0, p.moq))}
+                          onChoice={(o) => void submitMessage(o, null, null)}
+                          choicesActive={newest && !sending}
+                        />
+                      )}
+                      </React.Fragment>
                     );
                   })
                 )}
@@ -1250,7 +1266,7 @@ export function WebChatClient({
                       background: "#f5f6fa",
                       borderRadius: 10,
                       padding: "8px 12px",
-                      fontSize: 12,
+                      fontSize: 13,
                     }}
                   >
                     <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>

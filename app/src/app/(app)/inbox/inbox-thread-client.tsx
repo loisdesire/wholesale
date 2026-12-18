@@ -34,6 +34,8 @@ export type ThreadMessageView = {
   showDayDivider: boolean;
   timeStr: string;
   attachments: { id: string; mimeType: string }[];
+  /** What the store-chat cards under this message showed, in words. */
+  cardNote: string;
 };
 
 export type ThreadOrderView = {
@@ -237,6 +239,7 @@ export function InboxThreadClient({
                     {!(m.attachments.length > 0 && m.body === "[image]") && (
                       <ChatText text={m.body} />
                     )}
+                    {m.cardNote && <small className="cardNote">{m.cardNote}</small>}
                     <div className="msgMeta">
                       <span>{isInbound ? customer.name : isAI ? "AI" : "You"}</span>
                       <span>{m.timeStr}</span>

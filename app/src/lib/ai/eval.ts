@@ -25,6 +25,9 @@ import { EVAL_CASES, EVAL_CATALOGUE } from "./eval-cases";
  * actually exists today.
  */
 
+/** The chat the eval pretends to be: WHATSAPP (default) or WEB, whose replies lean on cards. */
+const EVAL_CHANNEL = process.env.AI_EVAL_CHANNEL === "WEB" ? "WEB" : "WHATSAPP";
+
 export type EvalCategory =
   | "realistic" | "ambiguous" | "misspelled" | "multi-item" | "adversarial" | "edge-case" | "vision"
   | "pricing" | "conversation" | "pidgin" | "unknown-info" | "orders" | "privacy" | "agreed-price";
@@ -249,7 +252,7 @@ async function runCase(fixture: Fixture, ec: EvalCase): Promise<CaseOutcome> {
     expect: { ...ec.expect, expectedPhrases: fill(ec.expect.expectedPhrases), forbiddenPhrases: fill(ec.expect.forbiddenPhrases), moderatePhrases: fill(ec.expect.moderatePhrases) },
   };
   const conversationId = await transaction(org, (tx) =>
-    tx.conversation.create({ data: { organizationId: org, customerId, channel: "WHATSAPP", status: "NEW" } })
+    tx.conversation.create({ data: { organizationId: org, customerId, channel: EVAL_CHANNEL, status: "NEW" } })
   ).then((c) => c.id);
 
   let result: AIAssistResult | null = null;
@@ -549,7 +552,7 @@ export async function playConversations(
         await transaction(org, (tx) => tx.message.create({ data: { conversationId, direction: "INBOUND", sender: "CUSTOMER", body } }));
         try {
           const turn = await runAIAssist({ organizationId: org, conversationId, customerId, createdById: fixture.createdById });
-          await transaction(org, (tx) => tx.message.create({ data: { conversationId, direction: "OUTBOUND", sender: "AI", body: turn.matchedProductImages?.length ? `[Photo sent: ${turn.matchedProductImages.map((p) => p.caption.split(" — ")[0]).join("; ")}]\n${turn.replyText}` : turn.replyText } }));
+          await transaction(org, (tx) => tx.message.create({ data: { conversationId, direction: "OUTBOUND", sender: "AI", body: turn.matchedProductImages?.length ? `[Photo sent: ${turn.matchedProductImages.map((p) => p.caption.split("\n")[0]).join("; ")}]\n${turn.replyText}` : turn.replyText } }));
           const notes = [turn.draftOrder ? `ORDER ${turn.draftOrder.reference}` : "", (turn.matchedProductImages ?? []).length ? `${turn.matchedProductImages!.length} photo(s)` : "", turn.needsStaff ? "NEEDS STAFF" : "", ...turn.toolCalls.filter((t) => t.name === "search_catalogue").map((t) => `search: ${JSON.stringify(t.input)}`)].filter(Boolean).join(", ");
           onTurn?.(chat.id, "ai", turn.replyText, notes);
         } catch (err) {

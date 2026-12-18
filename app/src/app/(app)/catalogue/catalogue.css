@@ -201,7 +201,7 @@
 }
 
 .dx .catToolbar .segments span {
-  font-size: 12px;
+  font-size: 13px;
   opacity: 0.8;
 }
 
@@ -304,7 +304,7 @@
 .dx .catName small {
   display: block;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 13px;
   color: #697184;
 }
 
@@ -322,7 +322,7 @@
 }
 
 .dx .stockLabel {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 560;
   background: #e7f8ef;
   color: #087153;
@@ -400,7 +400,7 @@
 }
 
 .dx .batchStep {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--blue);
   background: #edf0ff;
   padding: 7px 11px;
@@ -710,7 +710,7 @@
   }
 
   .dx .catEntry .catName small {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .dx .catalogue3 .heading .tools {
@@ -720,7 +720,7 @@
   .dx .catalogue3 .heading .tools .btn {
     padding: 0 10px;
     gap: 6px;
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 
@@ -736,7 +736,7 @@
   }
 
   .dx .catName small {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .dx .catBottom {
@@ -771,12 +771,12 @@
 
   .dx .agentBanner .btn {
     margin-top: 12px;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .dx .catToolbar .segments button,
   .dx .catToolbar .segments a {
-    font-size: 12px;
+    font-size: 13px;
     padding-inline: 7px;
   }
 
@@ -795,11 +795,11 @@
   }
 
   .dx .stockLabel {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .dx .productEditor .segments button {
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 
@@ -815,7 +815,7 @@
   border-radius: 999px;
   background: var(--color-status-warning-bg, #fff7e6);
   color: var(--color-status-warning-fg, #8a5a00);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .dx .catTile .catPhoto .photoStock {

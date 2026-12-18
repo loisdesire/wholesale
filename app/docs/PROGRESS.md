@@ -1799,7 +1799,26 @@ Fixes from real test chats on Telegram:
   uses the shop's own photos, leaner batch/import/track pages, landing "See how it works" link.
 - Checks: 44 test files, 543 tests; `next build --webpack` passes.
 
-## Where Things Stand / Next Concrete Steps
+## Done (2026-12-18: chat cards, product search, text size)
+
+- **Chat cards (store chat):** AI and staff replies carry `Message.cards` / `ReplyDraft.cards`
+  (JSONB, migration `20261218120000_message_cards`; the live database needs it before deploy).
+  Card kinds: products (one card per item, sizes grouped, Add to bag), order, payment (details with
+  Copy, Pay now), quick-answer choices. Built from real data in `src/lib/ai/reply-cards.ts`, never
+  from model text. The staff inbox shows a one-line note of what each card showed. Telegram cards next.
+- **Shorter AI replies:** one or two sentences; a reply over 55 words gets one rewrite. Prompt fixes
+  for "shall I log it?", haggling (no order at full price until they agree), out-of-stock shipping
+  talk. "I just transferred 50k" with no receipt flags the chat for staff (`claimsPayment`).
+  Full eval: WhatsApp 0/0/0; store chat 0 serious, remaining misses are photo-colour cases that
+  miss at the same rate on both channels.
+- **Product search on orders:** New order, Add item and Change order use `ProductFinder` (photo,
+  price, stock, a button per size) instead of a dropdown of every product.
+- **Text size:** nothing under 13px; Settings → Profile has Normal / Large / Larger, per device
+  (`src/lib/text-size.ts`, `zoom` on `.dx`, set before paint by a head script).
+- **One dropdown style:** chevron 14px from the edge, same border and focus ring everywhere (`globals.css`).
+- **Fix:** the print-only invoice was showing under every order page on screen.
+- Checks: 46 test files, 554 tests; `next build --webpack` passes.
+
 1. **Pilot:** onboard 3 to 5 real sellers on the store link (`/chat/<slug>`) and Telegram.
 2. **WhatsApp:** start Meta business verification early; a BSP (360dialog, Twilio, Gupshup) is the
    fallback if it's refused. Don't use unofficial libraries.

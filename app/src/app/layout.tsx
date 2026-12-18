@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Figtree, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { BRAND_DESCRIPTION, BRAND_NAME } from "@/lib/brand";
+import { TEXT_SIZE_SCRIPT } from "@/lib/text-size";
 
 // UI/body face. Figtree with tabular figures (.font-tabular) for money alignment.
 const sans = Figtree({ variable: "--font-sans", subsets: ["latin"] });
@@ -26,7 +27,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${sans.variable} ${mono.variable} h-full antialiased`}
+      // The text-size script below sets data-text before React loads.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

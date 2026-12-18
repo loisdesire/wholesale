@@ -496,6 +496,8 @@ model ReplyDraft {
   body             String
   // Catalogue photos to go with the reply: [{ mimeType, base64, caption }].
   photos           Json?
+  // Cards to go with the reply in the store chat (src/lib/message-cards.ts).
+  cards            Json?
   // The AI couldn't answer properly: the text is only a holding line.
   needsStaff       Boolean      @default(false)
   orderId          String?
@@ -524,6 +526,9 @@ model Message {
   deliveryStatusAt DateTime?
   // Set only when deliveryStatus is FAILED — Meta's own error description, truncated.
   deliveryError    String?
+  // Tappable cards shown under the text in the store chat (products, an order, payment, quick
+  // answers). Built from real data by the app, never written by the model. See src/lib/message-cards.ts.
+  cards            Json?
   createdAt        DateTime               @default(now())
 
   attachments MessageAttachment[]

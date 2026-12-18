@@ -92,7 +92,7 @@
 }
 
 .dx .member button {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .dx .member small {
@@ -410,7 +410,7 @@
     text-align: center;
   }
   .dx .deskStats small {
-    font-size: 12px;
+    font-size: 13px;
   }
   .dx .deskStats strong {
     font-size: 24px;
@@ -500,7 +500,7 @@
 }
 .dx .attnRef {
   flex: none;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .dx .attnText small {
@@ -527,7 +527,7 @@
 .dx .attnOwner > span:first-child {
   width: 32px;
   height: 32px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .dx .attnNobody {
   display: grid;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { promisesFollowUp } from "@/lib/ai/follow-up";
+import { claimsPayment, promisesFollowUp } from "@/lib/ai/follow-up";
 
 describe("promisesFollowUp", () => {
   it.each([
@@ -30,5 +30,18 @@ describe("promisesFollowUp", () => {
     const reply = "I've drafted 5 headwraps. A staff member will confirm before it's final.";
     expect(promisesFollowUp(reply, { hasDraft: true })).toBe(false);
     expect(promisesFollowUp("A staff member will confirm.", { hasDraft: false })).toBe(true);
+  });
+});
+
+describe("claimsPayment", () => {
+  it("spots a customer saying they paid", () => {
+    for (const t of ["I just transferred 50k, confirm it", "i don pay", "I have paid", "payment done", "I sent the money"]) {
+      expect(claimsPayment(t)).toBe(true);
+    }
+  });
+  it("ignores questions about paying", () => {
+    for (const t of ["how do i pay", "can i pay on delivery", "where do I send payment?"]) {
+      expect(claimsPayment(t)).toBe(false);
+    }
   });
 });

@@ -1,4 +1,6 @@
 import { currencySymbol } from "@/lib/locale";
+import { describeCards, parseCards, takeChoices, type MessageCard } from "@/lib/message-cards";
+import { draftOrderCard, orderStatusCards, productsCard } from "@/lib/ai/reply-cards";
 import OpenAI from "openai";
 import { createModelCall } from "@/lib/ai/model-call";
 import { wrongStockClaims } from "@/lib/ai/stock-claim";
@@ -14,7 +16,7 @@ import { verifyTransferReceipt } from "@/lib/agents/receipt-verifier";
 import { formatMoney } from "@/lib/format";
 import { formatAIReply } from "@/lib/ai/format-reply";
 import { claimsADraft } from "@/lib/ai/draft-claim";
-import { promisesFollowUp } from "@/lib/ai/follow-up";
+import { claimsPayment, promisesFollowUp } from "@/lib/ai/follow-up";
 import { getCustomerPriceMap } from "@/lib/customers";
 import {
   catalogueEntryForModel,
@@ -26,6 +28,7 @@ import {
   mergeItems,
   sameItems,
   sameProducts,
+  type CustomerOrderView,
 } from "./order-context";
 
 export function isAIConfigured() {
@@ -178,11 +181,15 @@ const TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
   },
 ];
 
-const systemPrompt = (businessName: string) => `You sell for ${businessName}, a wholesale business, chatting with customers on WhatsApp or Telegram. Text like a sharp, friendly shop assistant: get them what they want with as few messages as possible.
+/** Above this a reply is sent back once to be cut down. */
+const MAX_REPLY_WORDS = 55;
+
+const systemPrompt = (businessName: string, cards: boolean) => `You sell for ${businessName}, a wholesale business, chatting with customers on ${cards ? "the shop's web chat" : "WhatsApp or Telegram"}. Text like a sharp, friendly shop assistant: get them what they want with as few messages as possible.
 
 How to reply
 - Answer the latest message. Once they move on from something, leave it behind.
-- Be short: usually one or two sentences. Plain text, no markdown, no em dashes (—). A list only when comparing items, one "• " line each. At most one question, at the end.
+- Be short: one or two short sentences, under 35 words. Short never means leaving out what they need: a price they asked about, or how many we have when it's fewer than they want (with the price for that number), always goes in. Plain text, no markdown, no em dashes (—). Never more than 3 "• " lines, and only when comparing items. At most one question, at the end.
+${cards ? `- Photos you send and orders you log appear as cards under your text, showing the name, price, stock, items and total. Don't type those out again: say the one thing that matters ("Here are the two in your size." / "Logged as ORD-1004.").\n` : ""}- When your question has a few clear answers, end with one line "Choices: A | B | C" (2 to 4 short answers the customer could tap, in their words, no prices). It becomes buttons and is not shown as text. Example: "Which size?" then "Choices: S | M | L". Never offer a choice that has only one answer.
 - Write the way they write (simple English, a light touch of their pidgin or slang).
 - If they are annoyed, don't explain, agree or narrate what went wrong: just do the thing they wanted. Apologise at most once in a whole chat. Never write "you're right".
 - Never ask them to repeat or confirm something they have already told you.
@@ -194,18 +201,21 @@ What you know
 - If you don't have what they asked for, say so, name the kinds of things you do have, and ask. Don't send other items instead.
 - Send photos with show_product_photos only when they ask to see something. A photo carries its name, price and stock, so don't type those out again.
 - If a size or colour is out of stock, offer the other sizes or colours of the same item before anything else.
+- If an item comes in only one size and colour, say which, and ask only how many. Never ask which size or colour then.
 - A greeting or "are you open?" gets one short friendly line asking what they need.
 - "[Replying to: X]" means they are pointing at X. "[Photo sent: …]" records what they have already seen.
-- With a customer's photo, say "that looks like our X" or "I can't find that exact one".
+- With a customer's photo, say "that looks like our X" or "I can't find that exact one". Never say "catalogue" or "database" to a customer.
 
 Orders
-- When you know the item (and size or colour, if it comes in more than one) and how many, call create_draft_order straight away. Don't ask permission. Then give the reference and total, and say payment details come next.
+- When you know the item (and size or colour, if it comes in more than one) and how many, call create_draft_order straight away. Don't ask permission. Never ask "want me to log it?" or "shall I log it?" when they already said what and how many: log it. "I need 15", "i wan 12" and "5 brown handbags" are orders, even next to a question. Then give the reference${cards ? "" : " and total"} in one short line and say payment details come next.
 - A price question is not an order. To add to a logged order, take from it or change a number, call change_order straight away. For a different size, colour or product instead, call create_draft_order with replacesReference.
 - You only log orders. Never say one is confirmed, paid or shipped, or that someone must approve it. For order status, use get_my_orders.
 - If the customer sends a bank transfer receipt or payment screenshot, call verify_transfer_receipt immediately instead of treating it as a product photo. Tell them the extracted amount/reference and that our team is confirming the transfer now.
 
 When you don't know
-- Payment details are sent here once an order is logged. For delivery, returns, discounts, restock dates or anything else you haven't been told: don't guess. You have no information about delivery or returns: do not say yes or no, say you'll check with the team. Only listed prices are offered.
+- Payment details are sent here once an order is logged. For delivery, returns, discounts, restock dates or anything else you haven't been told: don't guess. You have no information about delivery or returns: do not say yes or no, say you'll check with the team. But when what they asked for is out of stock, there is nothing to ship: don't mention shipping, delivery or the team at all. Only listed prices are offered.
+- If they offer their own price ("do 13k and I take 5"), say the listed price and ask if they still want it at that price. Don't log it until they say yes, and never repeat the price they offered.
+- If they say they have paid but send no receipt, ask them to send the receipt here and say you've passed it to the team.
 - If they ask for a person or think it's a scam, say you've passed it to the team. If they ask whether you're a bot, say yes, you're the shop's automated assistant.`;
 
 export type AIAssistResult = {
@@ -218,7 +228,9 @@ export type AIAssistResult = {
   // products the model explicitly chose to show via show_product_photos) — so the reply can carry
   // actual photos back, not just a text claim the customer has no way to verify. Each is sent as
   // its own Telegram photo message with its own caption, in order, before the reply text.
-  matchedProductImages?: { mimeType: string; base64: string; sku: string; caption: string }[];
+  matchedProductImages?: { productId: string; mimeType: string; base64: string; sku: string; caption: string }[];
+  /** Tappable cards for the store chat, built from real data (see src/lib/ai/reply-cards.ts). */
+  cards?: MessageCard[];
 };
 
 export async function runAIAssist(params: {
@@ -278,7 +290,7 @@ export async function runAIAssist(params: {
     });
   };
   const photoCaption = (entry: CatalogueMatch, agreedPriceCents?: number) =>
-    `${entry.name}${entry.variant ? ` (${entry.variant})` : ""} — ${formatMoney(agreedPriceCents ?? entry.priceCents)}, ${entry.stock} ${entry.unit}${entry.stock === 1 ? "" : "s"} in stock`;
+    `${entry.name}${entry.variant ? ` (${entry.variant})` : ""}\n${formatMoney(agreedPriceCents ?? entry.priceCents)}, ${entry.stock} ${entry.unit}${entry.stock === 1 ? "" : "s"} in stock`;
 
   // One content block per message, in order — a plain text line for each, plus an inline image
   // for any attachment an inbound one carries. Kept as a single user turn (not a full
@@ -287,7 +299,8 @@ export async function runAIAssist(params: {
   const transcriptContent: OpenAI.Chat.ChatCompletionContentPart[] = [];
   for (const m of recentMessages) {
     const label = m.direction === "INBOUND" ? "Customer" : m.sender;
-    transcriptContent.push({ type: "text", text: `[${label}] ${m.body}` });
+    const cardNote = m.direction === "OUTBOUND" ? describeCards(parseCards(m.cards)) : "";
+    transcriptContent.push({ type: "text", text: `[${label}] ${m.body}${cardNote ? `\n(${cardNote})` : ""}` });
     for (const a of m.attachments) {
       if (!a.mimeType.startsWith("image/")) continue;
       const base64 = Buffer.from(a.data).toString("base64");
@@ -320,6 +333,22 @@ export async function runAIAssist(params: {
   // products' photos (e.g. the customer asked to see them without sending one themselves).
   let requestedProductImages: AIAssistResult["matchedProductImages"];
   let receiptVerified = false;
+  // What the reply showed, for its cards: products (in order) and the customer's own orders.
+  let shownProductIds: string[] = [];
+  let ordersLookedUp: CustomerOrderView[] = [];
+  const buildCards = async (replyText: string): Promise<{ text: string; cards?: MessageCard[] }> => {
+    const { text, options } = takeChoices(replyText);
+    const cards: MessageCard[] = [];
+    if (shownProductIds.length > 0) {
+      const card = await productsCard(params.organizationId, shownProductIds, await agreedPricesFor(shownProductIds));
+      if (card) cards.push(card);
+    }
+    const orderCard = draftOrder ? await draftOrderCard(params.organizationId, params.conversationId, draftOrder.id) : null;
+    if (orderCard) cards.push(orderCard);
+    else cards.push(...orderStatusCards(ordersLookedUp, text));
+    if (options.length > 0) cards.push({ kind: "choices", options });
+    return { text, cards: cards.length > 0 ? cards : undefined };
+  };
   if (latestInboundImage) {
     const visualMatches = await findVisuallySimilarProducts(params.organizationId, latestInboundImage, 5);
     if (visualMatches.length > 0) {
@@ -378,7 +407,7 @@ export async function runAIAssist(params: {
   });
 
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-    { role: "system", content: systemPrompt(businessName) },
+    { role: "system", content: systemPrompt(businessName, conversation.channel === "WEB") },
     { role: "user", content: transcriptContent },
   ];
 
@@ -446,19 +475,37 @@ export async function runAIAssist(params: {
         continue;
       }
       if (invented.length > 0) break;
+      // Too much at once: people skim chats. One rewrite, then it goes as it is.
+      const words = takeChoices(content).text.split(/\s+/).filter(Boolean).length;
+      if (words > MAX_REPLY_WORDS && !corrected) {
+        corrected = true;
+        messages.push(choice.message, {
+          role: "system",
+          content: `Too long (${words} words). Rewrite it in under 35 words: only what answers their latest message, one question at most. Keep any "Choices:" line.`,
+        });
+        continue;
+      }
+      const withCards = await buildCards(collapseRepeat(content));
+      const pickedVisual = receiptVerified || requestedProductImages ? undefined : pickMentionedVisualMatch(withCards.text, visualMatchCandidates);
+      if (pickedVisual && shownProductIds.length === 0) {
+        shownProductIds = pickedVisual.map((p) => p.productId);
+        withCards.cards = (await buildCards(withCards.text)).cards;
+      }
       const replyText =
-        formatAIReply(collapseRepeat(content)) ||
+        formatAIReply(withCards.text) ||
         (draftOrder
           ? `Your order is logged under ${draftOrder.reference}.\n\nTotal: ${formatMoneyExact(draftOrder.totalCents)}\n\nNext up is payment. We'll share the details.`
           : "Let me check and get back to you.");
       return {
         replyText,
-        needsStaff: promisesFollowUp(replyText, { hasDraft: Boolean(draftOrder) || openDrafts.length > 0 }) || undefined,
+        needsStaff:
+          promisesFollowUp(replyText, { hasDraft: Boolean(draftOrder) || openDrafts.length > 0 }) ||
+          (claimsPayment(latestInbound) && !receiptVerified) ||
+          undefined,
         draftOrder,
         toolCalls: toolCallLog,
-        matchedProductImages: receiptVerified
-          ? undefined
-          : (requestedProductImages ?? pickMentionedVisualMatch(replyText, visualMatchCandidates)),
+        matchedProductImages: receiptVerified ? undefined : (requestedProductImages ?? pickedVisual),
+        cards: withCards.cards,
       };
     }
 
@@ -748,6 +795,7 @@ export async function runAIAssist(params: {
         getMyOrdersInput.safeParse(input);
         // The customer id comes from the conversation, never from the model's input.
         const orders = await getCustomerOrdersForAI(params.organizationId, params.customerId);
+        ordersLookedUp = orders;
         messages.push({
           role: "tool",
           tool_call_id: toolCall.id,
@@ -845,10 +893,11 @@ export async function runAIAssist(params: {
             continue;
           }
           const caption = entry ? photoCaption(entry, agreed.get(entry.productId)) : "";
-          found!.push({ mimeType: image.mimeType, base64: Buffer.from(image.data).toString("base64"), sku: entry?.sku ?? "", caption });
+          found!.push({ productId, mimeType: image.mimeType, base64: Buffer.from(image.data).toString("base64"), sku: entry?.sku ?? "", caption });
         }
 
         if (found!.length > 0) requestedProductImages = found;
+        shownProductIds = productIds;
         messages.push({
           role: "tool",
           tool_call_id: toolCall.id,
@@ -880,10 +929,11 @@ export async function runAIAssist(params: {
   // instead of telling the customer we'll "check" something that already happened.
   if (draftOrder) {
     return {
-      replyText: `Your order is logged under ${draftOrder.reference}.\n\nTotal: ${formatMoneyExact(draftOrder.totalCents)}\n\nNext up is payment. We'll share the details.`,
+      replyText: `Your order ${draftOrder.reference} is logged${conversation.channel === "WEB" ? "" : `, total ${formatMoneyExact(draftOrder.totalCents)}`}. Payment details come next.`,
       draftOrder,
       toolCalls: toolCallLog,
       matchedProductImages: requestedProductImages,
+      cards: (await buildCards("")).cards,
     };
   }
   return {
@@ -902,7 +952,7 @@ export async function runAIAssist(params: {
  */
 function pickMentionedVisualMatch(
   replyText: string,
-  candidates: { sku: string; name: string; mimeType: string; base64: string; caption: string }[]
+  candidates: { productId: string; sku: string; name: string; mimeType: string; base64: string; caption: string }[]
 ): AIAssistResult["matchedProductImages"] {
   if (candidates.length === 0) return undefined;
   const lower = replyText.toLowerCase();
@@ -911,7 +961,7 @@ function pickMentionedVisualMatch(
   }
   const mentioned = candidates.find((c) => lower.includes(c.name.toLowerCase()));
   if (!mentioned) return undefined;
-  return [{ mimeType: mentioned.mimeType, base64: mentioned.base64, sku: mentioned.sku, caption: mentioned.caption }];
+  return [{ productId: mentioned.productId, mimeType: mentioned.mimeType, base64: mentioned.base64, sku: mentioned.sku, caption: mentioned.caption }];
 }
 
 /** Everything the model has been told in words this turn (the chat, lookups and notes), photos left out. */

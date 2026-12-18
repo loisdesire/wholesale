@@ -77,7 +77,7 @@
   display: block;
   margin-top: 4px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 440;
 }
 .marketing .simple strong {
@@ -91,7 +91,7 @@
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 440;
 }
 .marketing .avatar {
@@ -103,7 +103,7 @@
   border-radius: 50%;
   background: #eef1ff;
   color: var(--blue);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
 }
 .marketing .goods {
@@ -630,7 +630,7 @@
     gap: 11px;
   }
   .marketing .pop {
-    font-size: 12px;
+    font-size: 13px;
   }
   .marketing .featureShelf p {
     font-size: 14px;
@@ -703,7 +703,7 @@
     font-size: min(2.9vw, 13px);
   }
   .marketing .whatsLabel {
-    font-size: 12px;
+    font-size: 13px;
   }
   .marketing .request {
     top: 5%;
@@ -757,7 +757,7 @@
 }
 @media (max-width: 380px) {
   .marketing .intro .pill {
-    font-size: 12px;
+    font-size: 13px;
     padding-inline: 12px;
   }
   .marketing .siteNav .pill svg {
@@ -770,6 +770,6 @@
     width: 28px;
   }
   .marketing .pop {
-    font-size: 12px;
+    font-size: 13px;
   }
 }

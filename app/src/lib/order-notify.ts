@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { isPlaceholderName } from "@/lib/contact-label";
 import { tenantDb, transaction } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
 import { sendStaffReply } from "@/lib/inbox";
@@ -55,7 +56,7 @@ export async function notifyOrderShipped(params: {
 
     const token = await ensurePublicToken(organizationId, orderId);
     const units = shipment.items.reduce((n, i) => n + i.quantity, 0);
-    const first = order.customer.name?.trim().split(/\s+/)[0];
+    const first = isPlaceholderName(order.customer.name) ? undefined : order.customer.name?.trim().split(/\s+/)[0];
     const carrierLine = [shipment.carrier, shipment.trackingReference ? `tracking ${shipment.trackingReference}` : null].filter(Boolean).join(", ");
     const body = [
       `${first ? `Hi ${first}, ` : ""}${units} item${units === 1 ? "" : "s"} from your order ${order.reference} ${units === 1 ? "has" : "have"} shipped.`,
@@ -132,7 +133,7 @@ export async function sendPaymentRequest(params: { organizationId: string; order
     }
     if (!link && !instructions) return await giveUp("PAYMENT_REQUEST_SKIPPED", "Add your bank details under Operations > Settings.");
 
-    const first = order.customer.name?.trim().split(/\s+/)[0];
+    const first = isPlaceholderName(order.customer.name) ? undefined : order.customer.name?.trim().split(/\s+/)[0];
     const body = [
       `${first ? `Hi ${first}, your` : "Your"} order ${order.reference} is confirmed. Total: ${formatMoney(order.totalCents)}.`,
       link ? `Pay here: ${link}` : "",
@@ -141,7 +142,17 @@ export async function sendPaymentRequest(params: { organizationId: string; order
       .filter(Boolean)
       .join("\n\n");
 
-    await sendStaffReply({ conversationId, organizationId, to: order.customer.phone, body });
+    // On the store chat the details sit on a payment card with a Copy button, so the text stays short.
+    const web = channel === "WEB";
+    await sendStaffReply({
+      conversationId,
+      organizationId,
+      to: order.customer.phone,
+      body: web ? `${first ? `Hi ${first}, your` : "Your"} order ${order.reference} is confirmed. Here's how to pay.` : body,
+      cards: web
+        ? [{ kind: "payment", reference: order.reference, amountText: formatMoney(order.totalCents), ...(instructions ? { details: instructions } : {}), ...(link ? { payUrl: link } : {}) }]
+        : undefined,
+    });
     await audit("PAYMENT_REQUEST_SENT", { conversationId });
     return { sent: true };
   } catch (err) {

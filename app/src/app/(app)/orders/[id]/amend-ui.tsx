@@ -3,6 +3,7 @@
 
 import { useSubmitAction } from "@/lib/use-submit-action";
 import { amendOrderAction, type FormState } from "../actions";
+import { ProductPickField, type FinderProduct } from "@/components/dispatch/orders/product-finder";
 
 const inputClass =
   "input";
@@ -17,7 +18,7 @@ export function AmendOrderForm({
 }: {
   orderId: string;
   lines: AmendLine[];
-  products: { id: string; label: string }[];
+  products: FinderProduct[];
 }) {
   const { state, pending, formProps } = useSubmitAction(amendOrderAction.bind(null, orderId), { error: null } as FormState, { resetOnSuccess: true });
   return (
@@ -58,15 +59,10 @@ export function AmendOrderForm({
           </tbody>
         </table>
       </div>
-      <div className="grid gap-3 md:grid-cols-[1fr_7rem]">
-        <select name="addProductId" aria-label="Add a product" defaultValue="" className={inputClass}>
-          <option value="">Add a product (optional)…</option>
-          {products.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.label}
-            </option>
-          ))}
-        </select>
+      <div className="grid items-start gap-3 md:grid-cols-[1fr_7rem]">
+        <div className="min-w-0">
+          <ProductPickField name="addProductId" products={products} optional />
+        </div>
         <input name="addQuantity" type="number" min={1} step={1} placeholder="Qty" aria-label="Quantity to add" className={inputClass} />
       </div>
       <input name="reason" required placeholder="Why the order is changing" aria-label="Reason for the change" className={inputClass} />

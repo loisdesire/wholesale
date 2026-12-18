@@ -140,7 +140,7 @@
 .dx .recordLabels {
   padding-block: 12px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   background: #fafbfc;
 }
 .dx .record > svg {
@@ -428,7 +428,9 @@
 .dx .orderUI .status {
   white-space: nowrap;
 }
-.dx .printOnly {
+/* The invoice is for printing only; `section.card` would otherwise show it under the order. */
+.dx .printOnly,
+.dx .orderUI section.printOnly {
   display: none;
 }
 
@@ -475,7 +477,7 @@
     font-size: clamp(14px, 3vw, 19px);
   }
   .dx .stats small {
-    font-size: 12px;
+    font-size: 13px;
   }
   .dx .record {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -543,7 +545,7 @@
     grid-column: 3;
     grid-row: 2;
     justify-self: end;
-    font-size: 12px;
+    font-size: 13px;
   }
   .dx .records .buyer > span {
     min-width: 0;
@@ -590,7 +592,7 @@
     justify-content: space-between;
   }
   .dx .orderTrack div {
-    font-size: 12px;
+    font-size: 13px;
     flex-direction: column;
     gap: 6px;
   }
@@ -604,7 +606,7 @@
     gap: 8px;
   }
   .dx .orderUI .btn {
-    font-size: 12px;
+    font-size: 13px;
     padding-inline: 11px;
   }
   .dx .lineFields {
@@ -614,7 +616,7 @@
     padding: 10px 5px;
   }
   .dx .orderUI .lineFields label {
-    font-size: 12px;
+    font-size: 13px;
   }
   .dx .orderUI .paper.card {
     padding: 20px;
@@ -636,7 +638,7 @@
   }
   .dx .segments button,
   .dx .segments a {
-    font-size: 12px;
+    font-size: 13px;
     padding: 7px 9px;
   }
   .dx .records .buyer .avatar {
@@ -1015,7 +1017,7 @@
   .dx .orderMrowRef,
   .dx .orderMrowTime {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 /* Search and Filters share the list's top row at every width. */
@@ -1106,4 +1108,198 @@
   color: var(--accent, #2347f5);
   font-weight: 560;
   font-size: 14px;
+}
+
+/* Product finder: type to find a product instead of scrolling one long dropdown. */
+.dx .finder {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.dx .finderSearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 6px 0 14px;
+  border: 1px solid var(--line, #e5e7ee);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--muted, #697184);
+}
+.dx .finderSearch:focus-within {
+  border-color: var(--accent, #2347f5);
+  box-shadow: 0 0 0 3px rgb(35 71 245 / 0.15);
+}
+.dx.dx.dx .finderSearch input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  border: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  font-size: 16px;
+  color: var(--ink, #0b1020);
+  box-shadow: none !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.dx .finderSearch input::-webkit-search-cancel-button {
+  display: none;
+}
+.dx .finderSearch button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--muted, #697184);
+}
+.dx .finderSearch button:hover {
+  background: #f5f7fc;
+}
+.dx .finderList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line, #e5e7ee);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+.dx .finderItem,
+.dx .finderPicked {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.dx .finderItem + .finderItem {
+  border-top: 1px solid var(--line, #e5e7ee);
+}
+.dx .finderPicked {
+  align-items: center;
+  border: 1px solid var(--accent, #2347f5);
+  border-radius: 12px;
+  background: #f4f6ff;
+}
+.dx .finderPhoto {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #eef0f5;
+  color: var(--muted, #697184);
+}
+.dx .finderPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dx .finderInfo {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.dx .finderInfo b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink, #0b1020);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dx .finderInfo small {
+  font-size: 14px;
+  color: var(--muted, #697184);
+}
+.dx .finderInfo small .out {
+  color: #b43442;
+}
+.dx .finderOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.dx .finderOptions button,
+.dx .finderAdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line, #d9dce5);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--ink, #0b1020);
+}
+.dx .finderOptions button em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--muted, #697184);
+}
+.dx .finderOptions button:hover:not(:disabled),
+.dx .finderAdd:hover:not(:disabled) {
+  border-color: var(--accent, #2347f5);
+  color: var(--accent, #2347f5);
+}
+.dx .finderOptions button[aria-pressed="true"],
+.dx .finderAdd[aria-pressed="true"] {
+  border-color: var(--accent, #2347f5);
+  background: #f4f6ff;
+  color: var(--accent, #2347f5);
+}
+.dx .finderOptions button:disabled,
+.dx .finderAdd:disabled {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+.dx .finderAdd {
+  flex: none;
+  align-self: center;
+  background: var(--accent, #2347f5);
+  border-color: var(--accent, #2347f5);
+  color: #fff;
+}
+.dx .finderAdd:hover:not(:disabled) {
+  color: #fff;
+  filter: brightness(1.08);
+}
+.dx .finderPicked .link {
+  flex: none;
+  font-size: 14px;
+  font-weight: 560;
+}
+.dx .finderEmpty,
+.dx .finderMore {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted, #697184);
+}
+.dx .buildLine .lineName {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.dx .buildLine .lineName b {
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dx .buildLine .lineName small {
+  font-size: 14px;
+  color: var(--muted, #697184);
 }

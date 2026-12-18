@@ -86,14 +86,14 @@ export function AdminTable({ overview }: Props) {
       const daysLeft = Math.ceil(msLeft / (24 * 60 * 60 * 1000));
       if (daysLeft < 0) {
         return (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--muted)" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 13, color: "var(--muted)" }}>
             <AlertTriangle size={12} style={{ color: "#b06a00" }} />
             Ended {formatDateTime(org.trialEndsAt).split(",")[0]}
           </span>
         );
       }
       return (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--muted)" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 13, color: "var(--muted)" }}>
           <Clock size={12} style={{ color: "var(--blue)" }} />
           <b style={{ color: "#141927" }}>{daysLeft}d runway</b>
           <span>({formatDateTime(org.trialEndsAt).split(",")[0]})</span>
@@ -103,7 +103,7 @@ export function AdminTable({ overview }: Props) {
 
     if (org.currentPeriodEnd) {
       return (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--muted)" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 13, color: "var(--muted)" }}>
           <Calendar size={12} />
           <span>Renews {formatDateTime(org.currentPeriodEnd).split(",")[0]}</span>
         </span>
@@ -206,7 +206,7 @@ export function AdminTable({ overview }: Props) {
         <div className="hidden md:block" style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
-              <tr style={{ borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)", background: "#fafbfc", color: "var(--muted)", fontSize: 12, textAlign: "left" }}>
+              <tr style={{ borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)", background: "#fafbfc", color: "var(--muted)", fontSize: 13, textAlign: "left" }}>
                 <th style={{ padding: "11px 12px" }}>
                   <button type="button" onClick={() => toggleSort("name")} style={{ fontWeight: 560, gap: 5 }}>
                     <span>Organization</span>
