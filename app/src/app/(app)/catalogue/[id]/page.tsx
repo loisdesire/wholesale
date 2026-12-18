@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { optionText } from "@/lib/product-options";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -13,6 +12,7 @@ import { StockMovementForm } from "./stock-movement-form";
 import { ProductImages } from "./product-images";
 import "../catalogue.css";
 import { STOCK_REASON_LABEL } from "@/lib/stock-reason-labels";
+import { BackLink } from "@/components/back-link";
 
 const LOW_STOCK_THRESHOLD = 8;
 
@@ -85,10 +85,10 @@ export default async function ProductDetailPage({
 
   return (
     <div className="catalogue3">
-      <Link href="/catalogue" className="orderBack">
+      <BackLink href="/catalogue" className="orderBack">
         <ArrowLeft size={16} />
         Catalogue
-      </Link>
+      </BackLink>
 
       <div className="between heading">
         <div className="buyer">

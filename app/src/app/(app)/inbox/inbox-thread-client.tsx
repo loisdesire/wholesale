@@ -22,6 +22,7 @@ import { formatMoney } from "@/lib/format";
 import { markResolvedAction, toggleAIPauseAction } from "./actions";
 import { InboxComposer, type ShareableProduct } from "./composer";
 import type { ReplyDraftView } from "./[id]/ai-assist-button";
+import { BackLink } from "@/components/back-link";
 
 export type ThreadMessageView = {
   id: string;
@@ -129,9 +130,9 @@ export function InboxThreadClient({
         style={{ position: "relative" }}
       >
         <div className="between chatHead">
-          <Link href="/inbox" className="mobileBack" aria-label="All conversations">
+          <BackLink href="/inbox" className="mobileBack" aria-label="All conversations">
             <ArrowLeft />
-          </Link>
+          </BackLink>
 
           {/* Tapping the customer opens their details; the profile link lives in there. */}
           <button

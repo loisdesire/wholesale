@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { withOption } from "@/lib/product-options";
-import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,6 +18,7 @@ import type { PickerCustomer } from "@/lib/customer-picker";
 import { ProductPhoto } from "@/components/dispatch/orders/product-photo";
 import { ProductFinder } from "@/components/dispatch/orders/product-finder";
 import { contactLabel as contactOf } from "@/lib/contact-label";
+import { BackLink } from "@/components/back-link";
 
 type ProductOption = {
   id: string;
@@ -162,10 +162,10 @@ export function NewOrderForm({
         <input type="hidden" name="conversationId" value={conversationId} />
       )}
 
-      <Link href="/orders" className="orderBack">
+      <BackLink href="/orders" className="orderBack">
         <ArrowLeft size={16} />
         Orders
-      </Link>
+      </BackLink>
       <h1>New order</h1>
 
       <div className="orderGrid">

@@ -6,6 +6,7 @@ import { tenantDb } from "@/lib/db";
 import { unreadCount } from "@/lib/notifications";
 import { Nav } from "@/components/nav";
 import { TapFeedback } from "@/components/tap-feedback";
+import { NavHistoryTracker } from "@/components/back-link";
 import "./dispatch.css";
 import "./mobile.css";
 
@@ -36,6 +37,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={null}>
         <TapFeedback />
       </Suspense>
+      <NavHistoryTracker />
       <a href="#main" className="skip-link">
         Skip to main content
       </a>

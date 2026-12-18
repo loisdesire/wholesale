@@ -42,6 +42,7 @@ import { RequestReturnForm, ReturnActions } from "./returns-ui";
 import { TrackingLink } from "./tracking-link";
 import { PaymentLinkButton } from "./payment-link-button";
 import "@/components/dispatch/orders/orders.css";
+import { BackLink } from "@/components/back-link";
 
 const AUDIT_ACTION_LABEL: Record<string, string> = {
   ORDER_DRAFTED: "Order drafted",
@@ -236,10 +237,10 @@ export default async function OrderDetailPage({
 
   return (
     <div className="orderUI">
-      <Link href="/orders" className="orderBack">
+      <BackLink href="/orders" className="orderBack">
         <ArrowLeft size={16} />
         All orders
-      </Link>
+      </BackLink>
 
       <div className="between orderTitle">
         <h1>

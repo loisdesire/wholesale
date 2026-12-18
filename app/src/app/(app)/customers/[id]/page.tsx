@@ -28,6 +28,7 @@ import {
 import { AddAddressForm, ContactCardDetails } from "./customer-forms";
 import { CustomerProfileTabs } from "./customer-profile-tabs";
 import "../customers.css";
+import { BackLink } from "@/components/back-link";
 
 const ACTIVITY_LABEL: Record<string, string> = {
   CUSTOMER_CREATED: "Customer added",
@@ -253,10 +254,10 @@ export default async function CustomerDetailPage({
 
   return (
     <div className="crm">
-      <Link href="/customers" className="orderBack">
+      <BackLink href="/customers" className="orderBack">
         <ArrowLeft size={16} />
         Customers
-      </Link>
+      </BackLink>
 
       <div className="between heading" style={{ marginBottom: 22 }}>
         <span className="crmPerson">

@@ -17,6 +17,7 @@ import {
   type ImportCommitState,
 } from "../actions";
 import { formatMoney } from "@/lib/format";
+import { BackLink } from "@/components/back-link";
 
 const initialPreview: ImportPreviewState = { error: null };
 const initialCommit: ImportCommitState = { error: null };
@@ -45,10 +46,10 @@ export function ImportFlow() {
   if (commit.created !== undefined) {
     return (
       <div className="catalogue3">
-        <Link href="/catalogue" className="orderBack">
+        <BackLink href="/catalogue" className="orderBack">
           <ArrowLeft size={16} />
           Catalogue
-        </Link>
+        </BackLink>
         <div className="between heading">
           <div>
             <h1>Import complete</h1>
@@ -76,10 +77,10 @@ export function ImportFlow() {
 
   return (
     <div className="catalogue3">
-      <Link href="/catalogue" className="orderBack">
+      <BackLink href="/catalogue" className="orderBack">
         <ArrowLeft size={16} />
         Catalogue
-      </Link>
+      </BackLink>
 
       <div className="between heading">
         <div>

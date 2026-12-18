@@ -10,6 +10,7 @@ import { tenantDb } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
 import { CompareWithSelect, MergeForm } from "./merge-form";
 import "../../customers.css";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "Merge customers" };
 
@@ -27,10 +28,10 @@ export default async function MergePage({
   const db = tenantDb(organizationId);
 
   const back = (
-    <Link href={`/customers/${id}`} className="orderBack">
+    <BackLink href={`/customers/${id}`} className="orderBack">
       <ArrowLeft size={16} />
       Back to customer
-    </Link>
+    </BackLink>
   );
 
   if (session!.user.role !== "OWNER") {

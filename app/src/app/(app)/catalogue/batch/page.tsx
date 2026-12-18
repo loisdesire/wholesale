@@ -15,6 +15,7 @@ import {
   Upload,
 } from "lucide-react";
 import "../catalogue.css";
+import { BackLink } from "@/components/back-link";
 
 type PhotoItem = {
   file: File;
@@ -141,10 +142,10 @@ export default function CatalogueBatchPage() {
 
   return (
     <div className="catalogue3">
-      <Link href="/catalogue" className="orderBack">
+      <BackLink href="/catalogue" className="orderBack">
         <ArrowLeft size={16} />
         Catalogue
-      </Link>
+      </BackLink>
 
       <div className="between heading">
         <div>

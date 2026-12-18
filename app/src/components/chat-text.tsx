@@ -26,6 +26,17 @@ export function ChatText({ text, className = "" }: { text: string; className?: s
     items = [];
   };
 
+  // "[Replying to: X]" at the start is what the customer swiped to reply to: shown as a quote.
+  const reply = /^\[Replying to: ([^\]]*)\]\n?/.exec(text);
+  if (reply) {
+    blocks.push(
+      <span key={key++} className="mb-1.5 block rounded-md border-l-[3px] border-current bg-black/5 px-2.5 py-1.5 text-[13px] opacity-80 line-clamp-2">
+        {reply[1].trim()}
+      </span>,
+    );
+    text = text.slice(reply[0].length);
+  }
+
   for (const line of text.split("\n")) {
     const m = BULLET.exec(line);
     if (m) {

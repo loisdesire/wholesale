@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { tenantDb } from "@/lib/db";
 import { createProductAction } from "../actions";
 import { ProductForm } from "../product-form";
 import "../catalogue.css";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "New product" };
 
@@ -57,10 +57,10 @@ export default async function NewProductPage({
 
   return (
     <div className="catalogue3">
-      <Link href="/catalogue" className="orderBack">
+      <BackLink href="/catalogue" className="orderBack">
         <ArrowLeft size={16} />
         Catalogue
-      </Link>
+      </BackLink>
       <div className="between heading">
         <div>
           <h1>{from ? "New size or colour" : "New product"}</h1>

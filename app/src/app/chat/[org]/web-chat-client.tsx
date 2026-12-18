@@ -55,6 +55,12 @@ function cleanDisplayBody(body: string, hasAttachments: boolean): string {
   return hasAttachments || cleaned ? cleaned : body;
 }
 
+/** "[Replying to: X]\nY" becomes a quote (X) shown above the text (Y), like WhatsApp. */
+function splitReplyQuote(body: string): { quote: string | null; text: string } {
+  const m = body.match(/^\[Replying to: ([^\]]*)\]\n?/);
+  return m ? { quote: m[1].trim(), text: body.slice(m[0].length) } : { quote: null, text: body };
+}
+
 function ProductPhoto({
   orgId,
   item,
@@ -1181,12 +1187,14 @@ export function WebChatClient({
                       m.body,
                       m.attachments.length > 0,
                     );
-                    const replySnippet = (displayBody || m.body).slice(0, 80);
+                    const quoted = splitReplyQuote(displayBody);
+                    const replySnippet = (quoted.text || displayBody || m.body).slice(0, 80);
 
                     return (
                       <React.Fragment key={m.id}>
-                      <div
+                      <SwipeToReply
                         className={inbound ? "userBubble" : "botBubble"}
+                        onReply={() => setReplyTo(replySnippet)}
                       >
                         {!inbound && (
                           <small style={{ marginBottom: 4 }}>
@@ -1220,26 +1228,15 @@ export function WebChatClient({
                             ))}
                           </div>
                         )}
-                        {displayBody && (
+                        {quoted.quote && (
+                          <span className="replyQuote">{quoted.quote}</span>
+                        )}
+                        {quoted.text && (
                           <p style={{ whiteSpace: "pre-wrap" }}>
-                            {renderBodyWithLinks(displayBody)}
+                            {renderBodyWithLinks(quoted.text)}
                           </p>
                         )}
-                        {!inbound && (
-                          <button
-                            type="button"
-                            onClick={() => setReplyTo(replySnippet)}
-                            aria-label="Reply to this message"
-                            style={{
-                              marginTop: 6,
-                              fontSize: 13,
-                              color: "#697184",
-                            }}
-                          >
-                            <Reply size={12} /> Reply
-                          </button>
-                        )}
-                      </div>
+                      </SwipeToReply>
                       {cards.length > 0 && (
                         <ChatCards
                           cards={cards}
@@ -1364,6 +1361,55 @@ export function WebChatClient({
           )}
         </Sheet>
       )}
+    </div>
+  );
+}
+
+/**
+ * A chat bubble you swipe right to reply to, like WhatsApp. With a mouse, a small reply arrow shows
+ * on hover instead; it takes no space in the bubble.
+ */
+function SwipeToReply({ className, onReply, children }: { className: string; onReply: () => void; children: React.ReactNode }) {
+  const [dx, setDx] = useState(0);
+  const start = useRef<{ x: number; y: number; horizontal: boolean | null } | null>(null);
+  const TRIGGER = 56;
+  return (
+    <div
+      className={`${className} swipeReply`}
+      style={dx ? { transform: `translateX(${dx}px)`, transition: "none" } : undefined}
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        start.current = { x: t.clientX, y: t.clientY, horizontal: null };
+      }}
+      onTouchMove={(e) => {
+        const s = start.current;
+        if (!s) return;
+        const t = e.touches[0];
+        const mx = t.clientX - s.x;
+        const my = t.clientY - s.y;
+        if (s.horizontal === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) s.horizontal = Math.abs(mx) > Math.abs(my);
+        if (s.horizontal) setDx(Math.max(0, Math.min(80, mx)));
+      }}
+      onTouchEnd={() => {
+        if (dx >= TRIGGER) {
+          onReply();
+          navigator.vibrate?.(10);
+        }
+        start.current = null;
+        setDx(0);
+      }}
+      onTouchCancel={() => {
+        start.current = null;
+        setDx(0);
+      }}
+    >
+      <span className="swipeReplyIcon" style={{ opacity: Math.min(1, dx / TRIGGER) }} aria-hidden>
+        <Reply size={16} />
+      </span>
+      {children}
+      <button type="button" className="hoverReply" onClick={onReply} aria-label="Reply to this message">
+        <Reply size={15} />
+      </button>
     </div>
   );
 }
