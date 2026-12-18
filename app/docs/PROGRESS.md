@@ -1824,6 +1824,16 @@ Fixes from real test chats on Telegram:
 - **Photo orders:** "in this colour" gets a separate colour reading of the photo; a photo that
   matched nothing can't become an order unless the item is named. Full eval 0/0/0 on both channels.
 
+## Done (2026-12-19: each business's own store front)
+
+- **Store front per business:** Settings, Business (and the last setup step) set the headline, one
+  line under it, button colour (presets, contrast checked) and up to 3 featured products or one
+  banner photo (`src/lib/store-look.ts`, `StoreBanner` table, `/api/chat/[org]/banner`). "Suggest
+  from my products" writes a headline from product names. Migration `20261219090000_store_look`;
+  the live database needs it before deploy.
+- **Fix:** the custom chat handle field had a box inside a box; a scan of every page found no others.
+- Checks: 49 test files, 577 tests; `next build --webpack` passes.
+
 1. **Pilot:** onboard 3 to 5 real sellers on the store link (`/chat/<slug>`) and Telegram.
 2. **WhatsApp:** start Meta business verification early; a BSP (360dialog, Twilio, Gupshup) is the
    fallback if it's refused. Don't use unofficial libraries.
