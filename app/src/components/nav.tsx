@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -31,6 +31,34 @@ import {
 import { signOutAction, switchOrganizationAction } from "@/app/(app)/actions";
 import { Avatar } from "@/components/avatar";
 import { LogoMark } from "@/components/logo";
+
+// The collapsed sidebar is remembered per browser. Storage can be blocked, so every access is guarded.
+const RAIL_KEY = "dx-sidebar-rail";
+const RAIL_EVENT = "dx-sidebar-rail";
+function readRail(): boolean {
+  try {
+    return localStorage.getItem(RAIL_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function writeRail(on: boolean) {
+  try {
+    localStorage.setItem(RAIL_KEY, on ? "1" : "0");
+  } catch {
+    // Not remembered, still applied below.
+  }
+  window.dispatchEvent(new Event(RAIL_EVENT));
+}
+let railFallback = false;
+function subscribeRail(onChange: () => void) {
+  window.addEventListener(RAIL_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(RAIL_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
 
 type NavItem = {
   href: string;
@@ -117,6 +145,12 @@ export function Nav({
   const pathname = usePathname();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
+  // Computer only: the sidebar shrinks to its icons. Phones and tablets use the drawer instead.
+  const rail = useSyncExternalStore(subscribeRail, () => readRail() || railFallback, () => false);
+  function toggleRail() {
+    railFallback = !rail;
+    writeRail(!rail);
+  }
   const [modal, setModal] = useState<"search" | "help" | "more" | null>(null);
   const [showWorkspaces, setShowWorkspaces] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
@@ -159,7 +193,7 @@ export function Nav({
   }
 
   return (
-    <div className={"shell " + (menu ? "toggle" : "")}>
+    <div className={"shell" + (menu ? " toggle" : "") + (rail ? " rail" : "")}>
       {menu && <div className="scrim" onClick={() => setMenu(false)} aria-hidden="true" />}
 
       <aside>
@@ -180,6 +214,16 @@ export function Nav({
           </svg>
           Dispatch
         </Link>
+        <button
+          type="button"
+          className="railToggle"
+          aria-label={rail ? "Expand sidebar" : "Collapse sidebar"}
+          title={rail ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!rail}
+          onClick={toggleRail}
+        >
+          <PanelLeft />
+        </button>
 
         <div className="workspace">
           <span>
@@ -238,6 +282,7 @@ export function Nav({
                       onClick={() => setPendingHref(item.href)}
                       aria-current={active ? "page" : undefined}
                       className={active ? "active" : ""}
+                      title={rail ? item.label : undefined}
                     >
                       <Icon />
                       {item.label}
@@ -280,7 +325,7 @@ export function Nav({
 
       <main>
         <header>
-          <button type="button" aria-label="Toggle sidebar" onClick={() => setMenu((m) => !m)}>
+          <button type="button" className="menuBtn" aria-label="Open menu" onClick={() => setMenu((m) => !m)}>
             <PanelLeft />
           </button>
           <Link href="/dashboard" className="mobileBrand">

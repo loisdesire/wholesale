@@ -1294,3 +1294,97 @@ html[data-text="large"] .dx {
 html[data-text="larger"] .dx {
   zoom: 1.25;
 }
+
+/* The sidebar's own collapse control lives in the sidebar on a computer; the top bar's menu
+   button is only for the drawer on smaller screens. Collapsed, the sidebar keeps its icons. */
+.dx .railToggle {
+  display: none;
+}
+@media (min-width: 971px) {
+  .dx header > .menuBtn {
+    display: none;
+  }
+  .dx header b {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .dx .railToggle {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 22px;
+    right: 12px;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: #656d80;
+  }
+  .dx .railToggle:hover {
+    background: #f7f8fb;
+    color: #141927;
+  }
+  .dx .railToggle > .lucide {
+    width: 18px;
+    height: 18px;
+  }
+  .dx .rail aside {
+    width: 76px;
+    padding: 0 12px;
+    overflow-x: hidden;
+  }
+  .dx .rail main {
+    margin-left: 76px;
+  }
+  .dx .rail .brand {
+    font-size: 0;
+    gap: 0;
+    padding-left: 9px;
+  }
+  .dx .rail .railToggle {
+    position: static;
+    margin: 0 auto 4px;
+  }
+  .dx .rail .workspace {
+    justify-content: center;
+    padding: 6px 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .dx .rail .workspace > strong,
+  .dx .rail .workspace > svg {
+    display: none;
+  }
+  .dx .rail aside h4 {
+    font-size: 0;
+    margin: 12px 8px 8px;
+    border-top: 1px solid var(--line);
+  }
+  .dx .rail aside nav a,
+  .dx .rail .bottom a:not(.profile),
+  .dx .rail .bottom button:not(.profile) {
+    font-size: 0;
+    gap: 0;
+    justify-content: center;
+    padding: 12px 0;
+    position: relative;
+  }
+  .dx .rail aside nav em {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    font-size: 10px;
+    line-height: 16px;
+    min-width: 16px;
+    padding: 0 4px;
+    margin: 0;
+  }
+  .dx .rail .profile {
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px 0;
+  }
+  .dx .rail .profile > strong {
+    display: none;
+  }
+}
