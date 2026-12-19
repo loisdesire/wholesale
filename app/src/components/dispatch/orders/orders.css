@@ -1303,3 +1303,134 @@
   font-size: 14px;
   color: var(--muted, #697184);
 }
+
+/* Order page head: who it's for, where it came from, and a way back to the chat. */
+.dx .orderWho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -4px 0 16px;
+}
+.dx .orderBuyer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.dx .orderBuyer > span {
+  min-width: 0;
+}
+.dx .orderBuyer b {
+  display: block;
+  font-size: 15px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dx .orderUI .orderBuyer small {
+  margin-top: 1px;
+}
+.dx .orderUI .orderChat {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Progress: a slim bar per stage with its name under it, not a card of circles. */
+.dx .orderSteps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 18px;
+}
+.dx .orderSteps > div {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  color: #9299a9;
+}
+.dx .orderSteps i {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  background: #e3e6ee;
+}
+.dx .orderSteps .reached {
+  color: var(--blue);
+}
+.dx .orderSteps .reached i {
+  background: var(--blue);
+}
+.dx .orderSteps span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Order lines: photo, name with quantity and price under it, line total on the right. */
+.dx .itemRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.dx .itemMain b {
+  display: block;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.dx .orderUI .itemMain small {
+  margin-top: 3px;
+  font-size: 13px;
+}
+.dx .orderUI .itemRow .itemTotal {
+  font-size: 14px;
+  text-align: right;
+  align-self: start;
+}
+.dx .itemRow:has(.itemEdit) .itemTotal {
+  padding-bottom: 22px;
+}
+.dx .itemEdit {
+  grid-column: 1 / -1;
+}
+.dx .itemEdit > summary {
+  position: absolute;
+  top: 22px;
+  right: 0;
+  list-style: none;
+  cursor: pointer;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 0;
+}
+.dx .itemEdit > summary::-webkit-details-marker {
+  display: none;
+}
+.dx .itemEdit[open] > summary {
+  color: var(--muted);
+}
+.dx .itemEdit .lineEditBody {
+  padding-top: 10px;
+}
+
+/* "Add item" is a plain action, not a dropdown. */
+.dx .addItem > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 6px 0;
+}
+.dx .addItem > summary::-webkit-details-marker {
+  display: none;
+}

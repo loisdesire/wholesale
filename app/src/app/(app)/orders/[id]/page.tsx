@@ -5,7 +5,6 @@ import { withOption } from "@/lib/product-options";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
-  ChevronRight,
   Clock3,
   MessageCircle,
   Package,
@@ -100,6 +99,7 @@ export default async function OrderDetailPage({
       include: {
         customer: { include: { addresses: { orderBy: { createdAt: "asc" } } } },
         conversation: true,
+        createdBy: { select: { name: true } },
         items: {
           include: {
             product: {
@@ -235,6 +235,21 @@ export default async function OrderDetailPage({
     };
   });
 
+  // Where the order came from, so staff can check the chat before confirming.
+  const channelName =
+    order.conversation?.channel === "TELEGRAM"
+      ? "Telegram chat"
+      : order.conversation?.channel === "WEB"
+        ? "store chat"
+        : order.conversation
+          ? "WhatsApp chat"
+          : null;
+  const source = channelName
+    ? `From ${channelName}`
+    : order.createdBy?.name
+      ? `Added by ${order.createdBy.name}`
+      : "Added by hand";
+
   return (
     <div className="orderUI">
       <BackLink href="/orders" className="orderBack">
@@ -245,7 +260,8 @@ export default async function OrderDetailPage({
       <div className="between orderTitle">
         <h1>
           {order.reference}
-          <OrderStatusBadge status={order.status} />
+          {/* The progress bar below already says the stage; only a cancelled order needs a badge. */}
+          {order.status === "CANCELLED" && <OrderStatusBadge status={order.status} />}
         </h1>
         <div className="tools">
           <OrderActions
@@ -256,6 +272,24 @@ export default async function OrderDetailPage({
             extra={<PrintButton label="Invoice" />}
           />
         </div>
+      </div>
+
+      <div className="orderWho">
+        <Link href={`/customers/${order.customer.id}`} className="orderBuyer">
+          <Avatar name={order.customer.name ?? order.customer.phone} />
+          <span>
+            <b>{order.customer.name ?? contactLabel(order.customer.phone)}</b>
+            <small>
+              {source}, {formatDateTime(order.createdAt)}
+            </small>
+          </span>
+        </Link>
+        {order.conversation && (
+          <Link href={`/inbox/${order.conversation.id}`} className="btn btn-sm orderChat">
+            <MessageCircle size={16} />
+            Chat
+          </Link>
+        )}
       </div>
 
       <OrderStepper status={order.status} />
@@ -272,37 +306,28 @@ export default async function OrderDetailPage({
           <section className="card">
             <h2>
               <Package />
-              Order items <em>{order.items.length}</em>
+              Order items
             </h2>
             {order.items.map((item) => {
               const shipped = shippedByItem.get(item.id) ?? 0;
               return (
-                <div className="between billRow" key={item.id}>
-                  <div className="lineIdentity">
-                    <ProductPhoto
-                      imageId={item.product.images[0]?.id}
-                      name={item.product.name}
-                    />
-                    <div>
-                      <b>{withOption(item.product.name, item.variantLabel)}</b>
-                      <small>
-                        {item.product.sku}
-                      </small>
-                    </div>
+                <div className="itemRow" key={item.id}>
+                  <ProductPhoto
+                    imageId={item.product.images[0]?.id}
+                    name={item.product.name}
+                  />
+                  <div className="itemMain">
+                    <b>{withOption(item.product.name, item.variantLabel)}</b>
+                    <small>
+                      {item.quantity} × {formatMoney(item.unitPriceCents, order.currency)}
+                      {shipped > 0 && `, ${shipped} shipped`}
+                    </small>
                   </div>
-                  <span>
-                    {item.quantity} ×{" "}
-                    {formatMoney(item.unitPriceCents, order.currency)}
-                    {shipped > 0 && <small>{shipped} shipped</small>}
-                  </span>
-                  <b>
-                    {formatMoney(
-                      item.unitPriceCents * item.quantity,
-                      order.currency,
-                    )}
+                  <b className="itemTotal">
+                    {formatMoney(item.unitPriceCents * item.quantity, order.currency)}
                   </b>
                   {order.status === "DRAFT" && (
-                    <details className="lineEdit">
+                    <details className="itemEdit">
                       <summary>Edit</summary>
                       <div className="lineEditBody">
                       <QuantityForm
@@ -334,7 +359,7 @@ export default async function OrderDetailPage({
             </div>
 
             {order.status === "DRAFT" && (
-              <details className="disclosure addItem">
+              <details className="addItem">
                 <summary>
                   <span>
                     <Plus size={16} /> Add item
@@ -571,24 +596,7 @@ export default async function OrderDetailPage({
 
         <div className="orderStack">
           <section className="card">
-            <h2>Customer</h2>
-            <Link href={`/customers/${order.customer.id}`} className="buyer">
-              <Avatar name={order.customer.name ?? order.customer.phone} />
-              <b>
-                {order.customer.name ?? "Unnamed"}
-                <small>{contactLabel(order.customer.phone)}</small>
-              </b>
-              <ChevronRight size={16} />
-            </Link>
-            {order.conversation && (
-              <Link
-                href={`/inbox/${order.conversation.id}`}
-                className="btn"
-              >
-                <MessageCircle size={16} />
-                Open conversation
-              </Link>
-            )}
+            <h2>Details</h2>
             <div className="between">
               <b>Assigned to</b>
               <AssigneeControl

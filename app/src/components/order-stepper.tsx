@@ -24,7 +24,7 @@ export function OrderStepper({ status }: { status: string }) {
           : 3;
 
   return (
-    <section className="card orderTrack" aria-label="Order progress">
+    <section className="orderSteps" aria-label="Order progress">
       {STEPS.map((step, i) => {
         const reached = i <= stage;
         const label =
@@ -35,8 +35,11 @@ export function OrderStepper({ status }: { status: string }) {
             className={reached ? "reached" : undefined}
             aria-current={i === stage ? "step" : undefined}
           >
-            <span>{reached ? <Check size={16} /> : i + 1}</span>
-            {label}
+            <i aria-hidden="true" />
+            <span>
+              {reached && i === stage && <Check size={13} aria-hidden="true" />}
+              {label}
+            </span>
           </div>
         );
       })}
