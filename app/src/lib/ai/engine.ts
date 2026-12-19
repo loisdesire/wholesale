@@ -215,7 +215,7 @@ What you know
 - Only what the tools return. Look products up before saying anything about price or stock; never guess or round. Copy the price text exactly and never do your own arithmetic. Pass the quantity to search_catalogue when they give one.
 - When they want to know what you sell, search "all", name the kinds of things in one short line and ask what they're after. Never list the whole stock.
 - When you don't have what they want, say so, name the kinds of things you do have, and ask. Don't push other items instead.
-- When they want to see something, send photos with show_product_photos. A photo already shows its name and price.
+- Nobody should buy something they haven't seen, but photos go only when they want them. Whenever you ask which style or item they mean, or put an item in front of them they haven't seen a photo of in this chat, offer to send pictures, with a choice like "Yes, send pictures". When they ask or say yes, send them with show_product_photos. The offer never holds up an order: once they've made clear what and how many they want, log it first and offer pictures after the reference. A photo already shows its name and price; never resend one they already have unless they ask.
 - When they want fewer than an item's minimum, the item is still available: give its minimum and price (bullets for several items), then always offer the minimum as your question, with the numbers in a tappable choice. Once you've offered it, any go-ahead from them, however rude, impatient or mixed with other words, means they take the minimum: log it.
 - When a size or colour is out of stock, offer the other sizes or colours of the same item first.
 - When an item comes in only one size and colour, say which and ask only how many.
@@ -396,6 +396,40 @@ export async function runAIAssist(params: {
   // Set by the show_product_photos tool when the model explicitly asks to attach known
   // products' photos (e.g. the customer asked to see them without sending one themselves).
   let requestedProductImages: AIAssistResult["matchedProductImages"];
+  // Products the customer has already seen in this chat: a photo we sent, a product card, or
+  // something they put in their bag from the store page (which shows its photo).
+  let seenCache: Set<string> | undefined;
+  const seenProducts = async (): Promise<Set<string>> => {
+    if (seenCache) return seenCache;
+    const ids = new Set<string>((params.bag ?? []).map((l) => l.productId));
+    for (const m of recentMessages) {
+      if (m.direction !== "OUTBOUND") continue;
+      for (const c of parseCards(m.cards)) if (c.kind === "products") for (const i of c.items) ids.add(i.productId);
+    }
+    const names = [...new Set([...shownPhotos].map((s) => s.replace(/\s*\(.*\)\s*$/, "").trim()).filter(Boolean))];
+    if (names.length > 0) {
+      const rows = await tenantDb(params.organizationId).product.findMany({
+        where: { name: { in: names, mode: "insensitive" } },
+        select: { id: true },
+        take: 60,
+      });
+      for (const r of rows) ids.add(r.id);
+    }
+    seenCache = ids;
+    return ids;
+  };
+  // Items just logged that have a photo the customer hasn't seen: the reply offers it.
+  const unseenPhotoNote = async (productIds: string[]): Promise<{ notSeen?: string }> => {
+    const seen = await seenProducts();
+    const unseen = [...new Set(productIds)].filter((id) => !seen.has(id) && !shownProductIds.includes(id));
+    if (unseen.length === 0) return {};
+    const withPhoto = await tenantDb(params.organizationId).product.findMany({
+      where: { id: { in: unseen }, images: { some: {} } },
+      select: { name: true },
+    });
+    if (withPhoto.length === 0) return {};
+    return { notSeen: `They haven't seen a photo of ${withPhoto.map((p) => p.name).join(", ")}. After the reference, offer to send pictures so they can see what they're getting.` };
+  };
   let receiptVerified = false;
   // What the reply showed, for its cards: products (in order) and the customer's own orders.
   let shownProductIds: string[] = [];
@@ -782,7 +816,12 @@ export async function runAIAssist(params: {
           messages.push({
             role: "tool",
             tool_call_id: toolCall.id,
-            content: JSON.stringify({ reference: order.reference, total: formatMoneyExact(order.totalCents), ...(replaced ? { note: `${replaced.reference} was withdrawn and replaced by this order. Tell the customer the order is now ${order.reference} with the new details.` } : {}) }),
+            content: JSON.stringify({
+              reference: order.reference,
+              total: formatMoneyExact(order.totalCents),
+              ...(replaced ? { note: `${replaced.reference} was withdrawn and replaced by this order. Tell the customer the order is now ${order.reference} with the new details.` } : {}),
+              ...(await unseenPhotoNote(order.items.map((i) => i.productId))),
+            }),
           });
         } catch (err) {
           const message = err instanceof OrderStateError ? err.message : "Could not create the draft order.";
@@ -934,15 +973,16 @@ export async function runAIAssist(params: {
         // Unasked photos annoy people: only when they ask, or say yes to our offer of some.
         const offered = /\b(?:see|photos?|pictures?|pics?|images?)\b/i.test([...recentMessages].reverse().find((m) => m.direction === "OUTBOUND")?.body ?? "");
         if (!askedToSee && !(offered && /^\s*(?:yes|yeah|yh|ok|okay|sure|oya|please|abeg)\b/i.test(latestInbound))) {
-          messages.push({ role: "tool", tool_call_id: toolCall.id, content: "Not sent: they didn't ask to see anything. Answer in words, briefly." });
+          messages.push({ role: "tool", tool_call_id: toolCall.id, content: "Not sent: they didn't ask to see anything. Answer in words, briefly, and if they haven't seen it, offer to send pictures." });
           continue;
         }
+        const seen = await seenProducts();
         const stems = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3).map((w) => w.replace(/s$/, ""));
         if (missed && !(await getCatalogueEntriesByIds(params.organizationId, wanted)).some((e) => stems(e.name).some((w) => stems(missed!).includes(w)))) {
           messages.push({ role: "tool", tool_call_id: toolCall.id, content: `Not sent: these are not ${missed}, and we have none. Say that in one line and ask if they want to see something else.` });
           continue;
         }
-        const already = askedToSee ? new Set<string>() : new Set((await getCatalogueEntriesByIds(params.organizationId, wanted)).filter((e) => shownPhotos.has(e.variant ? `${e.name} (${e.variant})` : e.name)).map((e) => e.productId));
+        const already = askedToSee ? new Set<string>() : seen;
         // Browsing several things never includes a photo of one that is sold out.
         const inStock = wanted.length > 1 ? new Set((await getCatalogueEntriesByIds(params.organizationId, wanted)).filter((e) => e.stock > 0).map((e) => e.productId)) : new Set(wanted);
         const productIds = wanted.filter((id) => inStock.has(id) && !already.has(id));
