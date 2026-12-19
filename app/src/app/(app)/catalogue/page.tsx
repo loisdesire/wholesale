@@ -272,9 +272,12 @@ export default async function CataloguePage({
             const options =
               item.length > 1
                 ? (optionSummary(item.map((o) => o.variantAttributes)) ?? `${item.length} options`)
-                : grouped.has(nameKey(p.name))
+                : grouped.has(nameKey(p.name)) && optionText(p.variantAttributes)
                   ? optionText(p.variantAttributes)
-                  : null;
+                  : // Every card has a middle line, so they all share one shape.
+                    p.moq > 1
+                    ? `Min ${p.moq}`
+                    : "No minimum";
             const thumbnail = p.images[0];
             const isIndexed = Boolean(thumbnail && thumbnail.embedding.length > 0);
 
