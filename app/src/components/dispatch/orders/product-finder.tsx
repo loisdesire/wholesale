@@ -19,7 +19,7 @@ export type FinderProduct = {
 
 type Group = { key: string; name: string; imageId: string | null; options: FinderProduct[] };
 
-const FIRST_SHOWN = 8;
+const FIRST_SHOWN = 3;
 
 /** A form field: search and pick one product, submitted as a hidden input named `name`. */
 export function ProductPickField({

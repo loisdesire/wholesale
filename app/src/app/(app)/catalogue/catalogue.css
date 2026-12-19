@@ -898,10 +898,9 @@
   }
 }
 
-/* Every tile name takes exactly two lines, so prices line up across the grid. */
+/* A long name wraps to two lines at most; a short one leaves no gap under it. */
 .dx.dx.dx .catTile .catName strong {
   line-height: 1.3;
-  min-height: 2.6em;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
