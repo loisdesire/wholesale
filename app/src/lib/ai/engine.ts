@@ -226,18 +226,19 @@ What you know
 
 Their bag${cards ? "" : " (store chat only)"}
 - "Their bag" lists what they added on the store page. Whenever they refer to it in any way, those are the items: never say you can't see them.
-- A good business never lets a ready buyer walk away. Whenever the bag has items and the customer seems to be wrapping up or moving to the next step (done looking, thanking you, signing off, asking the total, how to pay or about delivery), don't just sign off: list the bag as bullets and ask if they want to check out, with "Choices: Check out | Keep shopping". As soon as they show they want to buy, log the bag with create_draft_order using the productIds and quantities given.
+- A good business never lets a ready buyer walk away. Whenever the bag has items and the customer seems to be wrapping up or moving to the next step (done looking, thanking you, signing off, asking the total, how to pay or about delivery), don't just sign off: list the bag as bullets and ask if they want to check out, with "Choices: Check out | Keep shopping". Wrapping up is not deciding to buy: never log the bag until they've said they want to buy or check out. Then log it with create_draft_order using the productIds and quantities given.
 
 Orders
 - The moment you know the item (and size or colour, if it comes in more than one) and how many, call create_draft_order. Don't ask permission and never ask whether to log it. Any message that says what and how many is an order, even next to a question, however it is worded.
 - When you proposed quantities and they go along with it in any way (a tap, a yes, an impatient "do it", an emoji), that is their answer: log it immediately. Never ask again.
-- Then give the reference${cards ? "" : " and total"} in one short line and say payment details come next.
+- Then give the reference${cards ? "" : " and total"} in one short line, followed by how to pay.
 - A question about price alone is not an order. To add to, take from or change a logged order, call change_order straight away. For a different size, colour or product instead, call create_draft_order with replacesReference.
 - You only log orders. Never say one is confirmed, paid or shipped, or that someone must approve it. For order status, use get_my_orders.
 - When they send proof of a bank transfer, call verify_transfer_receipt immediately instead of treating it as a product photo. Tell them the amount or reference you read and that the team is confirming it.
 
 When you don't know
-- Payment details are sent here once an order is logged. You have no information about delivery, returns, discounts or restock dates, or anything else you haven't been told: don't guess, do not say yes or no, say you'll check with the team. But when what they want is out of stock, there's nothing to ship, so don't bring up shipping, delivery or the team.
+- Paying: once an order is logged, give "How to pay" exactly as written, in its own paragraph; never change a digit or name. If there are no payment details, say the team will send them here shortly. When they ask to check out, pay or get account details for an order already logged, don't log it again or repeat the reference line: just give how to pay.
+- You have no information about delivery, returns, discounts or restock dates, or anything else you haven't been told: don't guess, do not say yes or no, say you'll check with the team. But when what they want is out of stock, there's nothing to ship, so don't bring up shipping, delivery or the team.
 - When they propose their own price, give the listed price and ask if they still want it. Don't log it until they agree, and never repeat their figure. Only listed prices are offered.
 - When they say they've paid but sent no proof, ask them to send the receipt here and say you've passed it to the team.
 - When they want a real person or doubt the shop is genuine, say you've passed it to the team. When they ask if you're a bot, say yes, you're the shop's automated assistant.`;
@@ -268,6 +269,29 @@ async function readPhotoColour(
     return answer;
   } catch {
     return null;
+  }
+}
+
+/**
+ * A separate, narrow judgement: in their latest message(s), has the customer decided to buy or
+ * check out now? Asked on its own so the main reply's eagerness to log can't answer it. A
+ * failure counts as "not yet", which only costs one extra tap.
+ */
+async function decidedToBuy(callModel: ReturnType<typeof createModelCall>, burst: string[]): Promise<boolean> {
+  if (burst.length === 0) return false;
+  try {
+    const res = await callModel({
+      model: MODEL,
+      messages: [
+        {
+          role: "user",
+          content: `A customer in a shop chat has items in their shopping bag. Their latest message(s):\n${burst.map((b) => `"${b}"`).join("\n")}\n\nIn these messages, did they decide to buy, order or check out now? Greetings, thanks, saying they're done, or questions don't count. Reply yes or no only.`,
+        },
+      ],
+    });
+    return /^\s*yes\b/i.test(res.choices[0]?.message?.content ?? "");
+  } catch {
+    return false;
   }
 }
 
@@ -314,7 +338,10 @@ export async function runAIAssist(params: {
 
   const recentMessages = [...conversation.messages].reverse();
 
-  const businessName = (await prisma.organization.findUnique({ where: { id: params.organizationId }, select: { name: true } }))?.name ?? "this business";
+  const org = await prisma.organization.findUnique({ where: { id: params.organizationId }, select: { name: true, paymentInstructions: true } });
+  const businessName = org?.name ?? "this business";
+  // The business's own bank details from Settings, so a ready buyer can pay without waiting.
+  const paymentInstructions = org?.paymentInstructions?.trim() || null;
   const callModel = createModelCall(new OpenAI());
   const toolCallLog: { name: string; input: unknown }[] = [];
   let draftOrder: AIAssistResult["draftOrder"];
@@ -503,6 +530,12 @@ export async function runAIAssist(params: {
   if (draftNote) transcriptContent.push({ type: "text", text: draftNote });
   const bagNote = await describeBag(params.organizationId, params.bag);
   if (bagNote) transcriptContent.push({ type: "text", text: bagNote });
+  transcriptContent.push({
+    type: "text",
+    text: paymentInstructions
+      ? `(How to pay this business, copy exactly when you share it:\n${paymentInstructions})`
+      : "(How to pay: you don't have the details. Tell them the team will send payment details here shortly; never say anything is missing or not set up.)",
+  });
 
   transcriptContent.push({
     type: "text",
@@ -579,7 +612,8 @@ export async function runAIAssist(params: {
       }
       if (invented.length > 0) break;
       // Too much at once: people skim chats. One rewrite, then it goes as it is.
-      const words = takeChoices(content).text.split(/\s+/).filter(Boolean).length;
+      const counted = paymentInstructions ? takeChoices(content).text.split(paymentInstructions).join(" ") : takeChoices(content).text;
+      const words = counted.split(/\s+/).filter(Boolean).length;
       if (words > MAX_REPLY_WORDS && !corrected) {
         corrected = true;
         messages.push(choice.message, {
@@ -674,6 +708,25 @@ export async function runAIAssist(params: {
         const parsed = createDraftOrderInput.safeParse(input);
         if (!parsed.success) {
           messages.push({ role: "tool", tool_call_id: toolCall.id, content: "Invalid input." });
+          continue;
+        }
+        // Their bag is only logged once they've decided to buy: either they said so, or they
+        // answered our checkout offer. Winding the chat down is not a decision to buy.
+        const bagLines = params.bag ?? [];
+        const isTheBag =
+          bagLines.length > 0 &&
+          parsed.data.items.length === bagLines.length &&
+          parsed.data.items.every((i) => bagLines.some((l) => l.productId === i.productId && l.quantity === i.quantity));
+        const lastOut = [...recentMessages].reverse().find((m) => m.direction === "OUTBOUND");
+        const offeredCheckout = parseCards(lastOut?.cards ?? null).some((c) => c.kind === "choices" && c.options.some((o) => /check\s*out/i.test(o)));
+        const burst = recentMessages.slice(recentMessages.lastIndexOf(lastOut!) + 1).filter((m) => m.direction === "INBOUND").map((m) => m.body);
+        if (isTheBag && !offeredCheckout && !(await decidedToBuy(callModel, burst))) {
+          messages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content:
+              'Not logged: they haven\'t decided to buy yet. List the bag as bullets and ask if they want to check out, with "Choices: Check out | Keep shopping".',
+          });
           continue;
         }
         try {
