@@ -1,4 +1,5 @@
-import { optionText } from "@/lib/product-options";
+import Link from "next/link";
+import { optionText, sortOptionValues } from "@/lib/product-options";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Avatar } from "@/components/avatar";
@@ -38,11 +39,26 @@ export default async function ProductDetailPage({
     },
   });
   if (!product) notFound();
-  // Size/colour only means something when the item comes in more than one.
-  const hasSiblings = await db.product.count({
-    where: { organizationId, id: { not: product.id }, name: { equals: product.name, mode: "insensitive" } },
+  // The item's sizes and colours are products sharing its name; each has its own stock.
+  const siblings = await db.product.findMany({
+    where: { organizationId, name: { equals: product.name, mode: "insensitive" } },
+    select: { id: true, sku: true, active: true, variantAttributes: true },
+    take: 60,
   });
+  const hasSiblings = siblings.length > 1;
   const option = hasSiblings ? optionText(product.variantAttributes) : null;
+  const optionChips = hasSiblings
+    ? await Promise.all(
+        siblings.map(async (s) => ({
+          id: s.id,
+          label: optionText(s.variantAttributes) ?? s.sku,
+          active: s.active,
+          available: (await getStockBreakdown(s.id, db)).available,
+        })),
+      )
+    : [];
+  const chipOrder = sortOptionValues(optionChips.map((c) => c.label));
+  optionChips.sort((a, b) => chipOrder.indexOf(a.label) - chipOrder.indexOf(b.label));
 
   const [figures, movements] = await Promise.all([
     getStockBreakdown(product.id, db),
@@ -108,6 +124,22 @@ export default async function ProductDetailPage({
           </div>
         </div>
       </div>
+
+      {optionChips.length > 1 && (
+        <nav className="prodOptions" aria-label="Sizes and colours">
+          {optionChips.map((c) => (
+            <Link
+              key={c.id}
+              href={`/catalogue/${c.id}`}
+              aria-current={c.id === product.id ? "page" : undefined}
+              className={!c.active || c.available <= 0 ? "out" : undefined}
+            >
+              {c.label}
+              <small>{!c.active ? "Inactive" : c.available <= 0 ? "Sold out" : `${c.available} left`}</small>
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {/* Stock at a glance. Nothing reserved or damaged: one line. Otherwise the full split. */}
       {simpleStock ? (

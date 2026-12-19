@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { groupedNames, nameKey, optionText } from "@/lib/product-options";
+import { groupedNames, nameKey, optionSummary, optionText } from "@/lib/product-options";
 import {
   ArrowUpDown,
   ChevronRight,
@@ -80,13 +80,15 @@ export default async function CataloguePage({
     getStockBreakdownByProduct(organizationId, {}, db),
   ]);
 
-  const allCount = allMeta.length;
+  // Counted as items (sizes and colours of one item count once), matching the cards.
+  const itemCount = (list: { name: string }[]) => new Set(list.map((p) => nameKey(p.name))).size;
+  const allCount = itemCount(allMeta);
   const activeMeta = allMeta.filter((p) => p.active);
-  const activeCount = activeMeta.length;
-  const inactiveCount = allCount - activeCount;
-  const lowStockCount = activeMeta.filter(
-    (p) => (stockMap.get(p.id)?.available ?? 0) <= LOW_STOCK_THRESHOLD,
-  ).length;
+  const activeCount = itemCount(activeMeta);
+  const inactiveCount = itemCount(allMeta.filter((p) => !p.active));
+  const lowStockCount = itemCount(
+    activeMeta.filter((p) => (stockMap.get(p.id)?.available ?? 0) <= LOW_STOCK_THRESHOLD),
+  );
   const totalUnits = activeMeta.reduce(
     (sum, p) => sum + Math.max(0, stockMap.get(p.id)?.available ?? 0),
     0,
@@ -102,10 +104,23 @@ export default async function CataloguePage({
     );
   }
 
-  const totalCount = filtered.length;
+  // Sizes and colours of one item share a name: one card per item, not one per option.
+  const items: (typeof filtered)[] = [];
+  const itemByName = new Map<string, typeof filtered>();
+  for (const p of filtered) {
+    const k = nameKey(p.name);
+    let item = itemByName.get(k);
+    if (!item) {
+      item = [];
+      itemByName.set(k, item);
+      items.push(item);
+    }
+    item.push(p);
+  }
+  const totalCount = items.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const grouped = groupedNames(allMeta);
-  const products = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pageItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const link = (overrides: Record<string, string | undefined>) => {
     const next = new URLSearchParams();
@@ -245,10 +260,21 @@ export default async function CataloguePage({
         </div>
       </div>
 
-      {products.length > 0 && (
+      {pageItems.length > 0 && (
         <div className={isList ? "catList card" : "catGrid"}>
-          {products.map((p) => {
-            const stock = stockMap.get(p.id)?.available ?? 0;
+          {pageItems.map((item) => {
+            const p = item.find((o) => o.images[0]) ?? item[0];
+            const active = item.some((o) => o.active);
+            const stock = item.reduce((sum, o) => sum + (o.active || !active ? Math.max(0, stockMap.get(o.id)?.available ?? 0) : 0), 0);
+            const prices = item.map((o) => o.priceCents);
+            const lowest = Math.min(...prices);
+            const price = lowest === Math.max(...prices) ? formatMoney(lowest, p.currency) : `From ${formatMoney(lowest, p.currency)}`;
+            const options =
+              item.length > 1
+                ? (optionSummary(item.map((o) => o.variantAttributes)) ?? `${item.length} options`)
+                : grouped.has(nameKey(p.name))
+                  ? optionText(p.variantAttributes)
+                  : null;
             const thumbnail = p.images[0];
             const isIndexed = Boolean(thumbnail && thumbnail.embedding.length > 0);
 
@@ -270,20 +296,18 @@ export default async function CataloguePage({
                       Photo search off
                     </span>
                   )}
-                  {!isList && <span className="photoStock">{stockBadge(p.active, stock)}</span>}
+                  {!isList && <span className="photoStock">{stockBadge(active, stock)}</span>}
                 </span>
 
                 <span className="catName min-w-0 flex-1">
                   <strong>{p.name}</strong>
-                  {grouped.has(nameKey(p.name)) && optionText(p.variantAttributes) && (
-                    <small>{optionText(p.variantAttributes)}</small>
-                  )}
-                  {isList && <small>{p.sku}</small>}
+                  {options && <small>{options}</small>}
+                  {isList && item.length === 1 && <small>{p.sku}</small>}
                 </span>
 
                 <span className="catBottom">
-                  <b>{formatMoney(p.priceCents, p.currency)}</b>
-                  {stockBadge(p.active, stock)}
+                  <b>{price}</b>
+                  {stockBadge(active, stock)}
                 </span>
 
                 {isList && <ChevronRight size={18} />}
@@ -293,7 +317,7 @@ export default async function CataloguePage({
         </div>
       )}
 
-      {products.length === 0 && (
+      {pageItems.length === 0 && (
         <p className="empty">
           {query ? (
             `No products match "${query}".`

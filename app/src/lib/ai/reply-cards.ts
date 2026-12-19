@@ -1,3 +1,4 @@
+import { optionSummary } from "@/lib/product-options";
 import { tenantDb } from "@/lib/db";
 import { getCatalogueEntriesByIds } from "@/lib/ai/catalogue-search";
 import { formatMoneyExact, listOpenDrafts, type CustomerOrderView } from "@/lib/ai/order-context";
@@ -126,23 +127,3 @@ function priceValue(text: string): number {
   return Number(text.replace(/[^\d.]/g, "")) || 0;
 }
 
-/**
- * A short line for an item's choices, e.g. "3 sizes, 2 colours", instead of listing every
- * size and colour pair. Only what actually varies is counted.
- */
-export function optionSummary(attrsList: unknown[]): string | null {
-  const values = new Map<string, Set<string>>();
-  for (const attrs of attrsList) {
-    if (!attrs || typeof attrs !== "object") continue;
-    for (const [key, v] of Object.entries(attrs as Record<string, unknown>)) {
-      if (typeof v !== "string" || !v.trim()) continue;
-      const k = key.trim().toLowerCase();
-      if (!values.has(k)) values.set(k, new Set());
-      values.get(k)!.add(v.trim().toLowerCase());
-    }
-  }
-  const parts = [...values.entries()]
-    .filter(([, set]) => set.size > 1)
-    .map(([key, set]) => `${set.size} ${key === "color" ? "colour" : key}s`);
-  return parts.length > 0 ? parts.join(", ") : null;
-}

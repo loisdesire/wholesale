@@ -941,3 +941,40 @@
   font-variant-numeric: tabular-nums;
   margin-right: auto;
 }
+
+/* An item's sizes and colours on its product page: tap one to see and adjust its own stock. */
+.dx .prodOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -6px 0 20px;
+}
+.dx .prodOptions a {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  font-size: 14px;
+  font-weight: 560;
+  color: #141927;
+  line-height: 1.2;
+}
+.dx .prodOptions a small {
+  font-size: 12px;
+  font-weight: 450;
+  color: #656d80;
+}
+.dx .prodOptions a.out small {
+  color: #b1363c;
+}
+.dx .prodOptions a:hover {
+  border-color: #c9cfdd;
+}
+.dx .prodOptions a[aria-current="page"] {
+  border-color: var(--blue);
+  background: #edf0ff;
+  color: var(--blue);
+}

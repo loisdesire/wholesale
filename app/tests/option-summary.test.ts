@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { optionSummary } from "@/lib/ai/reply-cards";
+import { optionSummary } from "@/lib/product-options";
 
 describe("optionSummary", () => {
   it("counts only what varies", () => {
